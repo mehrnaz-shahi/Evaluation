@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Participant {
+  id           String       @id @default(cuid())
+  publicId     String       @unique
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  evaluations  Evaluation[]
+}
+
+model Genre {
+  id        String           @id @default(cuid())
+  name      String           @unique
+  createdAt DateTime         @default(now())
+  samples   AudiobookSample[]
+}
+
+model AudiobookSample {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  title       String
+  description String?
+  coverImage  String?
+  audioUrl    String
+  order       Int          @default(0)
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  genreId     String
+  genre       Genre        @relation(fields: [genreId], references: [id], onDelete: Restrict)
+  evaluations Evaluation[]
+
+  @@index([genreId, order])
+  @@index([isActive, order])
+}
+
+model Evaluation {
+  id            String          @id @default(cuid())
+  participantId String
+  sampleId      String
+  rating        Int
+  comment       String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  participant   Participant     @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  sample        AudiobookSample @relation(fields: [sampleId], references: [id], onDelete: Cascade)
+
+  @@unique([participantId, sampleId])
+  @@index([participantId, createdAt])
+  @@index([sampleId, createdAt])
+}
