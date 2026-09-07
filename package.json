@@ -15,23 +15,24 @@
     "db:studio": "prisma studio"
   },
   "dependencies": {
-    "next": "latest",
-    "react": "latest",
-    "react-dom": "latest",
-    "lucide-react": "latest",
+    "@neondatabase/serverless": "^1.1.0",
     "@prisma/client": "^6.16.2",
     "dotenv": "^16.6.1",
+    "lucide-react": "latest",
+    "next": "latest",
     "prisma": "^6.16.2",
+    "react": "latest",
+    "react-dom": "latest",
     "zod": "^4.1.5"
   },
   "devDependencies": {
-    "typescript": "latest",
+    "@tailwindcss/postcss": "latest",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
-    "tailwindcss": "latest",
-    "@tailwindcss/postcss": "latest",
     "postcss": "latest",
-    "tsx": "^4.19.4"
+    "tailwindcss": "latest",
+    "tsx": "^4.19.4",
+    "typescript": "latest"
   }
 }

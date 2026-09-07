@@ -3,6 +3,10 @@ import { config } from 'dotenv';
 
 config();
 
+if (!process.env.DIRECT_URL) {
+  process.env.DIRECT_URL = process.env.DATABASE_URL;
+}
+
 function run(command) {
   const result = spawnSync(command, {
     stdio: 'inherit',
