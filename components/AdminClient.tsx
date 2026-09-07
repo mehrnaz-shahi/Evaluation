@@ -350,13 +350,13 @@ export default function AdminClient() {
               </article>
             </div>
 
-            <div className="soft-shadow rounded-3xl bg-white p-5">
-              <label className="text-sm font-bold text-[#1F2937]" htmlFor="sample-filter">فیلتر بر اساس نمونه</label>
+            <div className="soft-shadow rounded-3xl p-5 gap-4 flex items-center">
+              <label className="text-sm font-bold text-[#1F2937] min-w-fit" htmlFor="sample-filter">فیلتر بر اساس نمونه</label>
               <select
                 id="sample-filter"
                 value={sampleFilter}
                 onChange={(e) => setSampleFilter(e.target.value)}
-                className="mt-2 w-full rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 outline-none focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/10 md:max-w-sm"
+                className="w-full rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 outline-none focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/10 md:max-w-sm"
               >
                 <option value="all">همه نمونه‌ها</option>
                 {samples.map((sample) => (
