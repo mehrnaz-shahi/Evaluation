@@ -12,6 +12,10 @@ const vazirmatn = Vazirmatn({
 export const metadata: Metadata = {
   title: 'کتاب‌صوتی | ارزیابی شنیداری',
   description: 'تجربه شنیدن و ثبت نظر درباره نمونه‌های کتاب صوتی',
+  icons: {
+    icon: '/icon.jpg',
+    apple: '/icon.jpg',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
