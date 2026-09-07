@@ -9,3 +9,5 @@ out/
 coverage/
 prisma/dev.db
 .env.example
+.vercel
+.env*
