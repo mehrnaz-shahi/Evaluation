@@ -53,6 +53,7 @@ export default function AdminClient() {
   const [description, setDescription] = useState('');
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioInputKey, setAudioInputKey] = useState(0);
+  const [deletingId, setDeletingId] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -89,6 +90,42 @@ export default function AdminClient() {
     await fetch('/api/admin/logout', { method: 'POST' });
     router.replace('/admin/login');
     router.refresh();
+  }
+
+  function computeStats(items: EvaluationRow[]) {
+    const uniqueParticipants = new Set(items.map((item) => item.participant.publicId)).size;
+    const averageRating = items.length
+      ? Number((items.reduce((sum, item) => sum + item.rating, 0) / items.length).toFixed(2))
+      : 0;
+    return { totalEvaluations: items.length, uniqueParticipants, averageRating };
+  }
+
+  async function deleteSample(sample: SampleRow) {
+    const confirmed = window.confirm(
+      sample._count.evaluations > 0
+        ? `نمونه «${sample.title}» و ${sample._count.evaluations} نظر مرتبط با آن حذف می‌شود. ادامه می‌دهید؟`
+        : `نمونه «${sample.title}» از پایگاه داده حذف شود؟`,
+    );
+    if (!confirmed) return;
+
+    setDeletingId(sample.id);
+    setFormError('');
+    setSuccess('');
+    try {
+      const res = await fetch(`/api/admin/samples/${sample.id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'حذف نمونه انجام نشد.');
+      const remainingEvaluations = evaluations.filter((item) => item.sample.id !== sample.id);
+      setSamples((prev) => prev.filter((item) => item.id !== sample.id));
+      setEvaluations(remainingEvaluations);
+      setStats(computeStats(remainingEvaluations));
+      if (sampleFilter === sample.id) setSampleFilter('all');
+      setSuccess('نمونه صوتی از پایگاه داده حذف شد.');
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'خطای ناشناخته');
+    } finally {
+      setDeletingId('');
+    }
   }
 
   async function addSample(event: FormEvent) {
@@ -293,6 +330,8 @@ export default function AdminClient() {
             </form>
 
             <div className="space-y-4">
+              {formError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
+              {success && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{success}</p>}
               {samples.length === 0 ? (
                 <div className="soft-shadow rounded-3xl bg-white p-10 text-center text-[#6B7280]">هنوز نمونه صوتی‌ای ثبت نشده است.</div>
               ) : (
@@ -307,6 +346,14 @@ export default function AdminClient() {
                       <span className="rounded-full bg-[#F7F8FA] px-3 py-1 text-sm text-[#6B7280]">{sample._count.evaluations} نظر</span>
                     </div>
                     <audio controls className="mt-4 w-full" src={sample.audioUrl} />
+                    <button
+                      type="button"
+                      disabled={deletingId === sample.id}
+                      onClick={() => deleteSample(sample)}
+                      className="mt-4 w-full rounded-2xl border border-red-200 bg-red-50 px-4 py-3 font-bold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {deletingId === sample.id ? 'در حال حذف...' : 'حذف از پایگاه داده'}
+                    </button>
                   </article>
                 ))
               )}
