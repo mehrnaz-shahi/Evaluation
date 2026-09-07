@@ -14,6 +14,20 @@ export default function UserAuth() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  async function readJson(res: Response) {
+    const text = await res.text();
+    if (!text) {
+      throw new Error(res.status >= 500
+        ? 'سرور پاسخ خالی داد. احتمالاً پایگاه داده روی پروداکشن به‌روز نشده است.'
+        : 'پاسخ خالی از سرور دریافت شد.');
+    }
+    try {
+      return JSON.parse(text) as { error?: string; hint?: string | null; message?: string };
+    } catch {
+      throw new Error(`پاسخ نامعتبر از سرور (${res.status}).`);
+    }
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setSubmitting(true);
@@ -23,10 +37,10 @@ export default function UserAuth() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(mode === 'register'
-          ? { name: name.trim(), username: username.trim(), password, passwordHint: passwordHint.trim() }
+          ? { name: name.trim(), username: username.trim(), password, passwordHint: passwordHint.trim() || undefined }
           : { username: username.trim(), password }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) throw new Error(data.error || 'ورود انجام نشد.');
       router.replace('/evaluate');
       router.refresh();
@@ -44,13 +58,17 @@ export default function UserAuth() {
       setError('ابتدا نام کاربری را وارد کنید.');
       return;
     }
-    const res = await fetch('/api/auth/hint', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: username.trim() }),
-    });
-    const data = await res.json();
-    setShownHint(data.hint || data.message || 'راهنمایی پیدا نشد.');
+    try {
+      const res = await fetch('/api/auth/hint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: username.trim() }),
+      });
+      const data = await readJson(res);
+      setShownHint(data.hint || data.message || data.error || 'راهنمایی پیدا نشد.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'خطای ناشناخته');
+    }
   }
 
   return (

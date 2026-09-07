@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, normalizeUsername } from '@/lib/password';
+import { prismaErrorMessage } from '@/lib/api-error';
 import { PARTICIPANT_COOKIE, createUniqueProfileId, participantCookieOptions } from '@/lib/session';
+
+export const runtime = 'nodejs';
 
 const schema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -24,28 +27,32 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'اطلاعات ثبت‌نام معتبر نیست.' }, { status: 400 });
   }
 
-  const username = normalizeUsername(parsed.data.username);
-  const existing = await prisma.participant.findUnique({ where: { username }, select: { id: true } });
-  if (existing) {
-    return NextResponse.json({ error: 'این نام کاربری قبلاً ثبت شده است.' }, { status: 409 });
+  try {
+    const username = normalizeUsername(parsed.data.username);
+    const existing = await prisma.participant.findUnique({ where: { username }, select: { id: true } });
+    if (existing) {
+      return NextResponse.json({ error: 'این نام کاربری قبلاً ثبت شده است.' }, { status: 409 });
+    }
+
+    const participant = await prisma.participant.create({
+      data: {
+        publicId: await createUniqueProfileId(),
+        name: parsed.data.name,
+        username,
+        passwordHash: hashPassword(parsed.data.password),
+        passwordHint: parsed.data.passwordHint?.trim() || null,
+      },
+      select: { publicId: true, name: true, username: true },
+    });
+
+    const response = NextResponse.json({
+      profileId: participant.publicId,
+      name: participant.name,
+      username: participant.username,
+    }, { status: 201 });
+    response.cookies.set(PARTICIPANT_COOKIE, participant.publicId, participantCookieOptions());
+    return response;
+  } catch (error) {
+    return NextResponse.json({ error: prismaErrorMessage(error, 'ثبت‌نام انجام نشد.') }, { status: 500 });
   }
-
-  const participant = await prisma.participant.create({
-    data: {
-      publicId: await createUniqueProfileId(),
-      name: parsed.data.name,
-      username,
-      passwordHash: hashPassword(parsed.data.password),
-      passwordHint: parsed.data.passwordHint?.trim() || null,
-    },
-    select: { publicId: true, name: true, username: true },
-  });
-
-  const response = NextResponse.json({
-    profileId: participant.publicId,
-    name: participant.name,
-    username: participant.username,
-  }, { status: 201 });
-  response.cookies.set(PARTICIPANT_COOKIE, participant.publicId, participantCookieOptions());
-  return response;
 }
