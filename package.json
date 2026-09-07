@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && prisma migrate deploy && next build",
     "start": "next start",
     "lint": "next lint",
     "postinstall": "prisma generate",
@@ -20,6 +20,8 @@
     "react-dom": "latest",
     "lucide-react": "latest",
     "@prisma/client": "^6.16.2",
+    "dotenv": "^16.6.1",
+    "prisma": "^6.16.2",
     "zod": "^4.1.5"
   },
   "devDependencies": {
@@ -30,7 +32,6 @@
     "tailwindcss": "latest",
     "@tailwindcss/postcss": "latest",
     "postcss": "latest",
-    "prisma": "^6.16.2",
     "tsx": "^4.19.4"
   }
 }

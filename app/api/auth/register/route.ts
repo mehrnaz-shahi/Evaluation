@@ -53,6 +53,7 @@ export async function POST(request: NextRequest) {
     response.cookies.set(PARTICIPANT_COOKIE, participant.publicId, participantCookieOptions());
     return response;
   } catch (error) {
+    console.error('register failed', error);
     return NextResponse.json({ error: prismaErrorMessage(error, 'ثبت‌نام انجام نشد.') }, { status: 500 });
   }
 }

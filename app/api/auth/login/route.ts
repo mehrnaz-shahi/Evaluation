@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
     response.cookies.set(PARTICIPANT_COOKIE, participant.publicId, participantCookieOptions());
     return response;
   } catch (error) {
+    console.error('login failed', error);
     return NextResponse.json({ error: prismaErrorMessage(error, 'ورود انجام نشد.') }, { status: 500 });
   }
 }
