@@ -32,6 +32,8 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat('fa-IR', {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone: 'UTC',
+    numberingSystem: 'latn',
   }).format(new Date(value));
 }
 

@@ -6,6 +6,7 @@ const vazirmatn = Vazirmatn({
   subsets: ['arabic', 'latin'],
   weight: ['400', '500', '700'],
   display: 'swap',
+  variable: '--font-vazirmatn',
 });
 
 export const metadata: Metadata = {
@@ -15,8 +16,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fa" dir="rtl" className={vazirmatn.className}>
-      <body>{children}</body>
+    <html lang="fa" dir="rtl" className={vazirmatn.variable} suppressHydrationWarning>
+      <body className={vazirmatn.className} suppressHydrationWarning>{children}</body>
     </html>
   );
 }
