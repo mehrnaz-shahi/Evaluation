@@ -8,13 +8,16 @@ datasource db {
 }
 
 model Participant {
-  id           String                   @id @default(cuid())
-  publicId     String                   @unique
-  name         String
-  createdAt    DateTime                 @default(now())
-  updatedAt    DateTime                 @updatedAt
-  evaluations  Evaluation[]
-  assignments  ParticipantAssignment[]
+  id            String                   @id @default(cuid())
+  publicId      String                   @unique
+  name          String
+  username      String                   @unique
+  passwordHash  String
+  passwordHint  String?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  evaluations   Evaluation[]
+  assignments   ParticipantAssignment[]
 }
 
 model Genre {

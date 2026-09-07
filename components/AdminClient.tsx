@@ -54,6 +54,7 @@ export default function AdminClient() {
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioInputKey, setAudioInputKey] = useState(0);
   const [deletingId, setDeletingId] = useState('');
+  const [editingSampleId, setEditingSampleId] = useState('');
   const [newGenreName, setNewGenreName] = useState('');
   const [editingGenreId, setEditingGenreId] = useState('');
   const [editingGenreName, setEditingGenreName] = useState('');
@@ -130,6 +131,7 @@ export default function AdminClient() {
           : genre
       )));
       if (sampleFilter === sample.id) setSampleFilter('all');
+      if (editingSampleId === sample.id) resetSampleForm();
       setSuccess('نمونه صوتی از پایگاه داده حذف شد.');
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'خطای ناشناخته');
@@ -138,9 +140,28 @@ export default function AdminClient() {
     }
   }
 
-  async function addSample(event: FormEvent) {
+  function resetSampleForm() {
+    setEditingSampleId('');
+    setTitle('');
+    setDescription('');
+    setAudioFile(null);
+    setAudioInputKey((key) => key + 1);
+  }
+
+  function startEditSample(sample: SampleRow) {
+    setEditingSampleId(sample.id);
+    setTitle(sample.title);
+    setGenreId(sample.genre.id);
+    setDescription(sample.description ?? '');
+    setAudioFile(null);
+    setAudioInputKey((key) => key + 1);
+    setFormError('');
+    setSuccess('');
+  }
+
+  async function saveSample(event: FormEvent) {
     event.preventDefault();
-    if (!audioFile) {
+    if (!editingSampleId && !audioFile) {
       setFormError('فایل صوتی را انتخاب کنید.');
       return;
     }
@@ -156,21 +177,35 @@ export default function AdminClient() {
       body.set('title', title.trim());
       body.set('genreId', genreId);
       body.set('description', description.trim());
-      body.set('audio', audioFile);
-      const res = await fetch('/api/admin/samples', { method: 'POST', body });
+      if (audioFile) body.set('audio', audioFile);
+      const res = await fetch(editingSampleId ? `/api/admin/samples/${editingSampleId}` : '/api/admin/samples', {
+        method: editingSampleId ? 'PATCH' : 'POST',
+        body,
+      });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'افزودن نمونه انجام نشد.');
-      setSamples((prev) => [...prev, data.sample].sort((a, b) => a.order - b.order));
-      setGenres((prev) => prev.map((genre) => (
-        genre.id === data.sample.genre.id && genre._count
-          ? { ...genre, _count: { samples: genre._count.samples + 1 } }
-          : genre
-      )));
-      setTitle('');
-      setDescription('');
-      setAudioFile(null);
-      setAudioInputKey((key) => key + 1);
-      setSuccess('نمونه صوتی با موفقیت اضافه شد.');
+      if (!res.ok) throw new Error(data.error || (editingSampleId ? 'ویرایش نمونه انجام نشد.' : 'افزودن نمونه انجام نشد.'));
+      if (editingSampleId) {
+        const previous = samples.find((item) => item.id === editingSampleId);
+        setSamples((prev) => prev.map((item) => (item.id === data.sample.id ? data.sample : item)).sort((a, b) => a.order - b.order));
+        if (previous && previous.genre.id !== data.sample.genre.id) {
+          setGenres((prev) => prev.map((genre) => {
+            if (!genre._count) return genre;
+            if (genre.id === previous.genre.id) return { ...genre, _count: { samples: Math.max(0, genre._count.samples - 1) } };
+            if (genre.id === data.sample.genre.id) return { ...genre, _count: { samples: genre._count.samples + 1 } };
+            return genre;
+          }));
+        }
+        setSuccess('نمونه صوتی ویرایش شد.');
+      } else {
+        setSamples((prev) => [...prev, data.sample].sort((a, b) => a.order - b.order));
+        setGenres((prev) => prev.map((genre) => (
+          genre.id === data.sample.genre.id && genre._count
+            ? { ...genre, _count: { samples: genre._count.samples + 1 } }
+            : genre
+        )));
+        setSuccess('نمونه صوتی با موفقیت اضافه شد.');
+      }
+      resetSampleForm();
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'خطای ناشناخته');
     } finally {
@@ -355,9 +390,11 @@ export default function AdminClient() {
           </section>
         ) : tab === 'samples' ? (
           <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-            <form onSubmit={addSample} className="soft-shadow rounded-3xl bg-white p-6 md:p-8">
-              <h2 className="text-2xl font-bold text-[#1F2937]">افزودن نمونه صوتی</h2>
-              <p className="mt-2 leading-8 text-[#6B7280]">ژانر را از فهرست تعریف‌شده انتخاب کنید و فایل صوتی را اضافه کنید.</p>
+            <form onSubmit={saveSample} className="soft-shadow rounded-3xl bg-white p-6 md:p-8">
+              <h2 className="text-2xl font-bold text-[#1F2937]">{editingSampleId ? 'ویرایش نمونه صوتی' : 'افزودن نمونه صوتی'}</h2>
+              <p className="mt-2 leading-8 text-[#6B7280]">
+                {editingSampleId ? 'عنوان، ژانر، توضیحات یا فایل صوتی را تغییر دهید.' : 'ژانر را از فهرست تعریف‌شده انتخاب کنید و فایل صوتی را اضافه کنید.'}
+              </p>
 
               <label className="mt-6 block font-bold text-[#1F2937]" htmlFor="title">عنوان</label>
               <input
@@ -399,10 +436,11 @@ export default function AdminClient() {
                 type="file"
                 accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm,audio/aac,.mp3,.wav,.ogg,.m4a,.webm,.aac"
                 onChange={(e) => setAudioFile(e.target.files?.[0] ?? null)}
-                required
+                required={!editingSampleId}
                 className="mt-2 w-full rounded-2xl border border-dashed border-[#D1D5DB] bg-[#F7F8FA] px-4 py-4 text-sm file:ml-4 file:rounded-xl file:border-0 file:bg-[#3949AB] file:px-4 file:py-2 file:font-bold file:text-white"
               />
               {audioFile && <p className="mt-2 text-sm text-[#6B7280]">{audioFile.name}</p>}
+              {editingSampleId && !audioFile && <p className="mt-2 text-sm text-[#6B7280]">اگر فایل جدیدی انتخاب نکنید، فایل فعلی باقی می‌ماند.</p>}
 
               {formError && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
               {success && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{success}</p>}
@@ -411,8 +449,13 @@ export default function AdminClient() {
                 disabled={submitting || genres.length === 0}
                 className="mt-6 w-full rounded-2xl bg-[#FF6B5E] px-6 py-4 font-bold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {submitting ? 'در حال ذخیره...' : 'افزودن نمونه'}
+                {submitting ? 'در حال ذخیره...' : editingSampleId ? 'ذخیره تغییرات' : 'افزودن نمونه'}
               </button>
+              {editingSampleId && (
+                <button type="button" onClick={resetSampleForm} className="mt-3 w-full rounded-2xl border border-[#E5E7EB] px-6 py-3 font-bold text-[#1F2937]">
+                  انصراف از ویرایش
+                </button>
+              )}
             </form>
 
             <div className="space-y-4">
@@ -431,15 +474,24 @@ export default function AdminClient() {
                       </div>
                       <span className="rounded-full bg-[#F7F8FA] px-3 py-1 text-sm text-[#6B7280]">{sample._count.evaluations} نظر</span>
                     </div>
-                    <audio controls className="mt-4 w-full" src={sample.audioUrl} />
-                    <button
-                      type="button"
-                      disabled={deletingId === sample.id}
-                      onClick={() => deleteSample(sample)}
-                      className="mt-4 w-full rounded-2xl border border-red-200 bg-red-50 px-4 py-3 font-bold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      {deletingId === sample.id ? 'در حال حذف...' : 'حذف از پایگاه داده'}
-                    </button>
+                    <audio controls className="mt-4 w-full" src={`${sample.audioUrl}?v=${sample.id}`} />
+                    <div className="mt-4 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startEditSample(sample)}
+                        className="flex-1 rounded-2xl border border-[#E5E7EB] px-4 py-3 font-bold text-[#1F2937]"
+                      >
+                        ویرایش
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingId === sample.id}
+                        onClick={() => deleteSample(sample)}
+                        className="flex-1 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 font-bold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {deletingId === sample.id ? 'در حال حذف...' : 'حذف'}
+                      </button>
+                    </div>
                   </article>
                 ))
               )}

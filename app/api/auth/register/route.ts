@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { hashPassword, normalizeUsername } from '@/lib/password';
 import { PARTICIPANT_COOKIE, createUniqueProfileId, participantCookieOptions } from '@/lib/session';
 
 const schema = z.object({
-  name: z.string().trim().min(2, 'نام خیلی کوتاه است.').max(80),
+  name: z.string().trim().min(2).max(80),
+  username: z.string().trim().min(3).max(32).regex(/^[a-zA-Z0-9._]+$/, 'نام کاربری فقط می‌تواند حروف انگلیسی، عدد، نقطه یا خط زیر باشد.'),
+  password: z.string().min(6).max(100),
+  passwordHint: z.string().trim().max(120).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -17,20 +21,30 @@ export async function POST(request: NextRequest) {
 
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: 'نام واردشده معتبر نیست.' }, { status: 400 });
+    return NextResponse.json({ error: 'اطلاعات ثبت‌نام معتبر نیست.' }, { status: 400 });
+  }
+
+  const username = normalizeUsername(parsed.data.username);
+  const existing = await prisma.participant.findUnique({ where: { username }, select: { id: true } });
+  if (existing) {
+    return NextResponse.json({ error: 'این نام کاربری قبلاً ثبت شده است.' }, { status: 409 });
   }
 
   const participant = await prisma.participant.create({
     data: {
       publicId: await createUniqueProfileId(),
       name: parsed.data.name,
+      username,
+      passwordHash: hashPassword(parsed.data.password),
+      passwordHint: parsed.data.passwordHint?.trim() || null,
     },
-    select: { id: true, publicId: true, name: true },
+    select: { publicId: true, name: true, username: true },
   });
 
   const response = NextResponse.json({
     profileId: participant.publicId,
     name: participant.name,
+    username: participant.username,
   }, { status: 201 });
   response.cookies.set(PARTICIPANT_COOKIE, participant.publicId, participantCookieOptions());
   return response;

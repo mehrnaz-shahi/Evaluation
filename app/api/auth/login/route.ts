@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { normalizeUsername, verifyPassword } from '@/lib/password';
 import { PARTICIPANT_COOKIE, participantCookieOptions } from '@/lib/session';
 
 const schema = z.object({
-  profileId: z.string().trim().min(4).max(40),
+  username: z.string().trim().min(3).max(32),
+  password: z.string().min(1).max(100),
 });
 
 export async function POST(request: NextRequest) {
@@ -17,21 +19,23 @@ export async function POST(request: NextRequest) {
 
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: 'شناسه پروفایل معتبر نیست.' }, { status: 400 });
+    return NextResponse.json({ error: 'نام کاربری یا رمز عبور معتبر نیست.' }, { status: 400 });
   }
 
-  const publicId = parsed.data.profileId.replace(/\s+/g, '').toUpperCase();
+  const username = normalizeUsername(parsed.data.username);
   const participant = await prisma.participant.findUnique({
-    where: { publicId },
-    select: { publicId: true, name: true },
+    where: { username },
+    select: { publicId: true, name: true, username: true, passwordHash: true },
   });
-  if (!participant || !participant.name.trim()) {
-    return NextResponse.json({ error: 'پروفایلی با این شناسه پیدا نشد.' }, { status: 404 });
+
+  if (!participant || !participant.passwordHash || !verifyPassword(parsed.data.password, participant.passwordHash)) {
+    return NextResponse.json({ error: 'نام کاربری یا رمز عبور نادرست است.' }, { status: 401 });
   }
 
   const response = NextResponse.json({
     profileId: participant.publicId,
     name: participant.name,
+    username: participant.username,
   });
   response.cookies.set(PARTICIPANT_COOKIE, participant.publicId, participantCookieOptions());
   return response;

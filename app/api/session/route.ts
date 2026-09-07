@@ -7,5 +7,6 @@ export async function GET() {
   return NextResponse.json({
     profileId: participant.publicId,
     name: participant.name,
+    username: participant.username,
   });
 }

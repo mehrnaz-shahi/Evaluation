@@ -15,7 +15,7 @@ type Sample = {
 };
 type Evaluation = { sampleId: string; rating: number; comment: string };
 
-export default function EvaluationClient({ name, profileId }: { name: string; profileId: string }) {
+export default function EvaluationClient({ name, username }: { name: string; username: string }) {
   const router = useRouter();
   const [samples, setSamples] = useState<Sample[]>([]);
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
@@ -120,7 +120,7 @@ export default function EvaluationClient({ name, profileId }: { name: string; pr
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white p-4 soft-shadow">
           <div>
             <p className="font-bold text-[#1F2937]">{name}</p>
-            <p className="mt-1 text-sm text-[#6B7280]">شناسه پروفایل: <span dir="ltr" className="tracking-widest font-bold text-[#3949AB]">{profileId}</span></p>
+            <p className="mt-1 text-sm text-[#6B7280]">نام کاربری: <span dir="ltr" className="font-bold text-[#3949AB]">{username}</span></p>
           </div>
           <button onClick={logout} className="rounded-2xl border border-[#E5E7EB] px-4 py-2 font-bold text-[#1F2937]">خروج</button>
         </div>
