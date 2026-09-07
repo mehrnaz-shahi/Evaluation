@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { requireParticipant } from '@/lib/session';
+import { getOrCreateAssignedSamples } from '@/lib/assignments';
 
 export async function GET() {
-  const samples = await prisma.audiobookSample.findMany({
-    where: { isActive: true },
-    orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
-    select: { id: true, slug: true, title: true, description: true, coverImage: true, audioUrl: true, order: true, genre: { select: { name: true } } },
-  });
+  const { participant, error } = await requireParticipant();
+  if (error || !participant) return error;
+  const samples = await getOrCreateAssignedSamples(participant.id);
   return NextResponse.json({ samples });
 }

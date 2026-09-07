@@ -1,4 +1,9 @@
+import { redirect } from 'next/navigation';
 import EvaluationClient from '@/components/EvaluationClient';
-export default function Page() {
-    return <EvaluationClient />
+import { getParticipant } from '@/lib/session';
+
+export default async function Page() {
+  const participant = await getParticipant();
+  if (!participant?.name.trim()) redirect('/');
+  return <EvaluationClient name={participant.name} profileId={participant.publicId} />;
 }

@@ -57,7 +57,10 @@ export async function GET() {
         _count: { select: { evaluations: true } },
       },
     }),
-    prisma.genre.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } }),
+    prisma.genre.findMany({
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, _count: { select: { samples: true } } },
+    }),
   ]);
 
   return NextResponse.json({ samples, genres });
@@ -75,7 +78,7 @@ export async function POST(request: NextRequest) {
   }
 
   const title = String(formData.get('title') ?? '').trim();
-  const genreName = String(formData.get('genre') ?? '').trim();
+  const genreId = String(formData.get('genreId') ?? '').trim();
   const description = String(formData.get('description') ?? '').trim();
   const orderRaw = String(formData.get('order') ?? '').trim();
   const audio = formData.get('audio');
@@ -83,8 +86,9 @@ export async function POST(request: NextRequest) {
   if (title.length < 2 || title.length > 200) {
     return NextResponse.json({ error: 'عنوان نمونه باید بین ۲ تا ۲۰۰ حرف باشد.' }, { status: 400 });
   }
-  if (genreName.length < 2 || genreName.length > 80) {
-    return NextResponse.json({ error: 'نام ژانر باید بین ۲ تا ۸۰ حرف باشد.' }, { status: 400 });
+  const genre = await prisma.genre.findUnique({ where: { id: genreId }, select: { id: true } });
+  if (!genre) {
+    return NextResponse.json({ error: 'لطفاً یکی از ژانرهای تعریف‌شده را انتخاب کنید.' }, { status: 400 });
   }
   if (description.length > 2000) {
     return NextResponse.json({ error: 'توضیحات بیش از حد طولانی است.' }, { status: 400 });
@@ -115,12 +119,6 @@ export async function POST(request: NextRequest) {
   const audioDir = path.join(process.cwd(), 'public', 'audio');
   await mkdir(audioDir, { recursive: true });
   await writeFile(path.join(audioDir, filename), Buffer.from(await audio.arrayBuffer()));
-
-  const genre = await prisma.genre.upsert({
-    where: { name: genreName },
-    update: {},
-    create: { name: genreName },
-  });
 
   const sample = await prisma.audiobookSample.create({
     data: {

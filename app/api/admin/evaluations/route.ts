@@ -14,7 +14,7 @@ export async function GET() {
       comment: true,
       createdAt: true,
       updatedAt: true,
-      participant: { select: { publicId: true } },
+      participant: { select: { publicId: true, name: true } },
       sample: {
         select: {
           id: true,

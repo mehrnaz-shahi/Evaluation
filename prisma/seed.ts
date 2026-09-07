@@ -2,6 +2,8 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
+const genres = ['داستانی', 'عاشقانه', 'جنایی', 'تاریخی', 'خودیاری'];
+
 const samples = [
   {
     genre: "داستانی",
@@ -46,6 +48,14 @@ const samples = [
 ];
 
 async function main() {
+  for (const name of genres) {
+    await prisma.genre.upsert({
+      where: { name },
+      update: {},
+      create: { name },
+    });
+  }
+
   for (const item of samples) {
     // پیدا کردن یا ساختن ژانر
     const genre = await prisma.genre.upsert({
