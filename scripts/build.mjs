@@ -6,15 +6,21 @@ for (const file of ['.env', '.env.local', '.env.development.local', '.env.produc
   if (existsSync(file)) config({ path: file, override: file !== '.env' });
 }
 
-process.env.DATABASE_URL = process.env.DATABASE_URL
-  || process.env.POSTGRES_PRISMA_URL
-  || process.env.POSTGRES_URL
-  || process.env.POSTGRES_DATABASE_URL
+const pooledCandidates = [
+  process.env.DATABASE_URL,
+  process.env.POSTGRES_PRISMA_URL,
+  process.env.POSTGRES_URL,
+  process.env.POSTGRES_DATABASE_URL,
+].filter((value) => typeof value === 'string' && value.trim().length > 0);
+
+process.env.DATABASE_URL = pooledCandidates.find((value) => value.includes('-pooler'))
+  || pooledCandidates[0]
   || '';
 
 process.env.DIRECT_URL = process.env.DIRECT_URL
   || process.env.POSTGRES_URL_NON_POOLING
   || process.env.DATABASE_URL_UNPOOLED
+  || pooledCandidates.find((value) => !value.includes('-pooler'))
   || process.env.DATABASE_URL;
 
 function run(command) {

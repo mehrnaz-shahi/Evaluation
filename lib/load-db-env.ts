@@ -6,11 +6,23 @@ function withQueryParam(url: string, key: string, value: string) {
   return `${url}${url.includes('?') ? '&' : '?'}${key}=${value}`;
 }
 
+function isNeonUrl(url: string) {
+  return url.includes('neon.tech') || url.includes('neon.build');
+}
+
 function prepareDatabaseUrl(url: string) {
-  let next = url;
-  if (next.includes('neon.tech')) next = withQueryParam(next, 'sslmode', 'require');
-  if (next.includes('-pooler')) next = withQueryParam(next, 'pgbouncer', 'true');
+  let next = url.trim();
+  if (!isNeonUrl(next)) return next;
+  next = withQueryParam(next, 'sslmode', 'require');
+  next = withQueryParam(next, 'connect_timeout', '15');
   return next;
+}
+
+function firstDefined(values: Array<string | undefined>) {
+  for (const value of values) {
+    const trimmed = value?.trim();
+    if (trimmed) return trimmed;
+  }
 }
 
 export function loadDatabaseEnv() {
@@ -18,16 +30,22 @@ export function loadDatabaseEnv() {
     if (existsSync(file)) config({ path: file, override: file !== '.env' });
   }
 
-  const pooled = process.env.DATABASE_URL
-    || process.env.POSTGRES_PRISMA_URL
-    || process.env.POSTGRES_URL
-    || process.env.POSTGRES_DATABASE_URL;
+  const pooledCandidates = [
+    process.env.DATABASE_URL,
+    process.env.POSTGRES_PRISMA_URL,
+    process.env.POSTGRES_URL,
+    process.env.POSTGRES_DATABASE_URL,
+  ];
+  const pooled = pooledCandidates.find((value) => value?.includes('-pooler'))
+    || firstDefined(pooledCandidates);
 
-  const direct = process.env.DIRECT_URL
-    || process.env.POSTGRES_URL_NON_POOLING
-    || process.env.DATABASE_URL_UNPOOLED
-    || process.env.POSTGRES_URL
-    || pooled;
+  const direct = firstDefined([
+    process.env.DIRECT_URL,
+    process.env.POSTGRES_URL_NON_POOLING,
+    process.env.DATABASE_URL_UNPOOLED,
+    pooledCandidates.find((value) => value && !value.includes('-pooler')),
+    pooled,
+  ]);
 
   if (pooled) process.env.DATABASE_URL = prepareDatabaseUrl(pooled);
   if (direct) process.env.DIRECT_URL = prepareDatabaseUrl(direct);
