@@ -56,27 +56,41 @@ function blobClientError(error: unknown) {
   if (raw.includes('ENOENT') || raw.includes('/var/task')) {
     return 'ذخیره فایل روی سرور Vercel ممکن نیست. یک Blob Store بسازید و دوباره دیپلوی کنید.';
   }
+  if (/public access on a private store|private access on a public store|400/i.test(raw)) {
+    return 'بارگذاری با سطح دسترسی فروشگاه Blob هم‌خوان نیست. فایل را دوباره اضافه کنید.';
+  }
   return raw || 'بارگذاری فایل صوتی انجام نشد.';
 }
 
 function audioFileName(file: File) {
-  const raw = file.name.replace(/[^\w.\-]+/g, '-').replace(/-+/g, '-');
-  return raw || `sample-${Date.now()}.mp3`;
+  const extension = (file.name.split('.').pop() || 'mp3').toLowerCase();
+  const ext = ['mp3', 'wav', 'ogg', 'm4a', 'webm', 'aac'].includes(extension) ? extension : 'mp3';
+  const base = file.name
+    .replace(/\.[^.]+$/, '')
+    .replace(/[^\w]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `${base || 'sample'}.${ext}`;
 }
 
 async function storeAudio(file: File) {
   if (!isLocalHost()) {
-    try {
-      const blob = await upload(`audio/${audioFileName(file)}`, file, {
-        access: 'public',
-        handleUploadUrl: '/api/admin/audio/upload',
-        multipart: true,
-        contentType: file.type || undefined,
-      });
-      return blob.url;
-    } catch (error) {
-      throw new Error(blobClientError(error));
+    const pathname = `audio/${audioFileName(file)}`;
+    const options = {
+      handleUploadUrl: '/api/admin/audio/upload',
+      multipart: true,
+      contentType: file.type || undefined,
+    } as const;
+    let lastError: unknown;
+    for (const access of ['private', 'public'] as const) {
+      try {
+        const blob = await upload(pathname, file, { ...options, access });
+        return blob.url;
+      } catch (error) {
+        lastError = error;
+      }
     }
+    throw new Error(blobClientError(lastError));
   }
 
   const body = new FormData();
@@ -537,7 +551,7 @@ export default function AdminClient() {
                       </div>
                       <span className="rounded-full bg-[#F7F8FA] px-3 py-1 text-sm text-[#6B7280]">{sample._count.evaluations} نظر</span>
                     </div>
-                    <audio controls className="mt-4 w-full" src={`${sample.audioUrl}?v=${sample.id}`} />
+                    <audio key={sample.audioUrl} controls className="mt-4 w-full" src={sample.audioUrl} />
                     <div className="mt-4 flex gap-2">
                       <button
                         type="button"

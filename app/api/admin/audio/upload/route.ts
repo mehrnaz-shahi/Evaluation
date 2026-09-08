@@ -30,8 +30,14 @@ export async function POST(request: Request) {
     return NextResponse.json(json);
   } catch (error) {
     console.error('audio upload token failed', error);
+    const message = error instanceof Error ? error.message : '';
+    const needsStore = /token|credentials|blob store|BLOB_/i.test(message);
     return NextResponse.json(
-      { error: 'بارگذاری فایل انجام نشد. در Vercel یک Blob Store بسازید و BLOB_READ_WRITE_TOKEN را تنظیم کنید.' },
+      {
+        error: needsStore
+          ? 'بارگذاری فایل انجام نشد. در Vercel یک Blob Store بسازید و BLOB_READ_WRITE_TOKEN را تنظیم کنید.'
+          : (message || 'بارگذاری فایل انجام نشد.'),
+      },
       { status: 500 },
     );
   }

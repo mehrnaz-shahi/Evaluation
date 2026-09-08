@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
 import { prismaErrorMessage } from '@/lib/api-error';
-import { isAllowedAudioUrl } from '@/lib/audio';
+import { isAllowedAudioUrl, withPlayableAudio, withPlayableAudioMany } from '@/lib/audio';
 
 export const runtime = 'nodejs';
 
@@ -39,7 +39,7 @@ export async function GET() {
     }),
   ]);
 
-  return NextResponse.json({ samples, genres });
+  return NextResponse.json({ samples: await withPlayableAudioMany(samples), genres });
 }
 
 export async function POST(request: NextRequest) {
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
       select: sampleSelect,
     });
 
-    return NextResponse.json({ sample }, { status: 201 });
+    return NextResponse.json({ sample: await withPlayableAudio(sample) }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: prismaErrorMessage(error, 'افزودن نمونه انجام نشد.') }, { status: 500 });
   }

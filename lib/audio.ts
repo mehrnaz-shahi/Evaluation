@@ -36,6 +36,73 @@ export function isVercelBlobUrl(url: string) {
   }
 }
 
+export function isPrivateBlobUrl(url: string) {
+  try {
+    return new URL(url).hostname.endsWith('.private.blob.vercel-storage.com');
+  } catch {
+    return false;
+  }
+}
+
+function blobPathname(url: string) {
+  return decodeURIComponent(new URL(url).pathname.replace(/^\//, ''));
+}
+
+const PLAYABLE_URL_MS = 6 * 24 * 60 * 60 * 1000;
+
+export async function playableAudioUrl(audioUrl: string) {
+  if (!isPrivateBlobUrl(audioUrl)) return audioUrl;
+  try {
+    const { issueSignedToken, presignUrl } = await import('@vercel/blob');
+    const validUntil = Date.now() + PLAYABLE_URL_MS;
+    const token = await issueSignedToken({
+      pathname: blobPathname(audioUrl),
+      operations: ['get'],
+      validUntil,
+    });
+    const { presignedUrl } = await presignUrl(token, {
+      operation: 'get',
+      pathname: blobPathname(audioUrl),
+      access: 'private',
+      validUntil,
+    });
+    return presignedUrl;
+  } catch {
+    return audioUrl;
+  }
+}
+
+export async function withPlayableAudio<T extends { audioUrl: string }>(sample: T): Promise<T> {
+  return { ...sample, audioUrl: await playableAudioUrl(sample.audioUrl) };
+}
+
+export async function withPlayableAudioMany<T extends { audioUrl: string }>(samples: T[]): Promise<T[]> {
+  const privateUrls = samples.filter((sample) => isPrivateBlobUrl(sample.audioUrl));
+  if (privateUrls.length === 0) return samples;
+
+  try {
+    const { issueSignedToken, presignUrl } = await import('@vercel/blob');
+    const validUntil = Date.now() + PLAYABLE_URL_MS;
+    const token = await issueSignedToken({
+      pathname: '*',
+      operations: ['get'],
+      validUntil,
+    });
+    return Promise.all(samples.map(async (sample) => {
+      if (!isPrivateBlobUrl(sample.audioUrl)) return sample;
+      const { presignedUrl } = await presignUrl(token, {
+        operation: 'get',
+        pathname: blobPathname(sample.audioUrl),
+        access: 'private',
+        validUntil,
+      });
+      return { ...sample, audioUrl: presignedUrl };
+    }));
+  } catch {
+    return Promise.all(samples.map(withPlayableAudio));
+  }
+}
+
 export function isAllowedAudioUrl(url: string) {
   if (url.startsWith('/audio/')) {
     const filename = path.basename(url);

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
 import { prismaErrorMessage } from '@/lib/api-error';
-import { deleteStoredAudio, isAllowedAudioUrl } from '@/lib/audio';
+import { deleteStoredAudio, isAllowedAudioUrl, withPlayableAudio } from '@/lib/audio';
 
 export const runtime = 'nodejs';
 
@@ -79,7 +79,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       await deleteStoredAudio(current.audioUrl);
     }
 
-    return NextResponse.json({ sample });
+    return NextResponse.json({ sample: await withPlayableAudio(sample) });
   } catch (error) {
     return NextResponse.json({ error: prismaErrorMessage(error, 'ویرایش نمونه انجام نشد.') }, { status: 500 });
   }
