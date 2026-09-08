@@ -1,40 +1,28 @@
-import { mkdir, writeFile } from 'fs/promises';
-import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
+import { prismaErrorMessage } from '@/lib/api-error';
+import { isAllowedAudioUrl } from '@/lib/audio';
 
 export const runtime = 'nodejs';
-
-const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'ogg', 'm4a', 'webm', 'aac']);
-const AUDIO_MIME_TYPES = new Set([
-  'audio/mpeg',
-  'audio/mp3',
-  'audio/wav',
-  'audio/x-wav',
-  'audio/ogg',
-  'audio/mp4',
-  'audio/x-m4a',
-  'audio/aac',
-  'audio/webm',
-]);
-const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 
 function makeSlug() {
   return `sample-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
 }
 
-function getExtension(file: File) {
-  const fromName = file.name.split('.').pop()?.toLowerCase() ?? '';
-  if (AUDIO_EXTENSIONS.has(fromName)) return fromName;
-  if (file.type === 'audio/mpeg' || file.type === 'audio/mp3') return 'mp3';
-  if (file.type === 'audio/wav' || file.type === 'audio/x-wav') return 'wav';
-  if (file.type === 'audio/ogg') return 'ogg';
-  if (file.type === 'audio/mp4' || file.type === 'audio/x-m4a') return 'm4a';
-  if (file.type === 'audio/aac') return 'aac';
-  if (file.type === 'audio/webm') return 'webm';
-  return null;
-}
+const sampleSelect = {
+  id: true,
+  slug: true,
+  title: true,
+  description: true,
+  coverImage: true,
+  audioUrl: true,
+  order: true,
+  isActive: true,
+  createdAt: true,
+  genre: { select: { id: true, name: true } },
+  _count: { select: { evaluations: true } },
+} as const;
 
 export async function GET() {
   const unauthorized = await requireAdmin();
@@ -43,19 +31,7 @@ export async function GET() {
   const [samples, genres] = await Promise.all([
     prisma.audiobookSample.findMany({
       orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        description: true,
-        coverImage: true,
-        audioUrl: true,
-        order: true,
-        isActive: true,
-        createdAt: true,
-        genre: { select: { id: true, name: true } },
-        _count: { select: { evaluations: true } },
-      },
+      select: sampleSelect,
     }),
     prisma.genre.findMany({
       orderBy: { name: 'asc' },
@@ -70,18 +46,19 @@ export async function POST(request: NextRequest) {
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;
 
-  let formData: FormData;
+  let raw: unknown;
   try {
-    formData = await request.formData();
+    raw = await request.json();
   } catch {
-    return NextResponse.json({ error: 'فرم ارسال‌شده معتبر نیست.' }, { status: 400 });
+    return NextResponse.json({ error: 'درخواست معتبر نیست.' }, { status: 400 });
   }
 
-  const title = String(formData.get('title') ?? '').trim();
-  const genreId = String(formData.get('genreId') ?? '').trim();
-  const description = String(formData.get('description') ?? '').trim();
-  const orderRaw = String(formData.get('order') ?? '').trim();
-  const audio = formData.get('audio');
+  const body = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+  const title = String(body.title ?? '').trim();
+  const genreId = String(body.genreId ?? '').trim();
+  const description = String(body.description ?? '').trim();
+  const audioUrl = String(body.audioUrl ?? '').trim();
+  const orderRaw = String(body.order ?? '').trim();
 
   if (title.length < 2 || title.length > 200) {
     return NextResponse.json({ error: 'عنوان نمونه باید بین ۲ تا ۲۰۰ حرف باشد.' }, { status: 400 });
@@ -93,19 +70,8 @@ export async function POST(request: NextRequest) {
   if (description.length > 2000) {
     return NextResponse.json({ error: 'توضیحات بیش از حد طولانی است.' }, { status: 400 });
   }
-  if (!(audio instanceof File) || audio.size === 0) {
-    return NextResponse.json({ error: 'فایل صوتی را انتخاب کنید.' }, { status: 400 });
-  }
-  if (audio.size > MAX_AUDIO_BYTES) {
-    return NextResponse.json({ error: 'حجم فایل صوتی نباید بیشتر از ۲۵ مگابایت باشد.' }, { status: 400 });
-  }
-  if (audio.type && audio.type !== 'application/octet-stream' && !AUDIO_MIME_TYPES.has(audio.type)) {
-    return NextResponse.json({ error: 'فقط فایل‌های صوتی مجاز هستند.' }, { status: 400 });
-  }
-
-  const extension = getExtension(audio);
-  if (!extension) {
-    return NextResponse.json({ error: 'فرمت فایل صوتی پشتیبانی نمی‌شود.' }, { status: 400 });
+  if (!isAllowedAudioUrl(audioUrl)) {
+    return NextResponse.json({ error: 'آدرس فایل صوتی معتبر نیست.' }, { status: 400 });
   }
 
   let order = Number.parseInt(orderRaw, 10);
@@ -114,36 +80,22 @@ export async function POST(request: NextRequest) {
     order = (maxOrder._max.order ?? 0) + 1;
   }
 
-  const slug = makeSlug();
-  const filename = `${slug}.${extension}`;
-  const audioDir = path.join(process.cwd(), 'public', 'audio');
-  await mkdir(audioDir, { recursive: true });
-  await writeFile(path.join(audioDir, filename), Buffer.from(await audio.arrayBuffer()));
+  try {
+    const sample = await prisma.audiobookSample.create({
+      data: {
+        slug: makeSlug(),
+        title,
+        description: description || null,
+        audioUrl,
+        order,
+        isActive: true,
+        genreId: genre.id,
+      },
+      select: sampleSelect,
+    });
 
-  const sample = await prisma.audiobookSample.create({
-    data: {
-      slug,
-      title,
-      description: description || null,
-      audioUrl: `/audio/${filename}`,
-      order,
-      isActive: true,
-      genreId: genre.id,
-    },
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      description: true,
-      coverImage: true,
-      audioUrl: true,
-      order: true,
-      isActive: true,
-      createdAt: true,
-      genre: { select: { id: true, name: true } },
-      _count: { select: { evaluations: true } },
-    },
-  });
-
-  return NextResponse.json({ sample }, { status: 201 });
+    return NextResponse.json({ sample }, { status: 201 });
+  } catch (error) {
+    return NextResponse.json({ error: prismaErrorMessage(error, 'افزودن نمونه انجام نشد.') }, { status: 500 });
+  }
 }

@@ -1,24 +1,11 @@
-import { mkdir, unlink, writeFile } from 'fs/promises';
-import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
+import { prismaErrorMessage } from '@/lib/api-error';
+import { deleteStoredAudio, isAllowedAudioUrl } from '@/lib/audio';
 
 export const runtime = 'nodejs';
 
-const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'ogg', 'm4a', 'webm', 'aac']);
-const AUDIO_MIME_TYPES = new Set([
-  'audio/mpeg',
-  'audio/mp3',
-  'audio/wav',
-  'audio/x-wav',
-  'audio/ogg',
-  'audio/mp4',
-  'audio/x-m4a',
-  'audio/aac',
-  'audio/webm',
-]);
-const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 const sampleSelect = {
   id: true,
   slug: true,
@@ -33,41 +20,6 @@ const sampleSelect = {
   _count: { select: { evaluations: true } },
 } as const;
 
-function localAudioPath(audioUrl: string) {
-  if (!audioUrl.startsWith('/audio/')) return null;
-  const filename = path.basename(audioUrl);
-  if (filename !== audioUrl.slice('/audio/'.length)) return null;
-  return path.join(process.cwd(), 'public', 'audio', filename);
-}
-
-function getExtension(file: File) {
-  const fromName = file.name.split('.').pop()?.toLowerCase() ?? '';
-  if (AUDIO_EXTENSIONS.has(fromName)) return fromName;
-  if (file.type === 'audio/mpeg' || file.type === 'audio/mp3') return 'mp3';
-  if (file.type === 'audio/wav' || file.type === 'audio/x-wav') return 'wav';
-  if (file.type === 'audio/ogg') return 'ogg';
-  if (file.type === 'audio/mp4' || file.type === 'audio/x-m4a') return 'm4a';
-  if (file.type === 'audio/aac') return 'aac';
-  if (file.type === 'audio/webm') return 'webm';
-  return null;
-}
-
-async function saveAudioFile(audio: File, slug: string) {
-  if (audio.size > MAX_AUDIO_BYTES) {
-    throw new Error('حجم فایل صوتی نباید بیشتر از ۲۵ مگابایت باشد.');
-  }
-  if (audio.type && audio.type !== 'application/octet-stream' && !AUDIO_MIME_TYPES.has(audio.type)) {
-    throw new Error('فقط فایل‌های صوتی مجاز هستند.');
-  }
-  const extension = getExtension(audio);
-  if (!extension) throw new Error('فرمت فایل صوتی پشتیبانی نمی‌شود.');
-  const filename = `${slug}-${Date.now().toString(36)}.${extension}`;
-  const audioDir = path.join(process.cwd(), 'public', 'audio');
-  await mkdir(audioDir, { recursive: true });
-  await writeFile(path.join(audioDir, filename), Buffer.from(await audio.arrayBuffer()));
-  return `/audio/${filename}`;
-}
-
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;
@@ -75,21 +27,22 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const { id } = await params;
   const current = await prisma.audiobookSample.findUnique({
     where: { id },
-    select: { id: true, slug: true, audioUrl: true, genreId: true },
+    select: { id: true, audioUrl: true },
   });
   if (!current) return NextResponse.json({ error: 'نمونه صوتی پیدا نشد.' }, { status: 404 });
 
-  let formData: FormData;
+  let raw: unknown;
   try {
-    formData = await request.formData();
+    raw = await request.json();
   } catch {
-    return NextResponse.json({ error: 'فرم ارسال‌شده معتبر نیست.' }, { status: 400 });
+    return NextResponse.json({ error: 'درخواست معتبر نیست.' }, { status: 400 });
   }
 
-  const title = String(formData.get('title') ?? '').trim();
-  const genreId = String(formData.get('genreId') ?? '').trim();
-  const description = String(formData.get('description') ?? '').trim();
-  const audio = formData.get('audio');
+  const body = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+  const title = String(body.title ?? '').trim();
+  const genreId = String(body.genreId ?? '').trim();
+  const description = String(body.description ?? '').trim();
+  const nextAudioUrl = String(body.audioUrl ?? '').trim();
 
   if (title.length < 2 || title.length > 200) {
     return NextResponse.json({ error: 'عنوان نمونه باید بین ۲ تا ۲۰۰ حرف باشد.' }, { status: 400 });
@@ -103,33 +56,33 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 
   let audioUrl = current.audioUrl;
-  if (audio instanceof File && audio.size > 0) {
-    try {
-      audioUrl = await saveAudioFile(audio, current.slug);
-    } catch (error) {
-      return NextResponse.json({ error: error instanceof Error ? error.message : 'بارگذاری فایل انجام نشد.' }, { status: 400 });
+  if (nextAudioUrl) {
+    if (!isAllowedAudioUrl(nextAudioUrl)) {
+      return NextResponse.json({ error: 'آدرس فایل صوتی معتبر نیست.' }, { status: 400 });
     }
+    audioUrl = nextAudioUrl;
   }
 
-  const sample = await prisma.audiobookSample.update({
-    where: { id: current.id },
-    data: {
-      title,
-      description: description || null,
-      genreId: genre.id,
-      audioUrl,
-    },
-    select: sampleSelect,
-  });
+  try {
+    const sample = await prisma.audiobookSample.update({
+      where: { id: current.id },
+      data: {
+        title,
+        description: description || null,
+        genreId: genre.id,
+        audioUrl,
+      },
+      select: sampleSelect,
+    });
 
-  if (audioUrl !== current.audioUrl) {
-    const oldPath = localAudioPath(current.audioUrl);
-    if (oldPath) {
-      try { await unlink(oldPath); } catch { /* keep the updated row even if the old file is missing */ }
+    if (audioUrl !== current.audioUrl) {
+      await deleteStoredAudio(current.audioUrl);
     }
-  }
 
-  return NextResponse.json({ sample });
+    return NextResponse.json({ sample });
+  } catch (error) {
+    return NextResponse.json({ error: prismaErrorMessage(error, 'ویرایش نمونه انجام نشد.') }, { status: 500 });
+  }
 }
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -146,15 +99,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
   if (!sample) return NextResponse.json({ error: 'نمونه صوتی پیدا نشد.' }, { status: 404 });
 
   await prisma.audiobookSample.delete({ where: { id: sample.id } });
-
-  const filePath = localAudioPath(sample.audioUrl);
-  if (filePath) {
-    try {
-      await unlink(filePath);
-    } catch {
-      // The database row is already removed even if the file is missing.
-    }
-  }
+  await deleteStoredAudio(sample.audioUrl);
 
   return NextResponse.json({ ok: true, id: sample.id });
 }

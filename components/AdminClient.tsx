@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { upload } from '@vercel/blob/client';
 
 type EvaluationRow = {
   id: string;
@@ -37,6 +38,57 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+function isLocalHost() {
+  return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+}
+
+function blobClientError(error: unknown) {
+  const raw = error instanceof Error ? error.message : '';
+  const jsonStart = raw.indexOf('{');
+  if (jsonStart >= 0) {
+    try {
+      const parsed = JSON.parse(raw.slice(jsonStart)) as { error?: unknown };
+      if (typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error;
+    } catch {
+      // Fall through to the generic message.
+    }
+  }
+  if (raw.includes('ENOENT') || raw.includes('/var/task')) {
+    return 'ذخیره فایل روی سرور Vercel ممکن نیست. یک Blob Store بسازید و دوباره دیپلوی کنید.';
+  }
+  return raw || 'بارگذاری فایل صوتی انجام نشد.';
+}
+
+function audioFileName(file: File) {
+  const raw = file.name.replace(/[^\w.\-]+/g, '-').replace(/-+/g, '-');
+  return raw || `sample-${Date.now()}.mp3`;
+}
+
+async function storeAudio(file: File) {
+  if (!isLocalHost()) {
+    try {
+      const blob = await upload(`audio/${audioFileName(file)}`, file, {
+        access: 'public',
+        handleUploadUrl: '/api/admin/audio/upload',
+        multipart: true,
+        contentType: file.type || undefined,
+      });
+      return blob.url;
+    } catch (error) {
+      throw new Error(blobClientError(error));
+    }
+  }
+
+  const body = new FormData();
+  body.set('audio', file);
+  const res = await fetch('/api/admin/audio/local', { method: 'POST', body });
+  const data = await res.json().catch(() => ({ error: '' }));
+  if (!res.ok || typeof data.url !== 'string' || !data.url) {
+    throw new Error(typeof data.error === 'string' && data.error ? data.error : 'بارگذاری فایل صوتی انجام نشد.');
+  }
+  return data.url;
+}
+
 export default function AdminClient() {
   const router = useRouter();
   const [tab, setTab] = useState<'submissions' | 'samples' | 'genres'>('submissions');
@@ -50,6 +102,7 @@ export default function AdminClient() {
   const [formError, setFormError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitLabel, setSubmitLabel] = useState('');
   const [title, setTitle] = useState('');
   const [genreId, setGenreId] = useState('');
   const [description, setDescription] = useState('');
@@ -175,17 +228,24 @@ export default function AdminClient() {
     setFormError('');
     setSuccess('');
     try {
-      const body = new FormData();
-      body.set('title', title.trim());
-      body.set('genreId', genreId);
-      body.set('description', description.trim());
-      if (audioFile) body.set('audio', audioFile);
+      let audioUrl: string | undefined;
+      if (audioFile) {
+        setSubmitLabel('در حال بارگذاری فایل...');
+        audioUrl = await storeAudio(audioFile);
+      }
+      setSubmitLabel('در حال ذخیره...');
       const res = await fetch(editingSampleId ? `/api/admin/samples/${editingSampleId}` : '/api/admin/samples', {
         method: editingSampleId ? 'PATCH' : 'POST',
-        body,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: title.trim(),
+          genreId,
+          description: description.trim(),
+          audioUrl,
+        }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || (editingSampleId ? 'ویرایش نمونه انجام نشد.' : 'افزودن نمونه انجام نشد.'));
+      const data = await res.json().catch(() => ({ error: '' }));
+      if (!res.ok) throw new Error(typeof data.error === 'string' && data.error ? data.error : (editingSampleId ? 'ویرایش نمونه انجام نشد.' : 'افزودن نمونه انجام نشد.'));
       if (editingSampleId) {
         const previous = samples.find((item) => item.id === editingSampleId);
         setSamples((prev) => prev.map((item) => (item.id === data.sample.id ? data.sample : item)).sort((a, b) => a.order - b.order));
@@ -212,6 +272,7 @@ export default function AdminClient() {
       setFormError(e instanceof Error ? e.message : 'خطای ناشناخته');
     } finally {
       setSubmitting(false);
+      setSubmitLabel('');
     }
   }
 
@@ -451,7 +512,7 @@ export default function AdminClient() {
                 disabled={submitting || genres.length === 0}
                 className="mt-6 w-full rounded-2xl bg-[#FF6B5E] px-6 py-4 font-bold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {submitting ? 'در حال ذخیره...' : editingSampleId ? 'ذخیره تغییرات' : 'افزودن نمونه'}
+                {submitting ? (submitLabel || 'در حال ذخیره...') : editingSampleId ? 'ذخیره تغییرات' : 'افزودن نمونه'}
               </button>
               {editingSampleId && (
                 <button type="button" onClick={resetSampleForm} className="mt-3 w-full rounded-2xl border border-[#E5E7EB] px-6 py-3 font-bold text-[#1F2937]">
