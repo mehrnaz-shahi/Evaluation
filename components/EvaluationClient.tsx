@@ -210,19 +210,19 @@ export default function EvaluationClient({
               )}
             </div>
           </div>
-          {/* <div className="rounded-3xl bg-[#F7F8FA] p-6">
+          <div className="rounded-3xl bg-[#F7F8FA] p-6">
             <audio controls className="w-full" src={sample.audioUrl} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
             <div className="mt-3 text-sm text-[#6B7280]">{playing ? 'در حال پخش نمونه...' : 'برای شنیدن نمونه، دکمه پخش را بزنید.'}</div>
-          </div> */}
+          </div>
           {/* Audio player */}
-          <div className="rounded-2xl bg-[#F7F8FA] px-4 py-4 md:px-5 md:py-5">
+          {/* <div className="rounded-2xl bg-[#F7F8FA] px-4 py-4 md:px-5 md:py-5">
             <AudioPlayer
               src={sample.audioUrl}
               onPlay={() => setPlaying(true)}
               onPause={() => setPlaying(false)}
               onEnded={() => setPlaying(false)}
             />
-          </div>
+          </div> */}
           <div className="mt-4 border-t border-t-neutral-300 pt-4">
             <h2 className="text-lg font-bold text-[#3949AB]">امتیاز شما</h2>
             <div className="flex items-center justify-between">
