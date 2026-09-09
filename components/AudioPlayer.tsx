@@ -190,7 +190,7 @@ export default function AudioPlayer({
         </span>
       </div>
 
-      <div className="mt-4 flex h-9 w-full items-center gap-px">
+      <div className="mt-4 flex h-14 w-full items-center gap-px" dir="ltr">
         {waveform.map((height, index) => {
           const barProgress = (index / (waveform.length - 1)) * 100;
           const active = barProgress <= progress;
