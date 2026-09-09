@@ -197,7 +197,7 @@ export default function EvaluationClient({
               />
             </div>
             <div className="mb-8">
-              <h1 className="text-3xl font-bold text-[#1F2937]">
+              <h1 className="text-2xl font-bold text-[#1F2937]">
                 {sample.title}
               </h1>
               <span className="rounded-full text-sm font-medium text-[#3949AB]">
@@ -215,7 +215,7 @@ export default function EvaluationClient({
             <div className="mt-3 text-sm text-[#6B7280]">{playing ? 'در حال پخش نمونه...' : 'برای شنیدن نمونه، دکمه پخش را بزنید.'}</div>
           </div> */}
           {/* Audio player */}
-          <div className="rounded-[30px] bg-[#F7F8FA] px-10 py-9">
+          <div className="rounded-2xl bg-[#F7F8FA] px-4 py-4 md:px-5 md:py-5">
             <AudioPlayer
               src={sample.audioUrl}
               onPlay={() => setPlaying(true)}
@@ -223,30 +223,32 @@ export default function EvaluationClient({
               onEnded={() => setPlaying(false)}
             />
           </div>
-          <div className="mt-9">
-            <h2 className="text-lg font-bold text-[#1F2937]">امتیاز شما</h2>
-            <div className="mt-3 flex gap-2" dir="ltr">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-label={`${n} ستاره`}
-                  onClick={() => setRating(n)}
-                  className={`text-4xl transition-transform hover:scale-110 ${n <= rating ? "text-[#F5B942]" : "text-[#D1D5DB]"}`}
-                >
-                  ★
-                </button>
-              ))}
-            </div>
-            <div className="mt-2 text-sm text-[#6B7280]">
-              {rating
-                ? ["", "خیلی ضعیف", "ضعیف", "متوسط", "خوب", "عالی"][rating]
-                : "امتیاز خود را انتخاب کنید"}
+          <div className="mt-4 border-t border-t-neutral-300 pt-4">
+            <h2 className="text-lg font-bold text-[#3949AB]">امتیاز شما</h2>
+            <div className="flex items-center justify-between">
+              <div className="mt-2 text-sm text-[#6B7280]">
+                {rating
+                  ? ["", "خیلی ضعیف", "ضعیف", "متوسط", "خوب", "عالی"][rating]
+                  : "امتیاز خود را انتخاب کنید"}
+              </div>
+              <div className="mt-3 flex gap-2" dir="ltr">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-label={`${n} ستاره`}
+                    onClick={() => setRating(n)}
+                    className={`!text-2xl transition-transform hover:scale-110 ${n <= rating ? "text-[#F5B942]" : "text-[#D1D5DB]"}`}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-          <div className="mt-8">
+          <div className="mt-4">
             <label
-              className="text-lg font-bold text-[#1F2937]"
+              className="text-lg font-bold text-[#3949AB]"
               htmlFor="comment"
             >
               نظر شما

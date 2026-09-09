@@ -100,48 +100,45 @@ export default function AudioPlayer({
 
   const progress = duration ? (currentTime / duration) * 100 : 0;
 
-  // ظاهر waveform مثل attachment
   const waveform = [
     34, 39, 48, 30, 18, 27, 42, 51, 36, 45, 57, 29,
     21, 33, 49, 38, 54, 43, 61, 30, 22, 35, 46, 52,
     37, 48, 59, 43, 55, 64, 31, 23, 39, 47, 57, 44,
-    62, 35, 51, 58
+    62, 35, 51, 58, 28, 41, 53, 36, 47, 60, 32, 24,
+    40, 50, 56, 38, 45, 63, 33, 26, 42, 49, 55, 37,
   ];
 
   return (
-    <div className="relative">
+    <div className="relative w-full">
       <audio ref={audioRef} src={src} preload="metadata" />
 
-      {/* Progress */}
       <div
         onClick={handleSeek}
-        className="group relative h-4 cursor-pointer"
+        className="group relative h-2 cursor-pointer"
       >
-        <div className="absolute left-0 right-0 top-1/2 h-4 -translate-y-1/2 rounded-full bg-[#E3E6EF]" />
+        <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[#E3E6EF]" />
 
         <div
-          className="absolute left-0 top-1/2 h-4 -translate-y-1/2 rounded-full bg-[#3949AB] transition-[width]"
+          className="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[#3949AB] transition-[width]"
           style={{ width: `${progress}%` }}
         />
       </div>
 
-      {/* Time + controls */}
       <div className="mt-3 flex items-center justify-between">
-        <span className="text-md font-normal tracking-tight text-[#687080]">
+        <span className="text-sm font-normal tracking-tight text-[#687080]">
           {formatTime(duration)}
         </span>
 
-        <div className="flex items-center gap-7">
-          {/* Restart */}
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={restart}
             aria-label="پخش مجدد"
-            className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#E3E6EF] text-[#687080] transition hover:bg-white hover:text-[#3949AB]"
+            className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#E3E6EF] text-[#687080] transition hover:bg-white hover:text-[#3949AB]"
           >
             <svg
-              width="24"
-              height="24"
+              width="18"
+              height="18"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -159,17 +156,16 @@ export default function AudioPlayer({
             </svg>
           </button>
 
-          {/* Play */}
           <button
             type="button"
             onClick={togglePlay}
             aria-label={playing ? 'توقف' : 'پخش'}
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-[#3949AB] text-white shadow-2xl transition"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#3949AB] text-white shadow-md transition"
           >
             {playing ? (
               <svg
-                width="24"
-                height="24"
+                width="18"
+                height="18"
                 viewBox="0 0 24 24"
                 fill="currentColor"
               >
@@ -178,8 +174,8 @@ export default function AudioPlayer({
               </svg>
             ) : (
               <svg
-                width="24"
-                height="24"
+                width="18"
+                height="18"
                 viewBox="0 0 24 24"
                 fill="currentColor"
               >
@@ -189,21 +185,20 @@ export default function AudioPlayer({
           </button>
         </div>
 
-        <span className="text-md font-normal tracking-tight text-[#687080]">
+        <span className="text-sm font-normal tracking-tight text-[#687080]">
           {formatTime(currentTime)}
         </span>
       </div>
 
-      {/* Waveform */}
-      <div className="mt-7 flex h-14 items-center justify-end gap-1.5 overflow-hidden w-full">
+      <div className="mt-4 flex h-9 w-full items-center gap-px">
         {waveform.map((height, index) => {
-          const barProgress = (index / waveform.length) * 100;
+          const barProgress = (index / (waveform.length - 1)) * 100;
           const active = barProgress <= progress;
 
           return (
             <span
               key={index}
-              className={`w-1.5 shrink-0 rounded-full transition-colors ${
+              className={`min-w-0 flex-1 rounded-full transition-colors ${
                 active ? 'bg-[#3949AB]' : 'bg-[#BEC5E5]'
               }`}
               style={{ height: `${height}%` }}
