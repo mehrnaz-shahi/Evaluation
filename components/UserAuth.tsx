@@ -2,9 +2,11 @@
 
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import login from 'public/login.svg';
 
 export default function UserAuth() {
   const router = useRouter();
+
   const [mode, setMode] = useState<'register' | 'login'>('register');
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
@@ -13,16 +15,25 @@ export default function UserAuth() {
   const [shownHint, setShownHint] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function readJson(res: Response) {
     const text = await res.text();
+
     if (!text) {
-      throw new Error(res.status >= 500
-        ? 'سرور پاسخ خالی داد. احتمالاً پایگاه داده روی پروداکشن به‌روز نشده است.'
-        : 'پاسخ خالی از سرور دریافت شد.');
+      throw new Error(
+        res.status >= 500
+          ? 'سرور پاسخ خالی داد. احتمالاً پایگاه داده روی پروداکشن به‌روز نشده است.'
+          : 'پاسخ خالی از سرور دریافت شد.'
+      );
     }
+
     try {
-      return JSON.parse(text) as { error?: string; hint?: string | null; message?: string };
+      return JSON.parse(text) as {
+        error?: string;
+        hint?: string | null;
+        message?: string;
+      };
     } catch {
       throw new Error(`پاسخ نامعتبر از سرور (${res.status}).`);
     }
@@ -30,22 +41,51 @@ export default function UserAuth() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+
     setSubmitting(true);
     setError('');
+
     try {
-      const res = await fetch(mode === 'register' ? '/api/auth/register' : '/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(mode === 'register'
-          ? { name: name.trim(), username: username.trim(), password, passwordHint: passwordHint.trim() || undefined }
-          : { username: username.trim(), password }),
-      });
+      const res = await fetch(
+        mode === 'register'
+          ? '/api/auth/register'
+          : '/api/auth/login',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(
+            mode === 'register'
+              ? {
+                  name: name.trim(),
+                  username: username.trim(),
+                  password,
+                  passwordHint:
+                    passwordHint.trim() || undefined,
+                }
+              : {
+                  username: username.trim(),
+                  password,
+                }
+          ),
+        }
+      );
+
       const data = await readJson(res);
-      if (!res.ok) throw new Error(data.error || 'ورود انجام نشد.');
+
+      if (!res.ok) {
+        throw new Error(data.error || 'ورود انجام نشد.');
+      }
+
       router.replace('/evaluate');
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'خطای ناشناخته');
+      setError(
+        e instanceof Error
+          ? e.message
+          : 'خطای ناشناخته'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -54,125 +94,517 @@ export default function UserAuth() {
   async function showHint() {
     setError('');
     setShownHint('');
+
     if (username.trim().length < 3) {
       setError('ابتدا نام کاربری را وارد کنید.');
       return;
     }
+
     try {
       const res = await fetch('/api/auth/hint', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: username.trim() }),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username: username.trim(),
+        }),
       });
+
       const data = await readJson(res);
-      setShownHint(data.hint || data.message || data.error || 'راهنمایی پیدا نشد.');
+
+      setShownHint(
+        data.hint ||
+          data.message ||
+          data.error ||
+          'راهنمایی پیدا نشد.'
+      );
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'خطای ناشناخته');
+      setError(
+        e instanceof Error
+          ? e.message
+          : 'خطای ناشناخته'
+      );
     }
   }
 
+  function changeMode(nextMode: 'register' | 'login') {
+    setMode(nextMode);
+    setError('');
+    setShownHint('');
+    setShowPassword(false);
+  }
+
   return (
-    <main className="min-h-screen grid place-items-center px-4 py-10">
-      <div className="soft-shadow w-full max-w-md rounded-[2rem] bg-white p-8 md:p-10">
-        <p className="text-sm font-medium text-[#3949AB]">ارزیابی کتاب صوتی</p>
-        <h1 className="mt-2 text-3xl font-bold text-[#1F2937]">ورود کاربر</h1>
-        <p className="mt-3 leading-8 text-[#6B7280]">
-          {mode === 'register'
-            ? 'نام، نام کاربری و رمز عبور را وارد کنید. راهنمای رمز اختیاری است.'
-            : 'با نام کاربری و رمز عبور وارد شوید تا ارزیابی‌تان ادامه پیدا کند.'}
-        </p>
+    <main
+      dir="rtl"
+      className="min-h-screen bg-[#F7F8FA] p-3 sm:p-5 lg:p-8"
+    >
+      <div className="mx-auto flex min-h-[calc(100vh-1.5rem)] max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-[0_20px_70px_rgba(31,41,55,0.08)] sm:min-h-[calc(100vh-2.5rem)] sm:rounded-[2.5rem] lg:min-h-[calc(100vh-4rem)]">
+        {/* =========================
+            BRAND / HERO
+        ========================== */}
+        <section className="relative hidden overflow-hidden bg-[#101A4C] lg:flex lg:w-[45%]">
+          {/* Decorative glow */}
+          <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-[#3949AB]/40 blur-3xl" />
+          <div className="absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-[#6366F1]/20 blur-3xl" />
 
-        <div className="mt-6 flex gap-2 rounded-2xl bg-[#F7F8FA] p-1">
-          <button
-            type="button"
-            onClick={() => { setMode('register'); setError(''); setShownHint(''); }}
-            className={`flex-1 rounded-xl px-4 py-2.5 font-bold transition ${mode === 'register' ? 'bg-white text-[#3949AB] shadow-sm' : 'text-[#6B7280]'}`}
-          >
-            ثبت‌نام
-          </button>
-          <button
-            type="button"
-            onClick={() => { setMode('login'); setError(''); setShownHint(''); }}
-            className={`flex-1 rounded-xl px-4 py-2.5 font-bold transition ${mode === 'login' ? 'bg-white text-[#3949AB] shadow-sm' : 'text-[#6B7280]'}`}
-          >
-            ورود
-          </button>
-        </div>
+          {/* Audio wave */}
+          <div className="absolute bottom-24 left-0 right-0 opacity-70">
+            <div className="flex h-40 items-center justify-center gap-[3px]">
+              {Array.from({ length: 70 }).map((_, index) => {
+                const height =
+                  18 +
+                  Math.abs(
+                    Math.sin(index * 0.45)
+                  ) *
+                    65;
 
-        <form onSubmit={onSubmit} className="mt-6 space-y-5">
-          {mode === 'register' && (
-            <div>
-              <label className="block text-sm font-bold text-[#1F2937]" htmlFor="name">نام و نام خانوادگی</label>
-              <input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                minLength={2}
-                maxLength={80}
-                autoComplete="name"
-                className="mt-2 w-full rounded-2xl border border-[#E5E7EB] px-4 py-3 outline-none transition focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/10"
-              />
+                return (
+                  <span
+                    key={index}
+                    className="w-[2px] rounded-full bg-indigo-300/40"
+                    style={{
+                      height: `${height.toFixed(0)}px`,
+                    }}
+                  />
+                );
+              })}
             </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-bold text-[#1F2937]" htmlFor="username">نام کاربری</label>
-            <input
-              id="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              minLength={3}
-              maxLength={32}
-              autoComplete="username"
-              dir="ltr"
-              className="mt-2 w-full rounded-2xl border border-[#E5E7EB] px-4 py-3 text-left outline-none transition focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/10"
-            />
           </div>
 
-          <div>
-            <label className="block text-sm font-bold text-[#1F2937]" htmlFor="password">رمز عبور</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={mode === 'register' ? 6 : 1}
-              maxLength={100}
-              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-              className="mt-2 w-full rounded-2xl border border-[#E5E7EB] px-4 py-3 outline-none transition focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/10"
-            />
+          {/* Content */}
+          <div className="relative z-10 flex w-full flex-col justify-between p-10 xl:p-14">
+            <div>
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 backdrop-blur">
+                  <AudioIcon />
+                </div>
+
+                <span className="text-sm font-bold text-white">
+                  ارزیابی کتاب صوتی
+                </span>
+              </div>
+
+              <div className="mt-20 max-w-md">
+                <p className="mb-5 text-xs font-semibold uppercase tracking-[0.28em] text-indigo-300">
+                  PERSONALIZED LISTENING
+                </p>
+
+                <h2 className="text-4xl font-black leading-[1.45] text-white xl:text-5xl">
+                  تجربه شنیدن،
+                  <br />
+                  <span className="text-indigo-300">
+                    شخصی‌تر
+                  </span>{' '}
+                  می‌شود.
+                </h2>
+
+                <p className="mt-7 max-w-sm text-base leading-8 text-slate-300">
+                  نظر شما درباره‌ی تجربه شنیدن کتاب‌های
+                  صوتی، به ما کمک می‌کند پیشنهادهای صوتی
+                  بهتری برای هر شنونده بسازیم.
+                </p>
+              </div>
+            </div>
+
+            {/* Floating book cards */}
+            <div className="relative h-36">
+              <div className="absolute right-0 top-3 h-40 w-36 rotate-[9deg] rounded-xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-sm" />
+
+              <div className="absolute z-10 right-16 -top-6 h-40 w-36 rotate-[5deg] rounded-xl border border-indigo-300/20 bg-gradient-to-br from-indigo-400/30 to-indigo-900/40 p-3 shadow-2xl">
+                <div className="mt-4 h-1 w-1/2 rounded-full bg-indigo-300/70" />
+                <div className="mt-2 h-1 w-full rounded-full bg-white/20" />
+                <div className="mt-8 text-[7px] tracking-[0.2em] text-indigo-200">
+                  VOICES
+                </div>
+              </div>
+
+              <div className="absolute z-20 right-44 top-7 h-40 w-36 rotate-[-10deg] rounded-xl border border-orange-300/20 bg-gradient-to-br from-orange-300/30 to-orange-900/30 p-3 shadow-2xl">
+                <div className="mt-5 h-1 w-full rounded-full bg-orange-200/80" />
+                <div className="mt-2 h-1 w-1/2 rounded-full bg-white/20" />
+                <div className="mt-7 text-[7px] tracking-[0.2em] text-orange-100">
+                  STORIES
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 flex gap-8 text-xs text-slate-400">
+              <span>تجربه شنیدن</span>
+              <span>صدای بهتر</span>
+              <span>پیشنهاد شخصی</span>
+            </div>
+          </div>
+        </section>
+
+        {/* =========================
+            FORM
+        ========================== */}
+        <section className="flex w-full flex-col justify-center px-5 py-8 sm:px-10 sm:py-12 lg:w-[55%] lg:px-14 xl:px-20">
+          {/* Mobile branding */}
+          <div className="mb-8 flex items-center justify-between lg:hidden">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3949AB]/10">
+                <AudioIcon className="h-5 w-5 text-[#3949AB]" />
+              </div>
+
+              <span className="text-sm font-bold text-[#3949AB]">
+                ارزیابی کتاب صوتی
+              </span>
+            </div>
+
+            <div className="text-xs font-medium text-[#9CA3AF]">
+              PERSONALIZED AUDIO
+            </div>
           </div>
 
-          {mode === 'register' ? (
+          <div className="mx-auto w-full max-w-lg">
+            {/* Heading */}
             <div>
-              <label className="block text-sm font-bold text-[#1F2937]" htmlFor="passwordHint">راهنمای رمز عبور (اختیاری)</label>
-              <input
-                id="passwordHint"
-                value={passwordHint}
-                onChange={(e) => setPasswordHint(e.target.value)}
-                maxLength={120}
-                placeholder="مثلاً نام اولین معلم"
-                className="mt-2 w-full rounded-2xl border border-[#E5E7EB] px-4 py-3 outline-none transition focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/10"
-              />
+              <p className="mb-3 text-sm font-semibold text-[#3949AB]">
+                شروع کنید
+              </p>
+
+              <h1 className="text-3xl font-black tracking-tight text-[#172033] sm:text-4xl">
+                {mode === 'register'
+                  ? 'حساب کاربری بسازید'
+                  : 'خوش برگشتید'}
+              </h1>
+
+              <p className="mt-3 text-sm leading-7 text-[#6B7280]">
+                {mode === 'register'
+                  ? 'حساب خود را بسازید و ارزیابی نمونه‌های صوتی را شروع کنید.'
+                  : 'برای ادامه ارزیابی، وارد حساب کاربری خود شوید.'}
+              </p>
             </div>
-          ) : (
-            <button type="button" onClick={showHint} className="text-sm font-bold text-[#3949AB]">نمایش راهنمای رمز عبور</button>
-          )}
 
-          {shownHint && <p className="rounded-xl bg-[#3949AB]/10 p-3 text-sm text-[#3949AB]">{shownHint}</p>}
-          {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+            {/* Mode switch */}
+            <div className="mt-8 rounded-2xl bg-[#F4F5F8] p-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    changeMode('register')
+                  }
+                  className={`rounded-xl px-4 py-3 text-sm font-bold transition-all ${
+                    mode === 'register'
+                      ? 'text-white bg-[#3949AB] shadow-[0_3px_12px_rgba(31,41,55,0.08)]'
+                      : 'text-[#8A92A3] hover:text-[#3949AB]'
+                  }`}
+                >
+                  ثبت‌نام
+                </button>
 
-          <button
-            disabled={submitting}
-            className="w-full rounded-2xl bg-[#FF6B5E] px-6 py-4 font-bold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {submitting ? 'لطفاً صبر کنید...' : mode === 'register' ? 'ساخت حساب و شروع' : 'ورود به ارزیابی'}
-          </button>
-        </form>
+                <button
+                  type="button"
+                  onClick={() =>
+                    changeMode('login')
+                  }
+                  className={`rounded-xl px-4 py-3 text-sm font-bold transition-all ${
+                    mode === 'login'
+                      ? 'text-white bg-[#3949AB] shadow-[0_3px_12px_rgba(31,41,55,0.08)]'
+                      : 'text-[#8A92A3] hover:text-[#3949AB]'
+                  }`}
+                >
+                  ورود
+                </button>
+              </div>
+            </div>
+
+            {/* Form */}
+            <form
+              onSubmit={onSubmit}
+              className="mt-7 space-y-5"
+            >
+              {mode === 'register' && (
+                <Field
+                  id="name"
+                  label="نام و نام خانوادگی"
+                  value={name}
+                  onChange={setName}
+                  placeholder="مثلاً نازنین معلم"
+                  autoComplete="name"
+                  minLength={2}
+                  maxLength={80}
+                />
+              )}
+
+              <Field
+                id="username"
+                label="نام کاربری"
+                value={username}
+                onChange={setUsername}
+                placeholder="مثلاً nazanin123"
+                autoComplete="username"
+                minLength={3}
+                maxLength={32}
+                dir="ltr"
+                textAlign="left"
+              />
+
+              {/* Password */}
+              <div>
+                <label
+                  htmlFor="password"
+                  className="mb-2 block text-sm font-bold text-[#263044]"
+                >
+                  رمز عبور
+                </label>
+
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={
+                      showPassword
+                        ? 'text'
+                        : 'password'
+                    }
+                    value={password}
+                    onChange={(e) =>
+                      setPassword(e.target.value)
+                    }
+                    required
+                    minLength={
+                      mode === 'register' ? 6 : 1
+                    }
+                    maxLength={100}
+                    autoComplete={
+                      mode === 'register'
+                        ? 'new-password'
+                        : 'current-password'
+                    }
+                    className="h-13 w-full rounded-xl border border-[#E3E6EC] bg-white px-4 pl-12 text-[#1F2937] outline-none transition placeholder:text-[#B5BAC5] focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/8"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowPassword(
+                        (value) => !value
+                      )
+                    }
+                    aria-label={
+                      showPassword
+                        ? 'مخفی کردن رمز عبور'
+                        : 'نمایش رمز عبور'
+                    }
+                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#9CA3AF] transition hover:bg-[#F4F5F8] hover:text-[#3949AB]"
+                  >
+                    <EyeIcon />
+                  </button>
+                </div>
+              </div>
+
+              {/* Password hint */}
+              {mode === 'register' ? (
+                <Field
+                  id="passwordHint"
+                  label="راهنمای رمز عبور"
+                  optional
+                  value={passwordHint}
+                  onChange={setPasswordHint}
+                  placeholder="مثلاً نام اولین معلم"
+                  maxLength={120}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={showHint}
+                  className="text-sm font-semibold text-[#3949AB] transition hover:text-[#29378C]"
+                >
+                  رمز عبور را یادتان نیست؟
+                </button>
+              )}
+
+              {/* Hint */}
+              {shownHint && (
+                <div className="flex gap-3 rounded-xl border border-[#DDE2FF] bg-[#F5F6FF] p-4 text-sm leading-6 text-[#3949AB]">
+                  <InfoIcon />
+                  <span>{shownHint}</span>
+                </div>
+              )}
+
+              {/* Error */}
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm leading-6 text-red-700"
+                >
+                  {error}
+                </div>
+              )}
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={submitting}
+                className="group relative mt-2 flex h-14 w-full items-center justify-center gap-3 overflow-hidden rounded-xl bg-[#FF6B5E] px-6 text-base font-bold text-white shadow-[0_8px_24px_rgba(255,107,94,0.20)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(255,107,94,0.28)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+              >
+                <span>
+                  {submitting
+                    ? 'لطفاً صبر کنید...'
+                    : mode === 'register'
+                      ? 'ساخت حساب و شروع'
+                      : 'ورود به ارزیابی'}
+                </span>
+
+                {!submitting && (
+                  <ArrowIcon />
+                )}
+              </button>
+            </form>
+
+            {/* Bottom note */}
+            <p className="mt-7 text-center text-xs leading-6 text-[#9CA3AF]">
+              {mode === 'register'
+                ? 'با ثبت‌نام، آماده‌اید تجربه شنیدن خود را با ما به اشتراک بگذارید.'
+                : 'اطلاعات حساب شما فقط برای ادامه فرایند ارزیابی استفاده می‌شود.'}
+            </p>
+          </div>
+        </section>
       </div>
     </main>
+  );
+}
+
+/* =========================
+   Reusable field
+========================= */
+
+type FieldProps = {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  optional?: boolean;
+  autoComplete?: string;
+  minLength?: number;
+  maxLength?: number;
+  dir?: 'ltr' | 'rtl';
+  textAlign?: 'left' | 'right';
+};
+
+function Field({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  optional,
+  autoComplete,
+  minLength,
+  maxLength,
+  dir = 'rtl',
+  textAlign = 'right',
+}: FieldProps) {
+  return (
+    <div>
+      <label
+        htmlFor={id}
+        className="mb-2 block text-sm font-bold text-[#263044]"
+      >
+        {label}
+        {optional && (
+          <span className="mr-1.5 font-normal text-[#9CA3AF]">
+            (اختیاری)
+          </span>
+        )}
+      </label>
+
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        required={!optional}
+        minLength={minLength}
+        maxLength={maxLength}
+        autoComplete={autoComplete}
+        dir={dir}
+        style={{
+          textAlign,
+        }}
+        className="h-13 w-full rounded-xl border border-[#E3E6EC] bg-white px-4 text-[#1F2937] outline-none transition placeholder:text-[#B5BAC5] focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/8"
+      />
+    </div>
+  );
+}
+
+/* =========================
+   Icons
+========================= */
+
+function AudioIcon({
+  className = 'h-5 w-5 text-white',
+}: {
+  className?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    >
+      <path d="M4 10v4" />
+      <path d="M8 7v10" />
+      <path d="M12 4v16" />
+      <path d="M16 7v10" />
+      <path d="M20 10v4" />
+    </svg>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className="h-5 w-5"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+      <circle cx="12" cy="12" r="2.5" />
+    </svg>
+  );
+}
+
+function InfoIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className="mt-0.5 h-5 w-5 shrink-0"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 10v6" />
+      <path d="M12 7h.01" />
+    </svg>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className="h-5 w-5 transition-transform group-hover:-translate-x-1"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
   );
 }
