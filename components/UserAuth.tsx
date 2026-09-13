@@ -1,21 +1,21 @@
-'use client';
+"use client";
 
-import { FormEvent, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import ByeLottie from './ByeLottie';
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import ByeLottie from "./ByeLottie";
 
 export default function UserAuth() {
   const router = useRouter();
 
-  const [mode, setMode] = useState<'register' | 'login' | 'forgot'>('register');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [contactType, setContactType] = useState('phone');
-  const [contactValue, setContactValue] = useState('');
-  const [message, setMessage] = useState('');
+  const [mode, setMode] = useState<"register" | "login" | "forgot">("register");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [contactType, setContactType] = useState("phone");
+  const [contactValue, setContactValue] = useState("");
+  const [message, setMessage] = useState("");
   // const [resetUrl, setResetUrl] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -25,8 +25,8 @@ export default function UserAuth() {
     if (!text) {
       throw new Error(
         res.status >= 500
-          ? 'سرور پاسخ خالی داد. احتمالاً پایگاه داده روی پروداکشن به‌روز نشده است.'
-          : 'پاسخ خالی از سرور دریافت شد.'
+          ? "سرور پاسخ خالی داد. احتمالاً پایگاه داده روی پروداکشن به‌روز نشده است."
+          : "پاسخ خالی از سرور دریافت شد.",
       );
     }
 
@@ -47,39 +47,39 @@ export default function UserAuth() {
     event.preventDefault();
 
     setSubmitting(true);
-    setError('');
-    setMessage('');
+    setError("");
+    setMessage("");
 
     try {
-      if (mode === 'forgot') {
+      if (mode === "forgot") {
         if (password !== confirmPassword) {
-          throw new Error('رمز عبور جدید و تکرار آن یکسان نیست.');
+          throw new Error("رمز عبور جدید و تکرار آن یکسان نیست.");
         }
-        const res = await fetch('/api/auth/forgot-password', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const res = await fetch("/api/auth/forgot-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ username: username.trim(), password }),
         });
         const data = await readJson(res);
-        if (!res.ok) throw new Error(data.error || 'تغییر رمز عبور انجام نشد.');
-        setMessage(data.message || 'رمز عبور با موفقیت تغییر کرد. حالا وارد شوید.');
-        setPassword('');
-        setConfirmPassword('');
-        setMode('login');
+        if (!res.ok) throw new Error(data.error || "تغییر رمز عبور انجام نشد.");
+        setMessage(
+          data.message || "رمز عبور با موفقیت تغییر کرد. حالا وارد شوید.",
+        );
+        setPassword("");
+        setConfirmPassword("");
+        setMode("login");
         return;
       }
 
       const res = await fetch(
-        mode === 'register'
-          ? '/api/auth/register'
-          : '/api/auth/login',
+        mode === "register" ? "/api/auth/register" : "/api/auth/login",
         {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify(
-            mode === 'register'
+            mode === "register"
               ? {
                   username: username.trim(),
                   password,
@@ -89,44 +89,36 @@ export default function UserAuth() {
               : {
                   username: username.trim(),
                   password,
-                }
+                },
           ),
-        }
+        },
       );
 
       const data = await readJson(res);
 
       if (!res.ok) {
-        throw new Error(data.error || 'ورود انجام نشد.');
+        throw new Error(data.error || "ورود انجام نشد.");
       }
 
-      router.replace('/evaluate');
+      router.replace("/evaluate");
       router.refresh();
     } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : 'خطای ناشناخته'
-      );
+      setError(e instanceof Error ? e.message : "خطای ناشناخته");
     } finally {
       setSubmitting(false);
     }
   }
 
-  function changeMode(nextMode: 'register' | 'login' | 'forgot') {
+  function changeMode(nextMode: "register" | "login" | "forgot") {
     setMode(nextMode);
-    setError('');
-    setMessage('');
-    setConfirmPassword('');
+    setError("");
+    setMessage("");
+    setConfirmPassword("");
     setShowPassword(false);
   }
 
   return (
-    <main
-      dir="rtl"
-      className="min-h-screen bg-[#F7F8FA] p-3 sm:p-5 lg:p-8"
-    >
-
+    <main dir="rtl" className="min-h-screen bg-[#F7F8FA] p-3 sm:p-5 lg:p-8">
       <div className="mx-auto flex min-h-[calc(100vh-1.5rem)] max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-[0_20px_70px_rgba(31,41,55,0.08)] sm:min-h-[calc(100vh-2.5rem)] sm:rounded-[2.5rem] lg:min-h-[calc(100vh-4rem)]">
         {/* =========================
             BRAND / HERO
@@ -140,12 +132,7 @@ export default function UserAuth() {
           <div className="absolute bottom-24 left-0 right-0 opacity-70">
             <div className="flex h-40 items-center justify-center gap-[3px]">
               {Array.from({ length: 70 }).map((_, index) => {
-                const height =
-                  18 +
-                  Math.abs(
-                    Math.sin(index * 0.45)
-                  ) *
-                    65;
+                const height = 18 + Math.abs(Math.sin(index * 0.45)) * 65;
 
                 return (
                   <span
@@ -181,16 +168,12 @@ export default function UserAuth() {
                 <h2 className="text-4xl font-black leading-[1.45] text-white xl:text-5xl">
                   تجربه شنیدن،
                   <br />
-                  <span className="text-indigo-300">
-                    شخصی‌تر
-                  </span>{' '}
-                  می‌شود.
+                  <span className="text-indigo-300">شخصی‌تر</span> می‌شود.
                 </h2>
 
                 <p className="mt-7 max-w-sm text-base leading-8 text-slate-300">
-                  نظر شما درباره‌ی تجربه شنیدن کتاب‌های
-                  صوتی، به ما کمک می‌کند پیشنهادهای صوتی
-                  بهتری برای هر شنونده بسازیم.
+                  نظر شما درباره‌ی تجربه شنیدن کتاب‌های صوتی، به ما کمک می‌کند
+                  پیشنهادهای صوتی بهتری برای هر شنونده بسازیم.
                 </p>
               </div>
             </div>
@@ -253,34 +236,32 @@ export default function UserAuth() {
               </p>
 
               <h1 className="text-3xl font-black tracking-tight text-[#172033] sm:text-4xl">
-                {mode === 'register'
-                  ? 'حساب کاربری بسازید'
-                  : mode === 'forgot'
-                    ? 'تغییر رمز عبور'
-                    : 'خوش برگشتید'}
+                {mode === "register"
+                  ? "حساب کاربری بسازید"
+                  : mode === "forgot"
+                    ? "تغییر رمز عبور"
+                    : "خوش برگشتید"}
               </h1>
 
               <p className="mt-3 text-sm leading-7 text-[#6B7280]">
-                {mode === 'register'
-                  ? 'با نام کاربری حساب بسازید و ارزیابی نمونه‌های صوتی را شروع کنید.'
-                  : mode === 'forgot'
-                    ? 'نام کاربری خود را وارد کنید و رمز عبور تازه‌ای بگذارید.'
-                    : 'برای ادامه ارزیابی، با نام کاربری وارد حساب خود شوید.'}
+                {mode === "register"
+                  ? "با نام کاربری حساب بسازید و ارزیابی نمونه‌های صوتی را شروع کنید."
+                  : mode === "forgot"
+                    ? "نام کاربری خود را وارد کنید و رمز عبور تازه‌ای بگذارید."
+                    : "برای ادامه ارزیابی، با نام کاربری وارد حساب خود شوید."}
               </p>
             </div>
 
-            {mode !== 'forgot' && (
-            <div className="mt-8 rounded-2xl bg-[#F4F5F8] p-1.5">
+            {mode !== "forgot" && (
+              <div className="mt-8 rounded-2xl bg-[#F4F5F8] p-1.5">
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
-                    onClick={() =>
-                      changeMode('register')
-                    }
+                    onClick={() => changeMode("register")}
                     className={`rounded-xl px-4 py-3 text-sm font-bold transition-all ${
-                      mode === 'register'
-                        ? 'text-white bg-[#3949AB] shadow-[0_3px_12px_rgba(31,41,55,0.08)]'
-                        : 'text-[#8A92A3] hover:text-[#3949AB]'
+                      mode === "register"
+                        ? "text-white bg-[#3949AB] shadow-[0_3px_12px_rgba(31,41,55,0.08)]"
+                        : "text-[#8A92A3] hover:text-[#3949AB]"
                     }`}
                   >
                     ثبت‌نام
@@ -288,13 +269,11 @@ export default function UserAuth() {
 
                   <button
                     type="button"
-                    onClick={() =>
-                      changeMode('login')
-                    }
+                    onClick={() => changeMode("login")}
                     className={`rounded-xl px-4 py-3 text-sm font-bold transition-all ${
-                      mode === 'login'
-                        ? 'text-white bg-[#3949AB] shadow-[0_3px_12px_rgba(31,41,55,0.08)]'
-                        : 'text-[#8A92A3] hover:text-[#3949AB]'
+                      mode === "login"
+                        ? "text-white bg-[#3949AB] shadow-[0_3px_12px_rgba(31,41,55,0.08)]"
+                        : "text-[#8A92A3] hover:text-[#3949AB]"
                     }`}
                   >
                     ورود
@@ -304,10 +283,7 @@ export default function UserAuth() {
             )}
 
             {/* Form */}
-            <form
-              onSubmit={onSubmit}
-              className="mt-7 space-y-5"
-            >
+            <form onSubmit={onSubmit} className="mt-7 space-y-5">
               <Field
                 id="username"
                 label="نام کاربری"
@@ -318,7 +294,7 @@ export default function UserAuth() {
                 minLength={2}
                 maxLength={80}
               />
-              {mode === 'register' && (
+              {mode === "register" && (
                 <div className="space-y-5">
                   <div>
                     <label
@@ -327,6 +303,9 @@ export default function UserAuth() {
                     >
                       راه ارتباطی
                       <span className="mr-1 text-red-500">*</span>
+                      <span className="text-xs text-neutral-400 ms-1">
+                        (برای ارسال نتایج شخصی سازی‌شده برای شما)
+                      </span>
                     </label>
                     <select
                       id="contactType"
@@ -347,20 +326,20 @@ export default function UserAuth() {
                     value={contactValue}
                     onChange={setContactValue}
                     placeholder={
-                      contactType === 'phone'
-                        ? 'مثلاً ۰۹۱۲۱۲۳۴۵۶۷'
-                        : contactType === 'email'
-                          ? 'name@example.com'
-                          : contactType === 'telegram'
-                            ? 'مثلاً @username'
-                            : contactType === 'whatsapp'
-                              ? 'مثلاً ۰۹۱۲۱۲۳۴۵۶۷'
-                              : 'شماره، ایمیل یا شناسه ارتباطی'
+                      contactType === "phone"
+                        ? "مثلاً ۰۹۱۲۱۲۳۴۵۶۷"
+                        : contactType === "email"
+                          ? "name@example.com"
+                          : contactType === "telegram"
+                            ? "مثلاً @username"
+                            : contactType === "whatsapp"
+                              ? "مثلاً ۰۹۱۲۱۲۳۴۵۶۷"
+                              : "شماره، ایمیل یا شناسه ارتباطی"
                     }
                     minLength={3}
                     maxLength={120}
-                    dir={contactType === 'email' ? 'ltr' : 'rtl'}
-                    textAlign={contactType === 'email' ? 'left' : 'right'}
+                    dir={contactType === "email" ? "ltr" : "rtl"}
+                    textAlign={contactType === "email" ? "left" : "right"}
                   />
                 </div>
               )}
@@ -371,55 +350,39 @@ export default function UserAuth() {
                   htmlFor="password"
                   className="mb-2 block text-sm font-bold text-[#263044]"
                 >
-                  {mode === 'forgot' ? 'رمز عبور جدید' : 'رمز عبور'}
+                  {mode === "forgot" ? "رمز عبور جدید" : "رمز عبور"}
                   <span className="mr-1 text-red-500">*</span>
                 </label>
 
                 <div className="relative">
                   <input
                     id="password"
-                    type={
-                      showPassword
-                        ? 'text'
-                        : 'password'
-                    }
+                    type={showPassword ? "text" : "password"}
                     value={password}
-                    onChange={(e) =>
-                      setPassword(e.target.value)
-                    }
+                    onChange={(e) => setPassword(e.target.value)}
                     required
-                    minLength={
-                      mode === 'login' ? 1 : 6
-                    }
+                    minLength={mode === "login" ? 1 : 6}
                     maxLength={100}
                     autoComplete={
-                      mode === 'login'
-                        ? 'current-password'
-                        : 'new-password'
+                      mode === "login" ? "current-password" : "new-password"
                     }
                     className="h-13 w-full rounded-xl border border-[#E3E6EC] bg-white px-4 pl-12 text-[#1F2937] outline-none transition placeholder:text-[#B5BAC5] focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/8"
                   />
 
                   <button
                     type="button"
-                    onClick={() =>
-                      setShowPassword(
-                        (value) => !value
-                      )
-                    }
+                    onClick={() => setShowPassword((value) => !value)}
                     aria-label={
-                      showPassword
-                        ? 'مخفی کردن رمز عبور'
-                        : 'نمایش رمز عبور'
+                      showPassword ? "مخفی کردن رمز عبور" : "نمایش رمز عبور"
                     }
-                    className={`cursor-pointer absolute left-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#9CA3AF] transition ${showPassword?'text-[#3949AB] bg-[#F4F5F8]':'text-[#9CA3AF]'}`}
+                    className={`cursor-pointer absolute left-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#9CA3AF] transition ${showPassword ? "text-[#3949AB] bg-[#F4F5F8]" : "text-[#9CA3AF]"}`}
                   >
                     <EyeIcon />
                   </button>
                 </div>
               </div>
 
-              {mode === 'forgot' && (
+              {mode === "forgot" && (
                 <Field
                   id="confirmPassword"
                   label="تکرار رمز عبور جدید"
@@ -432,20 +395,20 @@ export default function UserAuth() {
                 />
               )}
 
-              {mode === 'login' && (
+              {mode === "login" && (
                 <button
                   type="button"
-                  onClick={() => changeMode('forgot')}
+                  onClick={() => changeMode("forgot")}
                   className="text-sm font-semibold text-[#3949AB] transition hover:text-[#29378C]"
                 >
                   رمز عبور را یادتان نیست؟
                 </button>
               )}
 
-              {mode === 'forgot' && (
+              {mode === "forgot" && (
                 <button
                   type="button"
-                  onClick={() => changeMode('login')}
+                  onClick={() => changeMode("login")}
                   className="text-sm font-semibold text-[#3949AB] transition hover:text-[#29378C]"
                 >
                   بازگشت به ورود
@@ -479,27 +442,25 @@ export default function UserAuth() {
               >
                 <span>
                   {submitting
-                    ? 'لطفاً صبر کنید...'
-                    : mode === 'register'
-                      ? 'ساخت حساب و شروع'
-                      : mode === 'forgot'
-                        ? 'تغییر رمز عبور'
-                        : 'ورود به ارزیابی'}
+                    ? "لطفاً صبر کنید..."
+                    : mode === "register"
+                      ? "ساخت حساب و شروع"
+                      : mode === "forgot"
+                        ? "تغییر رمز عبور"
+                        : "ورود به ارزیابی"}
                 </span>
 
-                {!submitting && (
-                  <ArrowIcon />
-                )}
+                {!submitting && <ArrowIcon />}
               </button>
             </form>
 
             {/* Bottom note */}
             <p className="mt-7 text-center text-xs leading-6 text-[#9CA3AF]">
-              {mode === 'register'
-                ? 'با ثبت‌نام، آماده‌اید تجربه شنیدن خود را با ما به اشتراک بگذارید.'
-                : mode === 'forgot'
-                  ? 'با نام کاربری می‌توانید رمز عبور حساب را تغییر دهید.'
-                  : 'اطلاعات حساب شما فقط برای ادامه فرایند ارزیابی استفاده می‌شود.'}
+              {mode === "register"
+                ? "با ثبت‌نام، آماده‌اید تجربه شنیدن خود را با ما به اشتراک بگذارید."
+                : mode === "forgot"
+                  ? "با نام کاربری می‌توانید رمز عبور حساب را تغییر دهید."
+                  : "اطلاعات حساب شما فقط برای ادامه فرایند ارزیابی استفاده می‌شود."}
             </p>
           </div>
         </section>
@@ -523,8 +484,8 @@ type FieldProps = {
   minLength?: number;
   maxLength?: number;
   type?: string;
-  dir?: 'ltr' | 'rtl';
-  textAlign?: 'left' | 'right';
+  dir?: "ltr" | "rtl";
+  textAlign?: "left" | "right";
 };
 
 function Field({
@@ -537,9 +498,9 @@ function Field({
   autoComplete,
   minLength,
   maxLength,
-  type = 'text',
-  dir = 'rtl',
-  textAlign = 'right',
+  type = "text",
+  dir = "rtl",
+  textAlign = "right",
 }: FieldProps) {
   return (
     <div>
@@ -549,9 +510,7 @@ function Field({
       >
         {label}
         {optional ? (
-          <span className="mr-1.5 font-normal text-[#9CA3AF]">
-            (اختیاری)
-          </span>
+          <span className="mr-1.5 font-normal text-[#9CA3AF]">(اختیاری)</span>
         ) : (
           <span className="mr-1 text-red-500">*</span>
         )}
@@ -582,7 +541,7 @@ function Field({
 ========================= */
 
 function AudioIcon({
-  className = 'h-5 w-5 text-white',
+  className = "h-5 w-5 text-white",
 }: {
   className?: string;
 }) {
