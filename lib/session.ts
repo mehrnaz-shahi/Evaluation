@@ -28,7 +28,7 @@ export async function getParticipant() {
 
 export async function requireParticipant() {
   const participant = await getParticipant();
-  if (!participant || !participant.name.trim() || !participant.username) {
+  if (!participant || !participant.username) {
     return {
       participant: null,
       error: NextResponse.json({ error: 'لطفاً وارد شوید.' }, { status: 401 }),

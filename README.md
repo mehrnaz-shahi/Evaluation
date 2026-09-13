@@ -1,6 +1,6 @@
 # Audiobook Evaluation
 
-Persian-first (RTL) web app for collecting listening feedback on audiobook samples. Participants sign in, hear one random sample per genre, rate it, and leave a comment. Admins manage genres, audio files, and review responses.
+Persian-first (RTL) web app for collecting listening feedback on audiobook samples. Participants sign in with email, hear 6 random samples (one per genre), rate at least 4 of them, and leave comments. Admins manage genres, audio files, and review responses.
 
 Live stack on Vercel: Next.js, Neon PostgreSQL, and Vercel Blob for audio.
 
@@ -8,10 +8,13 @@ Live stack on Vercel: Next.js, Neon PostgreSQL, and Vercel Blob for audio.
 
 **Participants**
 
-- Register / log in with a username and password (HTTP-only session cookie)
-- One random active sample is assigned per genre and stays assigned
-- Custom audio player, 1–5 star rating, and a written comment
-- Resubmitting an evaluation updates the existing row for that sample
+- Register / log in with email and password (HTTP-only session cookie)
+<!-- - Forgot password sends a one-hour reset link by email (`RESEND_API_KEY`) -->
+- Collects a contact channel (phone, email, Telegram, WhatsApp, or other)
+- 6 random samples (one per genre); answering 4 is enough, the other 2 are optional
+- Each sample shows author, translator, and narrator when set
+- 1–5 star rating and comment; users can edit any sample at any step
+- After finishing, «بازگشت به ارزیابی» opens the first sample (`/evaluate?start=0`)
 
 **Admin** (`/admin`)
 
@@ -39,6 +42,9 @@ Create a `.env` file in the project root:
 DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/audiobook_evaluation"
 DIRECT_URL="postgresql://postgres:postgres@127.0.0.1:5432/audiobook_evaluation"
 ADMIN_PASSWORD="change-me"
+APP_URL="http://localhost:3000"
+# RESEND_API_KEY="re_..."
+# EMAIL_FROM="Audiobook Evaluation <noreply@example.com>"
 ```
 
 If you use Neon locally, set `DATABASE_URL` to the pooled URL and `DIRECT_URL` to the non-pooled URL.
@@ -84,6 +90,7 @@ Seed data includes five Persian genres. Seed sample URLs point at `/audio/sample
 | --- | --- |
 | `/` | Participant register / login |
 | `/evaluate` | Listen and rate assigned samples |
+<!-- | `/reset-password` | Set a new password from the email link | -->
 | `/complete` | Finished-evaluation screen |
 | `/admin/login` | Admin login |
 | `/admin` | Admin dashboard |
@@ -113,6 +120,10 @@ Do not write audio into `public/` on Vercel. The serverless filesystem is read-o
 | `DATABASE_URL` | Yes | Pooled Postgres URL in production |
 | `DIRECT_URL` | Yes for migrate | Non-pooled URL; falls back to `DATABASE_URL` |
 | `ADMIN_PASSWORD` | Yes for `/admin` | Admin panel password |
+<!-- | `APP_URL` | Recommended in production | Public site URL used in password-reset links | -->
+<!-- | `RESEND_API_KEY` | Password reset email | Resend API key | -->
+<!-- | `EMAIL_FROM` | Optional | Sender address for reset emails | -->
+<!-- | `SMTP_*` | Disabled | Gmail SMTP reset | -->
 | `BLOB_READ_WRITE_TOKEN` | Production uploads | Set automatically when a Blob store is connected |
 | `BLOB_STORE_ID` | Optional | Used with Vercel OIDC for Blob auth |
 
@@ -125,8 +136,10 @@ Neon also injects `POSTGRES_*` / `DATABASE_URL_UNPOOLED`. `lib/load-db-env.ts` m
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `POST` | `/api/auth/register` | Create account and session |
-| `POST` | `/api/auth/login` | Log in |
+| `POST` | `/api/auth/login` | Log in with email |
 | `POST` | `/api/auth/logout` | Clear session |
+<!-- | `POST` | `/api/auth/forgot-password` | Email a password reset link | -->
+<!-- | `POST` | `/api/auth/reset-password` | Set a new password from the token | -->
 | `GET` | `/api/auth/hint` | Password hint lookup |
 | `GET` | `/api/samples` | Assigned samples for the current user |
 | `GET` / `POST` | `/api/evaluations` | Read or submit ratings |

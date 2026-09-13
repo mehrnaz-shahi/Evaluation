@@ -8,7 +8,7 @@ import { PARTICIPANT_COOKIE, participantCookieOptions } from '@/lib/session';
 export const runtime = 'nodejs';
 
 const schema = z.object({
-  username: z.string().trim().min(3).max(32),
+  username: z.string().trim().min(2).max(80),
   password: z.string().min(1).max(100),
 });
 

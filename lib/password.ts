@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'crypto';
+import { /* createHash, */ randomBytes, scryptSync, timingSafeEqual } from 'crypto';
 
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString('hex');
@@ -22,3 +22,16 @@ export function verifyPassword(password: string, stored: string) {
 export function normalizeUsername(value: string) {
   return value.trim().toLowerCase();
 }
+
+export function isEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+// Email password recovery is disabled.
+// export function hashResetToken(token: string) {
+//   return createHash('sha256').update(token).digest('hex');
+// }
+//
+// export function createResetToken() {
+//   return randomBytes(32).toString('hex');
+// }

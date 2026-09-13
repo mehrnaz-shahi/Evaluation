@@ -8,7 +8,7 @@ type AdminEvaluation = {
   comment: string;
   createdAt: Date;
   updatedAt: Date;
-  participant: { publicId: string; name: string };
+  participant: { publicId: string; name: string; username?: string; contactType?: string | null; contactValue?: string | null };
   sample: {
     id: string;
     title: string;
@@ -54,7 +54,7 @@ async function loadEvaluations(): Promise<AdminEvaluation[]> {
         comment: true,
         createdAt: true,
         updatedAt: true,
-        participant: { select: { publicId: true, name: true } },
+        participant: { select: { publicId: true, name: true, username: true, contactType: true, contactValue: true } },
         sample: { select: sampleSelect },
       },
     });

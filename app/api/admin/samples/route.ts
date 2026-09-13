@@ -15,6 +15,9 @@ const sampleSelect = {
   slug: true,
   title: true,
   description: true,
+  author: true,
+  translator: true,
+  narrator: true,
   coverImage: true,
   audioUrl: true,
   order: true,
@@ -57,6 +60,9 @@ export async function POST(request: NextRequest) {
   const title = String(body.title ?? '').trim();
   const genreId = String(body.genreId ?? '').trim();
   const description = String(body.description ?? '').trim();
+  const author = String(body.author ?? '').trim();
+  const translator = String(body.translator ?? '').trim();
+  const narrator = String(body.narrator ?? '').trim();
   const audioUrl = String(body.audioUrl ?? '').trim();
   const orderRaw = String(body.order ?? '').trim();
 
@@ -86,6 +92,9 @@ export async function POST(request: NextRequest) {
         slug: makeSlug(),
         title,
         description: description || null,
+        author: author || null,
+        translator: translator || null,
+        narrator: narrator || null,
         audioUrl,
         order,
         isActive: true,

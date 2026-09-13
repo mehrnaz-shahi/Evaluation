@@ -1,57 +1,152 @@
 import { prisma } from './prisma';
 
+export const REQUIRED_SAMPLE_COUNT = 4;
+export const OPTIONAL_SAMPLE_COUNT = 2;
+export const MAX_ASSIGNED_SAMPLES = REQUIRED_SAMPLE_COUNT + OPTIONAL_SAMPLE_COUNT;
+
 const sampleSelect = {
   id: true,
   slug: true,
   title: true,
   description: true,
+  author: true,
+  translator: true,
+  narrator: true,
   coverImage: true,
   audioUrl: true,
   order: true,
   genre: { select: { id: true, name: true } },
 } as const;
 
-function pickRandom<T>(items: T[]) {
-  return items[Math.floor(Math.random() * items.length)];
+type SampleLoad = {
+  id: string;
+  genreId: string;
+  evaluations: number;
+  assignments: number;
+};
+
+function shuffle<T>(items: T[]) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function weightedPick<T>(items: T[], weightOf: (item: T) => number) {
+  if (items.length === 1) return items[0];
+  const weights = items.map((item) => Math.max(weightOf(item), 0.0001));
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let cursor = Math.random() * total;
+  for (let i = 0; i < items.length; i += 1) {
+    cursor -= weights[i];
+    if (cursor <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+function sampleWeight(sample: SampleLoad) {
+  const load = sample.evaluations + sample.assignments * 0.35;
+  return 1 / (1 + load) ** 2;
+}
+
+function pickBalancedSample(candidates: SampleLoad[]) {
+  if (candidates.length === 0) return null;
+  if (candidates.length === 1) return candidates[0];
+
+  const reviewCounts = candidates.map((item) => item.evaluations);
+  const minReviews = Math.min(...reviewCounts);
+  const maxReviews = Math.max(...reviewCounts);
+  const slack = Math.max(1, Math.floor((maxReviews - minReviews) / 2));
+  const preferred = candidates.filter((item) => item.evaluations <= minReviews + slack);
+  const pool = preferred.length > 0 ? preferred : candidates;
+
+  return weightedPick(pool, sampleWeight);
+}
+
+function selectBalancedSamples(samples: SampleLoad[], limit: number) {
+  const byGenre = new Map<string, SampleLoad[]>();
+  for (const sample of samples) {
+    const list = byGenre.get(sample.genreId) ?? [];
+    list.push(sample);
+    byGenre.set(sample.genreId, list);
+  }
+
+  const picked: SampleLoad[] = [];
+  const pickedIds = new Set<string>();
+
+  for (const genreId of shuffle([...byGenre.keys()])) {
+    if (picked.length >= limit) break;
+    const chosen = pickBalancedSample((byGenre.get(genreId) ?? []).filter((item) => !pickedIds.has(item.id)));
+    if (!chosen) continue;
+    picked.push(chosen);
+    pickedIds.add(chosen.id);
+  }
+
+  const remaining = samples.filter((item) => !pickedIds.has(item.id));
+  while (picked.length < limit && remaining.length > 0) {
+    const chosen = pickBalancedSample(remaining);
+    if (!chosen) break;
+    picked.push(chosen);
+    pickedIds.add(chosen.id);
+    const index = remaining.findIndex((item) => item.id === chosen.id);
+    if (index >= 0) remaining.splice(index, 1);
+  }
+
+  return shuffle(picked).slice(0, limit);
 }
 
 export async function getOrCreateAssignedSamples(participantId: string) {
-  const genres = await prisma.genre.findMany({
-    where: { samples: { some: { isActive: true } } },
-    orderBy: { name: 'asc' },
+  const existing = await prisma.participantAssignment.findMany({
+    where: { participantId, sample: { isActive: true } },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     select: {
-      id: true,
-      samples: { where: { isActive: true }, select: { id: true } },
+      sample: { select: sampleSelect },
     },
   });
 
-  const existing = await prisma.participantAssignment.findMany({
-    where: { participantId },
-    select: { id: true, genreId: true, sample: { select: { id: true, isActive: true } } },
-  });
-  const byGenre = new Map(existing.map((item) => [item.genreId, item]));
+  if (existing.length > 0) {
+    return existing.map((item) => item.sample);
+  }
 
-  for (const genre of genres) {
-    const current = byGenre.get(genre.id);
-    if (current?.sample.isActive) continue;
-    if (genre.samples.length === 0) continue;
-    const sample = pickRandom(genre.samples);
-    if (current) {
-      await prisma.participantAssignment.update({
-        where: { id: current.id },
-        data: { sampleId: sample.id },
-      });
-    } else {
-      await prisma.participantAssignment.create({
-        data: { participantId, genreId: genre.id, sampleId: sample.id },
-      });
-    }
+  const activeSamples = await prisma.audiobookSample.findMany({
+    where: { isActive: true },
+    select: {
+      id: true,
+      genreId: true,
+      _count: { select: { evaluations: true, assignments: true } },
+    },
+  });
+
+  const selected = selectBalancedSamples(
+    activeSamples.map((sample) => ({
+      id: sample.id,
+      genreId: sample.genreId,
+      evaluations: sample._count.evaluations,
+      assignments: sample._count.assignments,
+    })),
+    MAX_ASSIGNED_SAMPLES,
+  );
+
+  if (selected.length > 0) {
+    await prisma.participantAssignment.createMany({
+      data: selected.map((sample, index) => ({
+        participantId,
+        genreId: sample.genreId,
+        sampleId: sample.id,
+        isOptional: index >= REQUIRED_SAMPLE_COUNT,
+        sortOrder: index,
+      })),
+    });
   }
 
   const assignments = await prisma.participantAssignment.findMany({
     where: { participantId, sample: { isActive: true } },
-    orderBy: { genre: { name: 'asc' } },
-    select: { sample: { select: sampleSelect } },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    select: {
+      sample: { select: sampleSelect },
+    },
   });
 
   return assignments.map((item) => item.sample);

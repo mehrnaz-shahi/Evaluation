@@ -2,8 +2,19 @@ import { redirect } from 'next/navigation';
 import EvaluationClient from '@/components/EvaluationClient';
 import { getParticipant } from '@/lib/session';
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ start?: string }>;
+}) {
   const participant = await getParticipant();
-  if (!participant?.name.trim()) redirect('/');
-  return <EvaluationClient name={participant.name} username={participant.username || participant.publicId} />;
+  if (!participant) redirect('/');
+  const params = await searchParams;
+  return (
+    <EvaluationClient
+      name={participant.name}
+      username={participant.username || participant.publicId}
+      startAtFirst={params.start === '0'}
+    />
+  );
 }

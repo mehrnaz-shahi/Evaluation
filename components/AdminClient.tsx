@@ -9,7 +9,7 @@ type EvaluationRow = {
   rating: number;
   comment: string;
   createdAt: string;
-  participant: { publicId: string; name: string };
+  participant: { publicId: string; name: string; username?: string; contactType?: string | null; contactValue?: string | null };
   sample: { id: string; title: string; audioUrl: string; genre: { name: string } };
 };
 
@@ -17,6 +17,9 @@ type SampleRow = {
   id: string;
   title: string;
   description: string | null;
+  author: string | null;
+  translator: string | null;
+  narrator: string | null;
   audioUrl: string;
   order: number;
   isActive: boolean;
@@ -27,7 +30,95 @@ type SampleRow = {
 
 type Genre = { id: string; name: string; _count?: { samples: number } };
 
+type ParticipantRow = {
+  id: string;
+  publicId: string;
+  name: string;
+  username: string;
+  contactType: string | null;
+  contactValue: string | null;
+  createdAt: string;
+  _count: { evaluations: number };
+};
+
 const ratingLabels = ['', 'خیلی ضعیف', 'ضعیف', 'متوسط', 'خوب', 'عالی'];
+
+const contactLabels: Record<string, string> = {
+  phone: 'تلفن',
+  email: 'ایمیل',
+  telegram: 'تلگرام',
+  // whatsapp: 'واتساپ',
+  other: 'سایر',
+};
+
+function downloadBlob(content: string, filename: string, type: string) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function escapeCsv(value: string) {
+  const text = value.replace(/\r\n/g, '\n');
+  if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
+  return text;
+}
+
+function escapeXml(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function exportResults(header: string[], data: string[][], filename: string, format: 'csv' | 'xls') {
+  if (format === 'csv') {
+    const csv = ['\uFEFF' + header.map(escapeCsv).join(','), ...data.map((line) => line.map(escapeCsv).join(','))].join('\n');
+    downloadBlob(csv, `${filename}.csv`, 'text/csv;charset=utf-8');
+    return;
+  }
+
+  const xmlRows = [header, ...data]
+    .map((line) => `<Row>${line.map((cell) => `<Cell><Data ss:Type="String">${escapeXml(cell)}</Data></Cell>`).join('')}</Row>`)
+    .join('');
+  const workbook = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Worksheet ss:Name="نتایج"><Table>${xmlRows}</Table></Worksheet>
+</Workbook>`;
+  downloadBlob(workbook, `${filename}.xls`, 'application/vnd.ms-excel');
+}
+
+function exportUserResults(rows: EvaluationRow[], username: string, format: 'csv' | 'xls') {
+  const safeName = (username || 'user').replace(/[^\w\u0600-\u06FF-]+/g, '-').slice(0, 40) || 'user';
+  exportResults(
+    ['عنوان نمونه', 'نظر', 'امتیاز'],
+    rows.map((item) => [item.sample.title, item.comment, String(item.rating)]),
+    `${safeName}-evaluations`,
+    format,
+  );
+}
+
+function exportAllResults(rows: EvaluationRow[], format: 'csv' | 'xls') {
+  exportResults(
+    ['نام کاربری', 'راه ارتباطی', 'عنوان نمونه', 'نظر', 'امتیاز'],
+    rows.map((item) => [
+      item.participant.username || item.participant.name || item.participant.publicId,
+      item.participant.contactValue
+        ? `${contactLabels[item.participant.contactType || ''] || 'سایر'} · ${item.participant.contactValue}`
+        : '',
+      item.sample.title,
+      item.comment,
+      String(item.rating),
+    ]),
+    'all-evaluations',
+    format,
+  );
+}
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat('fa-IR', {
@@ -105,7 +196,7 @@ async function storeAudio(file: File) {
 
 export default function AdminClient() {
   const router = useRouter();
-  const [tab, setTab] = useState<'submissions' | 'samples' | 'genres'>('submissions');
+  const [tab, setTab] = useState<'submissions' | 'users' | 'samples' | 'genres'>('submissions');
   const [evaluations, setEvaluations] = useState<EvaluationRow[]>([]);
   const [stats, setStats] = useState({ totalEvaluations: 0, uniqueParticipants: 0, averageRating: 0 });
   const [samples, setSamples] = useState<SampleRow[]>([]);
@@ -120,6 +211,9 @@ export default function AdminClient() {
   const [title, setTitle] = useState('');
   const [genreId, setGenreId] = useState('');
   const [description, setDescription] = useState('');
+  const [author, setAuthor] = useState('');
+  const [translator, setTranslator] = useState('');
+  const [narrator, setNarrator] = useState('');
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioInputKey, setAudioInputKey] = useState(0);
   const [deletingId, setDeletingId] = useState('');
@@ -128,25 +222,30 @@ export default function AdminClient() {
   const [editingGenreId, setEditingGenreId] = useState('');
   const [editingGenreName, setEditingGenreName] = useState('');
   const [genreBusy, setGenreBusy] = useState('');
+  const [participants, setParticipants] = useState<ParticipantRow[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState('');
 
   useEffect(() => {
     (async () => {
       try {
-        const [evaluationsRes, samplesRes] = await Promise.all([
+        const [evaluationsRes, samplesRes, participantsRes] = await Promise.all([
           fetch('/api/admin/evaluations'),
           fetch('/api/admin/samples'),
+          fetch('/api/admin/participants'),
         ]);
-        if (evaluationsRes.status === 401 || samplesRes.status === 401) {
+        if (evaluationsRes.status === 401 || samplesRes.status === 401 || participantsRes.status === 401) {
           router.replace('/admin/login');
           return;
         }
-        if (!evaluationsRes.ok || !samplesRes.ok) throw new Error('خطا در دریافت اطلاعات پنل.');
+        if (!evaluationsRes.ok || !samplesRes.ok || !participantsRes.ok) throw new Error('خطا در دریافت اطلاعات پنل.');
         const evaluationData = await evaluationsRes.json();
         const sampleData = await samplesRes.json();
+        const participantData = await participantsRes.json();
         setEvaluations(evaluationData.evaluations);
         setStats(evaluationData.stats);
         setSamples(sampleData.samples);
         setGenres(sampleData.genres);
+        setParticipants(participantData.participants);
         if (sampleData.genres[0]) setGenreId(sampleData.genres[0].id);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'خطای ناشناخته');
@@ -184,6 +283,18 @@ export default function AdminClient() {
       .map((item) => ({ ...item, maxCount }))
       .sort((a, b) => b.count - a.count || a.genre.name.localeCompare(b.genre.name, 'fa'));
   }, [genres, samples]);
+
+  const selectedUser = useMemo(
+    () => participants.find((item) => item.publicId === selectedUserId) ?? null,
+    [participants, selectedUserId],
+  );
+
+  const userEvaluations = useMemo(
+    () => (selectedUser
+      ? evaluations.filter((item) => item.participant.publicId === selectedUser.publicId)
+      : []),
+    [evaluations, selectedUser],
+  );
 
   async function logout() {
     await fetch('/api/admin/logout', { method: 'POST' });
@@ -233,10 +344,52 @@ export default function AdminClient() {
     }
   }
 
+  async function deleteUser(user: ParticipantRow) {
+    const label = user.username || user.name || user.publicId;
+    const confirmed = window.confirm(
+      user._count.evaluations > 0
+        ? `کاربر «${label}» و ${user._count.evaluations} نظر او حذف می‌شود. ادامه می‌دهید؟`
+        : `کاربر «${label}» حذف شود؟`,
+    );
+    if (!confirmed) return;
+
+    setDeletingId(user.id);
+    setFormError('');
+    setSuccess('');
+    try {
+      const res = await fetch(`/api/admin/participants/${user.publicId}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({ error: '' }));
+      if (!res.ok) throw new Error(typeof data.error === 'string' && data.error ? data.error : 'حذف کاربر انجام نشد.');
+      const removedCounts = new Map<string, number>();
+      for (const item of evaluations) {
+        if (item.participant.publicId !== user.publicId) continue;
+        removedCounts.set(item.sample.id, (removedCounts.get(item.sample.id) ?? 0) + 1);
+      }
+      const remainingEvaluations = evaluations.filter((item) => item.participant.publicId !== user.publicId);
+      setParticipants((prev) => prev.filter((item) => item.id !== user.id));
+      setEvaluations(remainingEvaluations);
+      setStats(computeStats(remainingEvaluations));
+      setSamples((prev) => prev.map((sample) => (
+        removedCounts.has(sample.id)
+          ? { ...sample, _count: { evaluations: Math.max(0, sample._count.evaluations - (removedCounts.get(sample.id) ?? 0)) } }
+          : sample
+      )));
+      if (selectedUserId === user.publicId) setSelectedUserId('');
+      setSuccess('کاربر و نظرات او حذف شد.');
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'خطای ناشناخته');
+    } finally {
+      setDeletingId('');
+    }
+  }
+
   function resetSampleForm() {
     setEditingSampleId('');
     setTitle('');
     setDescription('');
+    setAuthor('');
+    setTranslator('');
+    setNarrator('');
     setAudioFile(null);
     setAudioInputKey((key) => key + 1);
   }
@@ -246,6 +399,9 @@ export default function AdminClient() {
     setTitle(sample.title);
     setGenreId(sample.genre.id);
     setDescription(sample.description ?? '');
+    setAuthor(sample.author ?? '');
+    setTranslator(sample.translator ?? '');
+    setNarrator(sample.narrator ?? '');
     setAudioFile(null);
     setAudioInputKey((key) => key + 1);
     setFormError('');
@@ -279,6 +435,9 @@ export default function AdminClient() {
           title: title.trim(),
           genreId,
           description: description.trim(),
+          author: author.trim(),
+          translator: translator.trim(),
+          narrator: narrator.trim(),
           audioUrl,
         }),
       });
@@ -446,6 +605,7 @@ export default function AdminClient() {
             type="button"
             onClick={() => {
               setTab('submissions');
+              setSelectedUserId('');
               setFormError('');
               setSuccess('');
             }}
@@ -475,7 +635,39 @@ export default function AdminClient() {
           <button
             type="button"
             onClick={() => {
+              setTab('users');
+              setSelectedUserId('');
+              setFormError('');
+              setSuccess('');
+            }}
+            className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-bold transition ${
+              tab === 'users'
+                ? 'bg-[#3949AB]/10 text-[#3949AB]'
+                : 'text-[#667085] hover:bg-[#F7F8FC] hover:text-[#1F2937]'
+            }`}
+          >
+            <span
+              className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs ${
+                tab === 'users'
+                  ? 'bg-[#3949AB] text-white'
+                  : 'bg-[#F3F4F7] text-[#667085]'
+              }`}
+            >
+              ☺
+            </span>
+
+            <span>کاربران</span>
+
+            {tab === 'users' && (
+              <span className="mr-auto h-1.5 w-1.5 rounded-full bg-[#3949AB]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               setTab('samples');
+              setSelectedUserId('');
               setFormError('');
               setSuccess('');
             }}
@@ -506,6 +698,7 @@ export default function AdminClient() {
             type="button"
             onClick={() => {
               setTab('genres');
+              setSelectedUserId('');
               setFormError('');
               setSuccess('');
             }}
@@ -585,9 +778,11 @@ export default function AdminClient() {
             <h1 className="mt-1 text-xl font-extrabold tracking-tight text-[#111827] md:text-2xl">
               {tab === 'submissions'
                 ? 'مرور ارزیابی‌ها'
-                : tab === 'samples'
-                  ? 'مدیریت نمونه‌های صوتی'
-                  : 'مدیریت ژانرها'}
+                : tab === 'users'
+                  ? 'کاربران'
+                  : tab === 'samples'
+                    ? 'مدیریت نمونه‌های صوتی'
+                    : 'مدیریت ژانرها'}
             </h1>
           </div>
 
@@ -618,6 +813,7 @@ export default function AdminClient() {
         <div className="mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-[#E8EAF0] bg-white p-1.5 lg:hidden">
           {[
             ['submissions', 'نظرات'],
+            ['users', 'کاربران'],
             ['samples', 'نمونه‌ها'],
             ['genres', 'ژانرها'],
           ].map(([id, label]) => (
@@ -626,6 +822,7 @@ export default function AdminClient() {
               type="button"
               onClick={() => {
                 setTab(id as typeof tab);
+                if (id !== 'users') setSelectedUserId('');
                 setFormError('');
                 setSuccess('');
               }}
@@ -877,9 +1074,13 @@ export default function AdminClient() {
                         </h2>
 
                         <p className="mt-1 text-xs text-[#98A2B3]">
-                          {item.participant.name || 'کاربر'} · شناسه{' '}
-                          {item.participant.publicId}
+                          {item.participant.name || 'کاربر'} · {item.participant.username || item.participant.publicId}
                         </p>
+                        {item.participant.contactValue && (
+                          <p className="mt-1 text-xs text-[#667085]">
+                            راه ارتباطی: {contactLabels[item.participant.contactType || ''] || 'سایر'} · {item.participant.contactValue}
+                          </p>
+                        )}
 
                       </div>
 
@@ -913,6 +1114,199 @@ export default function AdminClient() {
               </div>
             )}
 
+          </section>
+
+        ) : tab === 'users' ? (
+
+          <section className="space-y-6">
+            {formError && (
+              <p className="rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-medium leading-6 text-red-700">
+                {formError}
+              </p>
+            )}
+            {success && tab === 'users' && (
+              <p className="rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-xs font-medium leading-6 text-emerald-700">
+                {success}
+              </p>
+            )}
+            {selectedUser ? (
+              <>
+                <div className="flex flex-col gap-4 rounded-2xl border border-[#E7E9EF] bg-white p-5 md:flex-row md:items-start md:justify-between">
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedUserId('')}
+                      className="text-xs font-bold text-[#3949AB] transition hover:text-[#303F9F]"
+                    >
+                      ← بازگشت به فهرست کاربران
+                    </button>
+                    <h2 className="mt-3 text-lg font-extrabold text-[#111827]">
+                      {selectedUser.username || selectedUser.name || 'کاربر'}
+                    </h2>
+                    <p className="mt-1 text-xs text-[#98A2B3]">
+                      شناسه {selectedUser.publicId}
+                    </p>
+                    {selectedUser.contactValue && (
+                      <p className="mt-2 text-sm text-[#475467]">
+                        راه ارتباطی: {contactLabels[selectedUser.contactType || ''] || 'سایر'} · {selectedUser.contactValue}
+                      </p>
+                    )}
+                    <p className="mt-1 text-xs text-[#98A2B3]">
+                      {userEvaluations.length} ارزیابی ثبت‌شده
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={userEvaluations.length === 0}
+                      onClick={() => exportUserResults(userEvaluations, selectedUser.username, 'csv')}
+                      className="rounded-xl border border-[#E2E5EB] px-4 py-2.5 text-xs font-bold text-[#344054] transition hover:border-[#3949AB]/30 hover:bg-[#F8F9FF] hover:text-[#3949AB] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      خروجی CSV
+                    </button>
+                    <button
+                      type="button"
+                      disabled={userEvaluations.length === 0}
+                      onClick={() => exportUserResults(userEvaluations, selectedUser.username, 'xls')}
+                      className="rounded-xl bg-[#3949AB] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#303F9F] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      خروجی Excel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingId === selectedUser.id}
+                      onClick={() => deleteUser(selectedUser)}
+                      className="rounded-xl border border-red-100 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {deletingId === selectedUser.id ? 'در حال حذف...' : 'حذف کاربر و نظرات'}
+                    </button>
+                  </div>
+                </div>
+
+                {userEvaluations.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
+                    <p className="text-sm font-bold text-[#667085]">
+                      این کاربر هنوز ارزیابی ثبت نکرده است.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {userEvaluations.map((item) => (
+                      <article
+                        key={item.id}
+                        className="rounded-2xl border border-[#E7E9EF] bg-white p-5 md:p-6"
+                      >
+                        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                          <div className="min-w-0">
+                            <span className="rounded-lg bg-[#3949AB]/10 px-2.5 py-1 text-[11px] font-bold text-[#3949AB]">
+                              {item.sample.genre.name}
+                            </span>
+                            <h3 className="mt-3 text-base font-extrabold text-[#111827]">
+                              {item.sample.title}
+                            </h3>
+                          </div>
+                          <div className="shrink-0 rounded-xl bg-[#FFFBEB] px-4 py-3" dir="ltr">
+                            <div className="text-lg tracking-widest text-[#F5B942]">
+                              {'★'.repeat(item.rating)}
+                              <span className="text-[#E5E7EB]">{'★'.repeat(5 - item.rating)}</span>
+                            </div>
+                            <p className="mt-1 text-right text-[11px] font-semibold text-[#8A6A14]">
+                              {ratingLabels[item.rating]} · {item.rating}
+                            </p>
+                          </div>
+                        </div>
+                        <p className="mt-5 whitespace-pre-wrap border-t border-[#F0F1F5] pt-5 text-sm leading-8 text-[#475467]">
+                          {item.comment}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="flex flex-col gap-4 rounded-2xl border border-[#E7E9EF] bg-white p-5 md:flex-row md:items-center md:justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-[#98A2B3]">تعداد کاربران</p>
+                    <p className="mt-2 text-3xl font-black text-[#111827]">{participants.length}</p>
+                    <p className="mt-1 text-xs text-[#98A2B3]">{evaluations.length} پاسخ ثبت‌شده</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={evaluations.length === 0}
+                      onClick={() => exportAllResults(evaluations, 'csv')}
+                      className="rounded-xl border border-[#E2E5EB] px-4 py-2.5 text-xs font-bold text-[#344054] transition hover:border-[#3949AB]/30 hover:bg-[#F8F9FF] hover:text-[#3949AB] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      خروجی CSV همه پاسخ‌ها
+                    </button>
+                    <button
+                      type="button"
+                      disabled={evaluations.length === 0}
+                      onClick={() => exportAllResults(evaluations, 'xls')}
+                      className="rounded-xl bg-[#3949AB] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#303F9F] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      خروجی Excel همه پاسخ‌ها
+                    </button>
+                  </div>
+                </div>
+
+                {participants.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
+                    <p className="text-sm font-bold text-[#667085]">
+                      هنوز کاربری ثبت‌نام نکرده است.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-xs font-bold text-[#667085]">
+                      برای دیدن نتایج هر کاربر، روی کارت او بزنید.
+                    </p>
+                    {participants.map((user) => (
+                      <div
+                        key={user.id}
+                        className="flex items-stretch gap-2"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSelectedUserId(user.publicId)}
+                          className="flex min-w-0 flex-1 items-center justify-between gap-4 rounded-2xl border border-[#E7E9EF] bg-white px-5 py-4 text-right transition hover:border-[#3949AB]/40 hover:bg-[#F8F9FF] hover:shadow-[0_8px_24px_rgba(57,73,171,0.08)]"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-extrabold text-[#111827]">
+                              {user.username || user.name || 'کاربر'}
+                            </p>
+                            <p className="mt-1 truncate text-xs text-[#667085]">
+                              {user.contactValue
+                                ? `${contactLabels[user.contactType || ''] || 'سایر'} · ${user.contactValue}`
+                                : 'راه ارتباطی ثبت نشده'}
+                            </p>
+                            <p className="mt-1 text-[11px] text-[#98A2B3]">
+                              شناسه {user.publicId}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-3">
+                            <span className="rounded-xl bg-[#3949AB]/10 px-3 py-1.5 text-[11px] font-bold text-[#3949AB]">
+                              {user._count.evaluations} نظر
+                            </span>
+                            <span className="text-sm font-bold text-[#3949AB]">مشاهده ←</span>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingId === user.id}
+                          onClick={() => deleteUser(user)}
+                          className="shrink-0 rounded-2xl border border-red-100 bg-red-50 px-4 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          {deletingId === user.id ? '...' : 'حذف'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </section>
 
         ) : tab === 'samples' ? (
@@ -1094,6 +1488,39 @@ export default function AdminClient() {
                   </div>
 
                   <div>
+                    <label className="text-xs font-bold text-[#344054]" htmlFor="author">نویسنده</label>
+                    <input
+                      id="author"
+                      value={author}
+                      onChange={(e) => setAuthor(e.target.value)}
+                      maxLength={120}
+                      className="mt-2 w-full rounded-xl border border-[#E2E5EB] bg-[#FAFBFC] px-4 py-3 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-[#344054]" htmlFor="translator">مترجم</label>
+                    <input
+                      id="translator"
+                      value={translator}
+                      onChange={(e) => setTranslator(e.target.value)}
+                      maxLength={120}
+                      className="mt-2 w-full rounded-xl border border-[#E2E5EB] bg-[#FAFBFC] px-4 py-3 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-[#344054]" htmlFor="narrator">راوی</label>
+                    <input
+                      id="narrator"
+                      value={narrator}
+                      onChange={(e) => setNarrator(e.target.value)}
+                      maxLength={120}
+                      className="mt-2 w-full rounded-xl border border-[#E2E5EB] bg-[#FAFBFC] px-4 py-3 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
+                    />
+                  </div>
+
+                  <div>
                     <label
                       className="text-xs font-bold text-[#344054]"
                       htmlFor="audio"
@@ -1192,6 +1619,16 @@ export default function AdminClient() {
                               {sample.title}
                             </h3>
 
+                            {(sample.author || sample.translator || sample.narrator) && (
+                              <p className="mt-1.5 text-xs leading-6 text-[#667085]">
+                                {[
+                                  sample.author && `نویسنده: ${sample.author}`,
+                                  sample.translator && `مترجم: ${sample.translator}`,
+                                  sample.narrator && `راوی: ${sample.narrator}`,
+                                ].filter(Boolean).join(' · ')}
+                              </p>
+                            )}
+
                             {sample.description && (
                               <p className="mt-1.5 line-clamp-2 text-xs leading-6 text-[#98A2B3]">
                                 {sample.description}
@@ -1287,7 +1724,7 @@ export default function AdminClient() {
                 </p>
 
                 <p className="mt-1 text-xs text-white/60">
-                  هر کاربر نمونه‌ای از هر ژانر دریافت می‌کند.
+                  ۶ نمونه تصادفی از ژانرهای مختلف؛ پاسخ به ۴ نمونه کافی است.
                 </p>
               </div>
 

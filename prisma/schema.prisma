@@ -10,16 +10,20 @@ datasource db {
 }
 
 model Participant {
-  id            String                   @id @default(cuid())
-  publicId      String                   @unique
-  name          String
-  username      String                   @unique
-  passwordHash  String
-  passwordHint  String?
-  createdAt     DateTime                 @default(now())
-  updatedAt     DateTime                 @updatedAt
-  evaluations   Evaluation[]
-  assignments   ParticipantAssignment[]
+  id                   String                   @id @default(cuid())
+  publicId             String                   @unique
+  name                 String
+  username             String                   @unique
+  passwordHash         String
+  passwordHint         String?
+  contactType          String?
+  contactValue         String?
+  passwordResetToken   String?                  @unique
+  passwordResetExpires DateTime?
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+  evaluations          Evaluation[]
+  assignments          ParticipantAssignment[]
 }
 
 model Genre {
@@ -36,6 +40,9 @@ model AudiobookSample {
   slug        String                   @unique
   title       String
   description String?
+  author      String?
+  translator  String?
+  narrator    String?
   coverImage  String?
   audioUrl    String
   order       Int                      @default(0)
@@ -56,13 +63,16 @@ model ParticipantAssignment {
   participantId String
   genreId       String
   sampleId      String
+  isOptional    Boolean         @default(false)
+  sortOrder     Int             @default(0)
   createdAt     DateTime        @default(now())
   participant   Participant     @relation(fields: [participantId], references: [id], onDelete: Cascade)
   genre         Genre           @relation(fields: [genreId], references: [id], onDelete: Cascade)
   sample        AudiobookSample @relation(fields: [sampleId], references: [id], onDelete: Cascade)
 
-  @@unique([participantId, genreId])
+  @@unique([participantId, sampleId])
   @@index([participantId])
+  @@index([participantId, genreId])
 }
 
 model Evaluation {

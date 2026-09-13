@@ -11,6 +11,9 @@ const sampleSelect = {
   slug: true,
   title: true,
   description: true,
+  author: true,
+  translator: true,
+  narrator: true,
   coverImage: true,
   audioUrl: true,
   order: true,
@@ -42,6 +45,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const title = String(body.title ?? '').trim();
   const genreId = String(body.genreId ?? '').trim();
   const description = String(body.description ?? '').trim();
+  const author = String(body.author ?? '').trim();
+  const translator = String(body.translator ?? '').trim();
+  const narrator = String(body.narrator ?? '').trim();
   const nextAudioUrl = String(body.audioUrl ?? '').trim();
 
   if (title.length < 2 || title.length > 200) {
@@ -69,6 +75,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       data: {
         title,
         description: description || null,
+        author: author || null,
+        translator: translator || null,
+        narrator: narrator || null,
         genreId: genre.id,
         audioUrl,
       },
