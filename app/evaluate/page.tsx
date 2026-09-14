@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation';
 import EvaluationClient from '@/components/EvaluationClient';
+import ProfileSetup from '@/components/ProfileSetup';
+import { hasDemographics } from '@/lib/profile';
 import { getParticipant } from '@/lib/session';
 
 export default async function Page({
@@ -9,6 +11,9 @@ export default async function Page({
 }) {
   const participant = await getParticipant();
   if (!participant) redirect('/login');
+  if (!hasDemographics(participant)) {
+    return <ProfileSetup name={participant.name || participant.username || 'دوست عزیز'} />;
+  }
   const params = await searchParams;
   return (
     <EvaluationClient

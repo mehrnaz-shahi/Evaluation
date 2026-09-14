@@ -18,6 +18,10 @@ model Participant {
   passwordHint         String?
   contactType          String?
   contactValue         String?
+  age                  Int?
+  audiobooksListened   Int?
+  favoriteGenre        String?
+  gender               String?
   passwordResetToken   String?                  @unique
   passwordResetExpires DateTime?
   createdAt            DateTime                 @default(now())

@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { upload } from '@vercel/blob/client';
+import { genderLabel } from '@/lib/profile';
 
 type EvaluationRow = {
   id: string;
@@ -38,6 +39,10 @@ type ParticipantRow = {
   username: string;
   contactType: string | null;
   contactValue: string | null;
+  age?: number | null;
+  audiobooksListened?: number | null;
+  favoriteGenre?: string | null;
+  gender?: string | null;
   createdAt: string;
   _count: { evaluations: number };
 };
@@ -1165,6 +1170,12 @@ export default function AdminClient() {
                         راه ارتباطی: {contactLabels[selectedUser.contactType || ''] || 'سایر'} · {selectedUser.contactValue}
                       </p>
                     )}
+                    <div className="mt-3 grid gap-1 text-sm text-[#475467]">
+                      <p>سن: {selectedUser.age ?? '—'}</p>
+                      <p>جنسیت: {genderLabel(selectedUser.gender)}</p>
+                      <p>ژانر مورد علاقه: {selectedUser.favoriteGenre || '—'}</p>
+                      <p>تعداد کتاب صوتی شنیده‌شده: {selectedUser.audiobooksListened ?? '—'}</p>
+                    </div>
                     <p className="mt-1 text-xs text-[#98A2B3]">
                       {userEvaluations.length} ارزیابی ثبت‌شده
                     </p>
@@ -1304,6 +1315,8 @@ export default function AdminClient() {
                               {user.contactValue
                                 ? `${contactLabels[user.contactType || ''] || 'سایر'} · ${user.contactValue}`
                                 : 'راه ارتباطی ثبت نشده'}
+                              {user.age != null ? ` · ${user.age} سال` : ''}
+                              {user.favoriteGenre ? ` · ${user.favoriteGenre}` : ''}
                             </p>
                             <p className="mt-1 text-[11px] text-[#98A2B3]">
                               شناسه {user.publicId}
