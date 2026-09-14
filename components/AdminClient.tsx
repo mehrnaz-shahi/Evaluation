@@ -8,6 +8,7 @@ type EvaluationRow = {
   id: string;
   rating: number;
   comment: string;
+  voiceUrl?: string | null;
   createdAt: string;
   participant: { publicId: string; name: string; username?: string; contactType?: string | null; contactValue?: string | null };
   sample: { id: string; title: string; audioUrl: string; genre: { name: string } };
@@ -50,6 +51,12 @@ const contactLabels: Record<string, string> = {
   // whatsapp: 'واتساپ',
   other: 'سایر',
 };
+
+function commentExportText(item: EvaluationRow) {
+  const parts = [item.comment.trim()];
+  if (item.voiceUrl) parts.push(item.voiceUrl);
+  return parts.filter(Boolean).join('\n') || 'نظر صوتی';
+}
 
 function downloadBlob(content: string, filename: string, type: string) {
   const blob = new Blob([content], { type });
@@ -97,7 +104,7 @@ function exportUserResults(rows: EvaluationRow[], username: string, format: 'csv
   const safeName = (username || 'user').replace(/[^\w\u0600-\u06FF-]+/g, '-').slice(0, 40) || 'user';
   exportResults(
     ['عنوان نمونه', 'نظر', 'امتیاز'],
-    rows.map((item) => [item.sample.title, item.comment, String(item.rating)]),
+    rows.map((item) => [item.sample.title, commentExportText(item), String(item.rating)]),
     `${safeName}-evaluations`,
     format,
   );
@@ -112,7 +119,7 @@ function exportAllResults(rows: EvaluationRow[], format: 'csv' | 'xls') {
         ? `${contactLabels[item.participant.contactType || ''] || 'سایر'} · ${item.participant.contactValue}`
         : '',
       item.sample.title,
-      item.comment,
+      commentExportText(item),
       String(item.rating),
     ]),
     'all-evaluations',
@@ -1103,9 +1110,16 @@ export default function AdminClient() {
                     </div>
 
                     <div className="mt-5 border-t border-[#F0F1F5] pt-5">
-                      <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
-                        {item.comment}
-                      </p>
+                      {item.voiceUrl && (
+                        <audio controls src={item.voiceUrl} className="mb-3 h-10 w-full" />
+                      )}
+                      {item.comment.trim() ? (
+                        <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
+                          {item.comment}
+                        </p>
+                      ) : item.voiceUrl ? (
+                        <p className="text-xs text-[#98A2B3]">نظر صوتی</p>
+                      ) : null}
                     </div>
 
                   </article>
@@ -1216,9 +1230,18 @@ export default function AdminClient() {
                             </p>
                           </div>
                         </div>
-                        <p className="mt-5 whitespace-pre-wrap border-t border-[#F0F1F5] pt-5 text-sm leading-8 text-[#475467]">
-                          {item.comment}
-                        </p>
+                        <div className="mt-5 border-t border-[#F0F1F5] pt-5">
+                          {item.voiceUrl && (
+                            <audio controls src={item.voiceUrl} className="mb-3 h-10 w-full" />
+                          )}
+                          {item.comment.trim() ? (
+                            <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
+                              {item.comment}
+                            </p>
+                          ) : item.voiceUrl ? (
+                            <p className="text-xs text-[#98A2B3]">نظر صوتی</p>
+                          ) : null}
+                        </div>
                       </article>
                     ))}
                   </div>

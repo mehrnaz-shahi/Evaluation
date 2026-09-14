@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ByeLottie from "./ByeLottie";
 
@@ -250,6 +251,12 @@ export default function UserAuth() {
                     ? "نام کاربری خود را وارد کنید و رمز عبور تازه‌ای بگذارید."
                     : "برای ادامه ارزیابی، با نام کاربری وارد حساب خود شوید."}
               </p>
+              <Link
+                href="/"
+                className="mt-3 inline-flex text-sm font-semibold text-[#3949AB] hover:text-[#2E3A8C]"
+              >
+                بازگشت به معرفی پژوهش
+              </Link>
             </div>
 
             {mode !== "forgot" && (

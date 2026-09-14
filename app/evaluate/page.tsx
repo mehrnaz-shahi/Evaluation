@@ -8,7 +8,7 @@ export default async function Page({
   searchParams: Promise<{ start?: string }>;
 }) {
   const participant = await getParticipant();
-  if (!participant) redirect('/');
+  if (!participant) redirect('/login');
   const params = await searchParams;
   return (
     <EvaluationClient

@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 
 // Email password recovery is disabled.
 export default function ResetPasswordPage() {
-  redirect('/');
+  redirect('/login');
 }
 
 /*

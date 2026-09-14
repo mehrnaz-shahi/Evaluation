@@ -15,15 +15,20 @@ export const AUDIO_MIME_TYPES = new Set([
 ]);
 export const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 
+export function audioMimeBase(mimeType = '') {
+  return mimeType.split(';')[0].trim().toLowerCase();
+}
+
 export function audioExtension(fileName: string, mimeType = '') {
   const fromName = fileName.split('.').pop()?.toLowerCase() ?? '';
   if (AUDIO_EXTENSIONS.has(fromName)) return fromName;
-  if (mimeType === 'audio/mpeg' || mimeType === 'audio/mp3') return 'mp3';
-  if (mimeType === 'audio/wav' || mimeType === 'audio/x-wav') return 'wav';
-  if (mimeType === 'audio/ogg') return 'ogg';
-  if (mimeType === 'audio/mp4' || mimeType === 'audio/x-m4a') return 'm4a';
-  if (mimeType === 'audio/aac') return 'aac';
-  if (mimeType === 'audio/webm') return 'webm';
+  const mime = audioMimeBase(mimeType);
+  if (mime === 'audio/mpeg' || mime === 'audio/mp3') return 'mp3';
+  if (mime === 'audio/wav' || mime === 'audio/x-wav') return 'wav';
+  if (mime === 'audio/ogg') return 'ogg';
+  if (mime === 'audio/mp4' || mime === 'audio/x-m4a') return 'm4a';
+  if (mime === 'audio/aac') return 'aac';
+  if (mime === 'audio/webm') return 'webm';
   return null;
 }
 
@@ -125,7 +130,8 @@ export async function saveLocalAudioFile(file: File, slug: string) {
   if (file.size > MAX_AUDIO_BYTES) {
     throw new Error('حجم فایل صوتی نباید بیشتر از ۵۰ مگابایت باشد.');
   }
-  if (file.type && file.type !== 'application/octet-stream' && !AUDIO_MIME_TYPES.has(file.type)) {
+  const mime = audioMimeBase(file.type);
+  if (mime && mime !== 'application/octet-stream' && !AUDIO_MIME_TYPES.has(mime)) {
     throw new Error('فقط فایل‌های صوتی مجاز هستند.');
   }
   const extension = audioExtension(file.name, file.type);
@@ -144,6 +150,38 @@ export async function saveLocalAudioFile(file: File, slug: string) {
     throw error;
   }
   return `/audio/${filename}`;
+}
+
+export async function saveVoiceRecording(file: File, slug: string) {
+  if (process.env.BLOB_READ_WRITE_TOKEN || process.env.VERCEL) {
+    const mime = audioMimeBase(file.type) || 'audio/webm';
+    const extension = audioExtension(file.name, file.type) || 'webm';
+    if (file.size > MAX_AUDIO_BYTES) {
+      throw new Error('حجم فایل صوتی نباید بیشتر از ۵۰ مگابایت باشد.');
+    }
+    if (mime !== 'application/octet-stream' && !AUDIO_MIME_TYPES.has(mime)) {
+      throw new Error('فقط فایل‌های صوتی مجاز هستند.');
+    }
+    const { put } = await import('@vercel/blob');
+    const pathname = `voices/${slug}.${extension}`;
+    const body = Buffer.from(await file.arrayBuffer());
+    let lastError: unknown;
+    for (const access of ['private', 'public'] as const) {
+      try {
+        const blob = await put(pathname, body, {
+          access,
+          addRandomSuffix: true,
+          contentType: mime,
+        });
+        return blob.url;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError instanceof Error ? lastError : new Error('بارگذاری فایل صوتی انجام نشد.');
+  }
+
+  return saveLocalAudioFile(file, slug);
 }
 
 export async function deleteStoredAudio(audioUrl: string) {

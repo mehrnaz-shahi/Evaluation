@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 
 import bookIcon from "@/assets/books.svg";
+import VoiceComment from "@/components/VoiceComment";
 
 type Sample = {
   id: string;
@@ -27,6 +28,8 @@ type Evaluation = {
   sampleId: string;
   rating: number;
   comment: string;
+  voiceUrl?: string | null;
+  playableVoiceUrl?: string | null;
 };
 
 const ratingLabels = ["", "خیلی ضعیف", "ضعیف", "متوسط", "خوب", "عالی"];
@@ -48,6 +51,11 @@ export default function EvaluationClient({
   const [i, setI] = useState(0);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
+  const [voiceUrl, setVoiceUrl] = useState("");
+  const [playableVoiceUrl, setPlayableVoiceUrl] = useState("");
+  const [voiceFile, setVoiceFile] = useState<File | null>(null);
+  const [commentMode, setCommentMode] = useState<"text" | "voice">("text");
+  const [recordingVoice, setRecordingVoice] = useState(false);
 
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -63,7 +71,7 @@ export default function EvaluationClient({
         ]);
 
         if (samplesRes.status === 401 || evaluationsRes.status === 401) {
-          router.replace("/");
+          router.replace("/login");
           return;
         }
 
@@ -105,6 +113,13 @@ export default function EvaluationClient({
 
     setRating(existing?.rating ?? 0);
     setComment(existing?.comment ?? "");
+    setVoiceUrl(existing?.voiceUrl ?? "");
+    setPlayableVoiceUrl(existing?.playableVoiceUrl ?? existing?.voiceUrl ?? "");
+    setVoiceFile(null);
+    setRecordingVoice(false);
+    setCommentMode(
+      existing?.comment?.trim() || !existing?.voiceUrl ? "text" : "voice",
+    );
     setPlaying(false);
   }, [i, samples, evaluations]);
 
@@ -120,8 +135,14 @@ export default function EvaluationClient({
   const canFinish = completedCount >= requiredCount;
   const alreadySaved = Boolean(sample && completedIds.has(sample.id));
 
+  const hasTextComment = comment.trim().length >= 5;
+  const hasVoiceComment = Boolean(voiceFile || voiceUrl);
   const canSubmit =
-    rating >= 1 && rating <= 5 && comment.trim().length >= 5 && !submitting;
+    rating >= 1 &&
+    rating <= 5 &&
+    (hasTextComment || hasVoiceComment) &&
+    !submitting &&
+    !recordingVoice;
 
   async function logout() {
     await fetch("/api/auth/logout", {
@@ -139,6 +160,23 @@ export default function EvaluationClient({
     setError("");
 
     try {
+      let nextVoiceUrl = voiceUrl || null;
+      if (voiceFile) {
+        const body = new FormData();
+        body.set("audio", voiceFile);
+        const uploadRes = await fetch("/api/evaluations/voice", {
+          method: "POST",
+          body,
+        });
+        const uploadData = await uploadRes.json();
+        if (!uploadRes.ok) {
+          throw new Error(
+            uploadData.error || "بارگذاری صدای ضبط‌شده انجام نشد.",
+          );
+        }
+        nextVoiceUrl = uploadData.url;
+      }
+
       const res = await fetch("/api/evaluations", {
         method: "POST",
         headers: {
@@ -148,6 +186,7 @@ export default function EvaluationClient({
           sampleId: sample.id,
           rating,
           comment: comment.trim(),
+          voiceUrl: nextVoiceUrl,
         }),
       });
 
@@ -296,7 +335,7 @@ export default function EvaluationClient({
 
           <button
             onClick={logout}
-            className="text-xs font-semibold text-[#6B7280] transition hover:text-[#3949AB]"
+            className="text-xs font-semibold text-neutral-600 transition hover:text-[#3949AB] bg-neutral-100 rounded-lg w-fit px-4 py-2"
           >
             خروج
           </button>
@@ -474,13 +513,9 @@ export default function EvaluationClient({
               </div>
 
               <div
-                className={`grid h-10 w-10 place-items-center rounded-full ${
-                  playing
-                    ? "bg-[#3949AB] text-white"
-                    : "bg-[#3949AB]/10 text-[#3949AB]"
-                }`}
+                className={`grid h-10 w-10 place-items-center rounded-full bg-[#3949AB]/10 text-[#3949AB]`}
               >
-                <span className="text-sm">{playing ? "▶" : "♪"}</span>
+                <span className="text-sm">♪</span>
               </div>
             </div>
 
@@ -566,36 +601,156 @@ export default function EvaluationClient({
           <div className="px-5 pb-5 md:px-8 md:pb-8">
             <div className="rounded-[24px] bg-[#F7F8FA] p-5 md:p-6">
               <label htmlFor="comment" className="block text-lg font-extrabold">
-                درباره تجربه‌تان بنویسید
+                درباره تجربه‌تان بنویسید یا بگویید
               </label>
 
               <p className="mt-1 text-sm leading-6 text-[#8B919D]">
-                روی صدا، نحوه‌ی خواندن، لحن، سرعت، مکث‌ها، موسیفی متن یا ویژگی‌های صوتی دیگر
-                تمرکز کنید.
+                روی صدا، نحوه‌ی خواندن، لحن، سرعت، مکث‌ها، موسیقی متن یا
+                ویژگی‌های صوتی دیگر تمرکز کنید.
               </p>
 
-              <textarea
-                id="comment"
-                value={comment}
-                maxLength={3000}
-                onChange={(e) => setComment(e.target.value)}
-                rows={6}
-                placeholder="چه چیزی در این نمونه برای شما خوشایند یا ناخوشایند بود؟"
-                className="
-                  mt-4 w-full resize-none rounded-2xl
-                  border border-[#E4E7ED] bg-white
-                  p-4 text-sm leading-8 text-[#1F2937]
-                  outline-none transition
-                  placeholder:text-[#B0B5BF]
-                  focus:border-[#3949AB]
-                  focus:ring-4 focus:ring-[#3949AB]/10
-                "
-              />
+              <div
+                className="mt-3 grid gap-2 sm:grid-cols-2"
+                role="tablist"
+                aria-label="روش ثبت نظر"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={commentMode === "text"}
+                  onClick={() => setCommentMode("text")}
+                  className={`flex items-start gap-3 rounded-2xl border p-3.5 text-right transition ${
+                    commentMode === "text"
+                      ? "border-[#3949AB] bg-[#EEF0FF] shadow-[0_0_0_3px_rgba(57,73,171,0.12)]"
+                      : "border-[#E4E7ED] bg-white hover:border-[#C7CBE0]"
+                  }`}
+                >
+                  <span
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
+                      commentMode === "text"
+                        ? "bg-[#3949AB] text-white"
+                        : "bg-[#F3F4F8] text-[#6B7280]"
+                    }`}
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="M12 20h9" strokeLinecap="round" />
+                      <path
+                        d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="text-sm font-extrabold text-[#1F2937]">
+                        نوشتن نظر
+                      </span>
+                      {hasTextComment && (
+                        <span className="rounded-full bg-[#ECFDF3] px-2 py-0.5 text-[10px] font-bold text-[#067647]">
+                          نوشته شد
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-1 block text-xs leading-5 text-[#6B7280]">
+                      تجربه‌تان را تایپ کنید
+                    </span>
+                  </span>
+                </button>
 
-              <div className="mt-2 flex items-center justify-between text-[11px] text-[#9CA3AF]">
-                <span>حداقل ۵ کاراکتر</span>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={commentMode === "voice"}
+                  onClick={() => setCommentMode("voice")}
+                  className={`flex items-start gap-3 rounded-2xl border p-3.5 text-right transition ${
+                    commentMode === "voice"
+                      ? "border-[#3949AB] bg-[#EEF0FF] shadow-[0_0_0_3px_rgba(57,73,171,0.12)]"
+                      : "border-[#E4E7ED] bg-white hover:border-[#C7CBE0]"
+                  }`}
+                >
+                  <span
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
+                      commentMode === "voice"
+                        ? "bg-[#3949AB] text-white"
+                        : "bg-[#F3F4F8] text-[#6B7280]"
+                    }`}
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <rect x="9" y="3" width="6" height="11" rx="3" />
+                      <path d="M5 11a7 7 0 0 0 14 0" strokeLinecap="round" />
+                      <path d="M12 18v3" strokeLinecap="round" />
+                    </svg>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="text-sm font-extrabold text-[#1F2937]">
+                        ضبط صدا
+                      </span>
+                      {hasVoiceComment && (
+                        <span className="rounded-full bg-[#ECFDF3] px-2 py-0.5 text-[10px] font-bold text-[#067647]">
+                          ضبط شد
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-1 block text-xs leading-5 text-[#6B7280]">
+                      با میکروفون نظرتان را بگویید
+                    </span>
+                  </span>
+                </button>
+              </div>
 
-                <span dir="ltr">{comment.length}/3000</span>
+              {commentMode === "text" ? (
+                <>
+                  <textarea
+                    id="comment"
+                    value={comment}
+                    maxLength={3000}
+                    onChange={(e) => setComment(e.target.value)}
+                    rows={6}
+                    placeholder="چه چیزی در این نمونه برای شما خوشایند یا ناخوشایند بود؟ لطفا از عبارات کلی مثل خوب بود یا بد بود استفاده نکنید."
+                    className="
+                      mt-4 w-full resize-none rounded-2xl
+                      border border-[#E4E7ED] bg-white
+                      p-4 text-sm leading-8 text-[#1F2937]
+                      outline-none transition
+                      placeholder:text-[#B0B5BF]
+                      focus:border-[#3949AB]
+                      focus:ring-4 focus:ring-[#3949AB]/10
+                    "
+                  />
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-[#9CA3AF]">
+                    <span>حداقل ۵ کاراکتر، یا به‌جای آن صدا ضبط کنید</span>
+                    <span dir="ltr">{comment.length}/3000</span>
+                  </div>
+                </>
+              ) : null}
+              <div className={commentMode === "voice" ? "block" : "hidden"}>
+                <VoiceComment
+                  src={playableVoiceUrl}
+                  disabled={submitting}
+                  onRecordingChange={setRecordingVoice}
+                  onRecorded={(file) => {
+                    setVoiceFile(file);
+                    if (!file) {
+                      setVoiceUrl("");
+                      setPlayableVoiceUrl("");
+                    }
+                  }}
+                />
               </div>
             </div>
           </div>
@@ -610,15 +765,6 @@ export default function EvaluationClient({
           {/* CTA */}
           <div className="border-t border-[#EEF0F4] bg-white p-5 md:p-8">
             <div className="flex flex-col gap-3 sm:flex-row">
-              <button
-                type="button"
-                disabled={i === 0}
-                onClick={() => goTo(i - 1)}
-                className="rounded-2xl border border-[#E5E7EB] px-5 py-3.5 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC] disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                نمونه قبلی
-              </button>
-
               <button
                 disabled={!canSubmit}
                 onClick={submit}
@@ -664,16 +810,34 @@ export default function EvaluationClient({
             </div>
 
             <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-              {!alreadySaved && (
+              <div className="flex items-center gap-4 w-full">
+                {i < samples.length - 1 && (
+                  <button
+                    type="button"
+                    onClick={() => goTo(i + 1)}
+                    className="w-full rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC]"
+                  >
+                    نمونه بعدی
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={skipSample}
-                  className="flex-1 rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#6B7280] transition hover:bg-[#F8F9FC]"
+                  disabled={i === 0}
+                  onClick={() => goTo(i - 1)}
+                  className="rounded-2xl w-full border border-[#E5E7EB] px-5 py-3.5 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC] disabled:cursor-not-allowed disabled:opacity-35"
                 >
-                  رد کردن این نمونه
+                  نمونه قبلی
                 </button>
-              )}
-
+                {!alreadySaved && (
+                  <button
+                    type="button"
+                    onClick={skipSample}
+                    className="w-full rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC]"
+                  >
+                    رد کردن این نمونه
+                  </button>
+                )}
+              </div>
               {canFinish && (
                 <button
                   type="button"
@@ -681,16 +845,6 @@ export default function EvaluationClient({
                   className="flex-1 rounded-2xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#303F9F]"
                 >
                   پایان ارزیابی
-                </button>
-              )}
-
-              {i < samples.length - 1 && (
-                <button
-                  type="button"
-                  onClick={() => goTo(i + 1)}
-                  className="flex-1 rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC]"
-                >
-                  نمونه بعدی
                 </button>
               )}
             </div>

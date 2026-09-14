@@ -80,7 +80,8 @@ model Evaluation {
   participantId String
   sampleId      String
   rating        Int
-  comment       String
+  comment       String          @default("")
+  voiceUrl      String?
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   participant   Participant     @relation(fields: [participantId], references: [id], onDelete: Cascade)

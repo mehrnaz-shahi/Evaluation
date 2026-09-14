@@ -59,7 +59,7 @@ export default function ResetPasswordClient() {
         >
           {submitting ? 'در حال ذخیره...' : 'ذخیره رمز جدید'}
         </button>
-        <Link href="/" className="mt-4 block text-center text-sm font-semibold text-[#3949AB]">بازگشت به ورود</Link>
+        <Link href="/login" className="mt-4 block text-center text-sm font-semibold text-[#3949AB]">بازگشت به ورود</Link>
       </form>
     </main>
   );

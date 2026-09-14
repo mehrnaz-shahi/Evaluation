@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import IntroLanding from '@/components/IntroLanding';
 import { PARTICIPANT_COOKIE, getParticipant } from '@/lib/session';
-import UserAuth from '@/components/UserAuth';
 
 export default async function HomePage() {
   const cookieStore = await cookies();
@@ -9,5 +9,5 @@ export default async function HomePage() {
     const participant = await getParticipant();
     if (participant) redirect('/evaluate');
   }
-  return <UserAuth />;
+  return <IntroLanding />;
 }

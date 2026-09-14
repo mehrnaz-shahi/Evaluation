@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
+import { playableAudioUrl } from '@/lib/audio';
 
 type AdminEvaluation = {
   id: string;
   rating: number;
   comment: string;
+  voiceUrl: string | null;
   createdAt: Date;
   updatedAt: Date;
   participant: { publicId: string; name: string; username?: string; contactType?: string | null; contactValue?: string | null };
@@ -45,19 +47,28 @@ export async function GET() {
 }
 
 async function loadEvaluations(): Promise<AdminEvaluation[]> {
+  const withVoice = {
+    id: true,
+    rating: true,
+    comment: true,
+    voiceUrl: true,
+    createdAt: true,
+    updatedAt: true,
+  } as const;
+
   try {
-    return await prisma.evaluation.findMany({
+    const rows = await prisma.evaluation.findMany({
       orderBy: { createdAt: 'desc' },
       select: {
-        id: true,
-        rating: true,
-        comment: true,
-        createdAt: true,
-        updatedAt: true,
+        ...withVoice,
         participant: { select: { publicId: true, name: true, username: true, contactType: true, contactValue: true } },
         sample: { select: sampleSelect },
       },
     });
+    return Promise.all(rows.map(async (item) => ({
+      ...item,
+      voiceUrl: item.voiceUrl ? await playableAudioUrl(item.voiceUrl) : null,
+    })));
   } catch {
     const rows = await prisma.evaluation.findMany({
       orderBy: { createdAt: 'desc' },
@@ -71,8 +82,9 @@ async function loadEvaluations(): Promise<AdminEvaluation[]> {
         sample: { select: sampleSelect },
       },
     });
-    return rows.map((item: Omit<AdminEvaluation, 'participant'> & { participant: { publicId: string } }): AdminEvaluation => ({
+    return rows.map((item: Omit<AdminEvaluation, 'participant' | 'voiceUrl'> & { participant: { publicId: string } }): AdminEvaluation => ({
       ...item,
+      voiceUrl: null,
       participant: { publicId: item.participant.publicId, name: '' },
     }));
   }
