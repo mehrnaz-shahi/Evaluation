@@ -140,7 +140,7 @@ export default function IntroLanding() {
           </div>
         </section>
 
-        <section className="mt-12 rounded-2xl bg-[#101A4C] px-5 py-6 text-center text-white">
+        {/* <section className="mt-12 rounded-2xl bg-[#101A4C] px-5 py-6 text-center text-white">
           <p className="text-base font-bold">
             آماده‌اید شخصیت صوتی خودتان را پیدا کنید؟
           </p>
@@ -150,7 +150,7 @@ export default function IntroLanding() {
           >
             شروع کنید
           </Link>
-        </section>
+        </section> */}
       </article>
     </main>
   );
