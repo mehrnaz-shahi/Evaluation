@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireParticipant } from '@/lib/session';
+import { PROFILE_SETUP_COOKIE, participantCookieOptions, requireParticipant } from '@/lib/session';
 
 const schema = z.object({
-  age: z.number().int().min(10).max(99),
-  audiobooksListened: z.number().int().min(0).max(999),
-  favoriteGenre: z.string().trim().min(2).max(80),
-  gender: z.enum(['female', 'male', 'prefer_not']),
+  age: z.union([z.number().int().min(10).max(99), z.null()]).optional(),
+  audiobooksListened: z.union([z.number().int().min(0).max(999), z.null()]).optional(),
+  favoriteGenre: z.string().trim().max(80).optional().nullable(),
+  gender: z.union([z.enum(['female', 'male', 'prefer_not']), z.literal(''), z.null()]).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -26,10 +26,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'اطلاعات واردشده معتبر نیست.' }, { status: 400 });
   }
 
+  const favoriteGenre = parsed.data.favoriteGenre?.trim() || null;
+  const gender = parsed.data.gender || null;
+
   await prisma.participant.update({
     where: { id: participant.id },
-    data: parsed.data,
+    data: {
+      age: parsed.data.age ?? null,
+      audiobooksListened: parsed.data.audiobooksListened ?? null,
+      favoriteGenre,
+      gender,
+    },
   });
 
-  return NextResponse.json({ ok: true });
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set(PROFILE_SETUP_COOKIE, participant.publicId, participantCookieOptions());
+  return response;
 }

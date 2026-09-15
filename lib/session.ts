@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from './prisma';
 
 export const PARTICIPANT_COOKIE = 'audiobook_participant';
+export const PROFILE_SETUP_COOKIE = 'audiobook_profile_setup';
 
 export function participantCookieOptions() {
   return {

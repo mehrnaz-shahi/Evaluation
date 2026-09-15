@@ -838,16 +838,16 @@ export default function EvaluationClient({
                   </button>
                 )}
               </div>
+            </div>
               {canFinish && (
                 <button
                   type="button"
                   onClick={finishEvaluation}
-                  className="flex-1 rounded-2xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#303F9F]"
+                  className="w-full mt-4 flex-1 rounded-2xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#303F9F]"
                 >
                   پایان ارزیابی
                 </button>
               )}
-            </div>
           </div>
         </section>
 

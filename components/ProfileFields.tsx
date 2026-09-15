@@ -16,9 +16,11 @@ const selectClass =
 export default function ProfileFields({
   values,
   onChange,
+  required = false,
 }: {
   values: ProfileFormValues;
   onChange: (next: ProfileFormValues) => void;
+  required?: boolean;
 }) {
   const [genres, setGenres] = useState<string[]>(FALLBACK_GENRES);
 
@@ -46,7 +48,7 @@ export default function ProfileFields({
     <div className="space-y-5 rounded-2xl border border-[#EEF0F4] bg-[#F8F9FC] p-4">
       <div>
         <label htmlFor="age" className="mb-2 block text-sm font-bold text-[#263044]">
-          سن<span className="mr-1 text-red-500">*</span>
+          سن
         </label>
         <input
           id="age"
@@ -54,7 +56,7 @@ export default function ProfileFields({
           inputMode="numeric"
           min={10}
           max={99}
-          required
+          required={required}
           value={values.age}
           onChange={(e) => update('age', e.target.value)}
           placeholder="مثلاً ۲۸"
@@ -64,8 +66,7 @@ export default function ProfileFields({
 
       <div>
         <label htmlFor="audiobooksListened" className="mb-2 block text-sm font-bold text-[#263044]">
-           حدودا چند کتاب صوتی تا به‌ حال گوش داده‌اید؟
-          <span className="mr-1 text-red-500">*</span>
+          حدودا چند کتاب صوتی تا به‌ حال گوش داده‌اید؟
         </label>
         <input
           id="audiobooksListened"
@@ -73,7 +74,7 @@ export default function ProfileFields({
           inputMode="numeric"
           min={0}
           max={999}
-          required
+          required={required}
           value={values.audiobooksListened}
           onChange={(e) => update('audiobooksListened', e.target.value)}
           placeholder="مثلاً ۱۲"
@@ -84,11 +85,10 @@ export default function ProfileFields({
       <div>
         <label htmlFor="favoriteGenre" className="mb-2 block text-sm font-bold text-[#263044]">
           ژانر مورد علاقه
-          <span className="mr-1 text-red-500">*</span>
         </label>
         <select
           id="favoriteGenre"
-          required
+          required={required}
           value={values.favoriteGenre}
           onChange={(e) => update('favoriteGenre', e.target.value)}
           className={selectClass}
@@ -105,11 +105,10 @@ export default function ProfileFields({
       <div>
         <label htmlFor="gender" className="mb-2 block text-sm font-bold text-[#263044]">
           جنسیت
-          <span className="mr-1 text-red-500">*</span>
         </label>
         <select
           id="gender"
-          required
+          required={required}
           value={values.gender}
           onChange={(e) => update('gender', e.target.value)}
           className={selectClass}

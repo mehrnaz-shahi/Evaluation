@@ -90,7 +90,7 @@ export default function IntroLanding() {
             <span className="text-[11px] font-semibold text-[#FF6B5E]">
               مرحله دوم
             </span>
-            <h2 className="mt-1 text-sm font-bold">صدای تو، نسخه شخصی</h2>
+            <h2 className="mt-1 text-sm font-bold">صدای خاص برای تو، نسخه شخصی</h2>
             <p className="mt-2 text-sm leading-7 text-[#6B7280]">
               با استفاده از ترجیحات مرحله اول، نمونه‌های صوتی{" "}
               <strong className="font-semibold text-[#1F2937]">

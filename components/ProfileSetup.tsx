@@ -26,10 +26,12 @@ export default function ProfileSetup({ name }: { name: string }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          age: Number(values.age),
-          audiobooksListened: Number(values.audiobooksListened),
-          favoriteGenre: values.favoriteGenre,
-          gender: values.gender,
+          age: values.age.trim() ? Number(values.age) : null,
+          audiobooksListened: values.audiobooksListened.trim()
+            ? Number(values.audiobooksListened)
+            : null,
+          favoriteGenre: values.favoriteGenre || null,
+          gender: values.gender || null,
         }),
       });
       const data = await res.json();
@@ -54,9 +56,9 @@ export default function ProfileSetup({ name }: { name: string }) {
         <p className="text-sm font-semibold text-[#3949AB]">سلام {name}</p>
         <h1 className="text-xl font-black">قبل از نمونه اول، چند سؤال کوتاه</h1>
         <p className="text-xs leading-6 text-[#8B919D]">
-          این اطلاعات برای تحلیل پژوهش استفاده می‌شود.
+          این اطلاعات برای تحلیل پژوهش استفاده می‌شود و پر کردن آن اختیاری است.
         </p>
-        <ProfileFields values={values} onChange={setValues} />
+        <ProfileFields values={values} onChange={setValues} required={false} />
         {error && (
           <p className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
             {error}

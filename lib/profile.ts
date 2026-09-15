@@ -26,3 +26,9 @@ export function hasDemographics(participant: object) {
     Boolean(profile.gender)
   );
 }
+
+export function needsProfileSetup(participant: object, setupDoneFor?: string | null) {
+  const profile = participant as { publicId?: string };
+  if (setupDoneFor && profile.publicId && setupDoneFor === profile.publicId) return false;
+  return !hasDemographics(participant);
+}

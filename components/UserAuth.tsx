@@ -12,7 +12,7 @@ export default function UserAuth() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [contactType, setContactType] = useState("phone");
+  const [contactType, setContactType] = useState("telegram");
   const [contactValue, setContactValue] = useState("");
   const [message, setMessage] = useState("");
   // const [resetUrl, setResetUrl] = useState('');
@@ -311,21 +311,37 @@ export default function UserAuth() {
                       راه ارتباطی
                       <span className="mr-1 text-red-500">*</span>
                       <span className="text-xs text-neutral-400 ms-1">
-                        (برای ارسال نتایج شخصی سازی‌شده برای شما)
+                        (برای ارسال نتایج شخصی سازی‌شده برای شما. می‌توانید راه
+                        ارتباطی را تغییر دهید)
                       </span>
                     </label>
-                    <select
-                      id="contactType"
-                      value={contactType}
-                      onChange={(e) => setContactType(e.target.value)}
-                      className="h-13 w-full rounded-xl border border-[#E3E6EC] bg-white px-4 text-[#1F2937] outline-none transition focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/8"
-                    >
-                      <option value="phone">تلفن</option>
-                      <option value="email">ایمیل</option>
-                      <option value="telegram">تلگرام</option>
-                      {/* <option value="whatsapp">واتساپ</option> */}
-                      <option value="other">سایر</option>
-                    </select>
+                    <div className="relative">
+                      <select
+                        id="contactType"
+                        value={contactType}
+                        onChange={(e) => setContactType(e.target.value)}
+                        className="h-13 w-full appearance-none rounded-xl border border-[#E3E6EC] bg-white px-4 pl-11 text-[#1F2937] outline-none transition focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/8"
+                      >
+                        <option value="telegram">تلگرام</option>
+                        <option value="email">ایمیل</option>
+                        <option value="phone">تلفن</option>
+                        <option value="other">سایر</option>
+                      </select>
+
+                      <svg
+                        className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                      >
+                        <path
+                          d="M5 7.5L10 12.5L15 7.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
                   </div>
                   <Field
                     id="contactValue"
