@@ -59,7 +59,11 @@ export default function UserAuth() {
         const res = await fetch("/api/auth/forgot-password", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username: username.trim(), password }),
+          body: JSON.stringify({
+            username: username.trim(),
+            contactValue: contactValue.trim(),
+            password,
+          }),
         });
         const data = await readJson(res);
         if (!res.ok) throw new Error(data.error || "تغییر رمز عبور انجام نشد.");
@@ -248,7 +252,7 @@ export default function UserAuth() {
                 {mode === "register"
                   ? "با نام کاربری حساب بسازید و ارزیابی نمونه‌های صوتی را شروع کنید."
                   : mode === "forgot"
-                    ? "نام کاربری خود را وارد کنید و رمز عبور تازه‌ای بگذارید."
+                    ? "نام کاربری و اطلاعات تماس ثبت‌شده را وارد کنید و رمز عبور تازه‌ای بگذارید."
                     : "برای ادامه ارزیابی، با نام کاربری وارد حساب خود شوید."}
               </p>
               <Link
@@ -291,16 +295,40 @@ export default function UserAuth() {
 
             {/* Form */}
             <form onSubmit={onSubmit} className="mt-7 space-y-5">
-              <Field
-                id="username"
-                label="نام کاربری"
-                value={username}
-                onChange={setUsername}
-                placeholder="مثلاً نازنین"
-                autoComplete="username"
-                minLength={2}
-                maxLength={80}
-              />
+              {mode === "forgot" ? (
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field
+                    id="username"
+                    label="نام کاربری"
+                    value={username}
+                    onChange={setUsername}
+                    placeholder="مثلاً نازنین"
+                    autoComplete="username"
+                    minLength={2}
+                    maxLength={80}
+                  />
+                  <Field
+                    id="contactValue"
+                    label="اطلاعات تماس"
+                    value={contactValue}
+                    onChange={setContactValue}
+                    placeholder="تلفن، ایمیل یا شناسه ثبت‌شده"
+                    minLength={3}
+                    maxLength={120}
+                  />
+                </div>
+              ) : (
+                <Field
+                  id="username"
+                  label="نام کاربری"
+                  value={username}
+                  onChange={setUsername}
+                  placeholder="مثلاً نازنین"
+                  autoComplete="username"
+                  minLength={2}
+                  maxLength={80}
+                />
+              )}
               {mode === "register" && (
                 <div className="space-y-5">
                   <div>
@@ -345,7 +373,7 @@ export default function UserAuth() {
                   </div>
                   <Field
                     id="contactValue"
-                    label="اطلاعات تماس"
+                    label={contactType === "email" ? "ایمیل" : contactType === "telegram" ? "آیدی تلگرام  " : contactType === "phone" ? "تلفن" : "شناسه ارتباطی"}
                     value={contactValue}
                     onChange={setContactValue}
                     placeholder={
@@ -482,7 +510,7 @@ export default function UserAuth() {
               {mode === "register"
                 ? "با ثبت‌نام، آماده‌اید تجربه شنیدن خود را با ما به اشتراک بگذارید."
                 : mode === "forgot"
-                  ? "با نام کاربری می‌توانید رمز عبور حساب را تغییر دهید."
+                  ? "برای تغییر رمز عبور، نام کاربری و اطلاعات تماسی که هنگام ثبت‌نام وارد کرده‌اید لازم است."
                   : "اطلاعات حساب شما فقط برای ادامه فرایند ارزیابی استفاده می‌شود."}
             </p>
           </div>

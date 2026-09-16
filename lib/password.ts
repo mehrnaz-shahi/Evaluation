@@ -23,6 +23,10 @@ export function normalizeUsername(value: string) {
   return value.trim().toLowerCase();
 }
 
+export function normalizeContact(value: string) {
+  return value.trim().toLowerCase().replace(/[\s\u200c-]/g, '');
+}
+
 export function isEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
