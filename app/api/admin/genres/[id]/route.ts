@@ -7,6 +7,35 @@ const genreSchema = z.object({
   name: z.string().trim().min(2).max(80),
 });
 
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
+  const { id } = await params;
+  const genre = await prisma.genre.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      createdAt: true,
+      updatedAt: true,
+      samples: {
+        orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
+        select: {
+          id: true,
+          title: true,
+          author: true,
+          narrator: true,
+          isActive: true,
+          _count: { select: { evaluations: true } },
+        },
+      },
+    },
+  });
+  if (!genre) return NextResponse.json({ error: 'ژانر پیدا نشد.' }, { status: 404 });
+  return NextResponse.json({ genre });
+}
+
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;

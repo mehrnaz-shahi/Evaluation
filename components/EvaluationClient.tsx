@@ -815,7 +815,7 @@ export default function EvaluationClient({
                   <button
                     type="button"
                     onClick={() => goTo(i + 1)}
-                    className="w-full rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC]"
+                    className="w-full min-w-fit rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC]"
                   >
                     نمونه بعدی
                   </button>
@@ -824,7 +824,7 @@ export default function EvaluationClient({
                   type="button"
                   disabled={i === 0}
                   onClick={() => goTo(i - 1)}
-                  className="rounded-2xl w-full border border-[#E5E7EB] px-5 py-3.5 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="rounded-2xl w-full min-w-fit border border-[#E5E7EB] px-5 py-3.5 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC] disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   نمونه قبلی
                 </button>
@@ -832,12 +832,21 @@ export default function EvaluationClient({
                   <button
                     type="button"
                     onClick={skipSample}
-                    className="w-full rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC]"
+                    className="md:block hidden w-full min-w-fit rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC]"
                   >
                     رد کردن این نمونه
                   </button>
                 )}
               </div>
+              {!alreadySaved && (
+                  <button
+                    type="button"
+                    onClick={skipSample}
+                    className="block md:hidden w-full min-w-fit rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC]"
+                  >
+                    رد کردن این نمونه
+                  </button>
+                )}
             </div>
               {canFinish && (
                 <button

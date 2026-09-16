@@ -70,8 +70,8 @@ export default function IntroLanding() {
           </strong>{" "}
           برایتان ارسال خواهد شد.
         </p>
-        <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          <section className="rounded-2xl border border-[#E8EAF0] bg-white p-4 shadow">
+        <div className="mt-8 grid gap-3 sm:grid-cols-2 h-full">
+          <section className="rounded-2xl border border-[#E8EAF0] bg-white p-4 shadow flex flex-col h-full">
             <span className="text-[11px] font-semibold text-[#3949AB]">
               مرحله اول
             </span>
@@ -81,22 +81,31 @@ export default function IntroLanding() {
             </p>
             <Link
               href="/login"
-              className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-[#FF6B5E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#F45F53]"
+              className="mt-auto inline-flex w-full items-center justify-center rounded-xl bg-[#FF6B5E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#F45F53]"
             >
               ورود
             </Link>
           </section>
-          <section className="rounded-2xl border border-[#E8EAF0] bg-white p-4 shadow">
-            <span className="text-[11px] font-semibold text-[#FF6B5E]">
-              مرحله دوم
-            </span>
+          <section
+            aria-disabled="true"
+            className="relative flex h-full flex-col rounded-2xl border border-[#E8EAF0] bg-white p-4 shadow"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[#FF6B5E]">
+                مرحله دوم
+              </span>
+              <span className="rounded-full bg-[#FFF1EE] px-2 py-0.5 text-[10px] font-bold text-[#FF6B5E]">
+                به‌زودی
+              </span>
+            </div>
             <h2 className="mt-1 text-sm font-bold">صدای خاص برای تو، نسخه شخصی</h2>
             <p className="mt-2 text-sm leading-7 text-[#6B7280]">
               با استفاده از ترجیحات مرحله اول، نمونه‌های صوتی{" "}
-              <strong className="font-semibold text-[#1F2937]">
                 شخصی‌سازی‌شده
-              </strong>{" "}
               برای شما آماده می‌شود و از شما می‌خواهیم آن‌ها را ارزیابی کنید.
+            </p>
+            <p className="mt-2 rounded-xl border border-[#FFE3DE] bg-[#FFF7F6] px-3 py-2 text-center text-xs font-bold leading-6 text-[#C2410C]">
+              این مرحله وجود دارد، اما فعلاً فعال نیست.
             </p>
           </section>
         </div>

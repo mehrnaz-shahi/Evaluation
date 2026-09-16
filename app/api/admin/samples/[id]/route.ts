@@ -23,6 +23,32 @@ const sampleSelect = {
   _count: { select: { evaluations: true } },
 } as const;
 
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
+  const { id } = await params;
+  const sample = await prisma.audiobookSample.findUnique({
+    where: { id },
+    select: {
+      ...sampleSelect,
+      updatedAt: true,
+      evaluations: {
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          rating: true,
+          comment: true,
+          createdAt: true,
+          participant: { select: { username: true, name: true, publicId: true } },
+        },
+      },
+    },
+  });
+  if (!sample) return NextResponse.json({ error: 'نمونه صوتی پیدا نشد.' }, { status: 404 });
+  return NextResponse.json({ sample: await withPlayableAudio(sample) });
+}
+
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;
