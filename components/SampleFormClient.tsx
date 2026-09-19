@@ -15,6 +15,7 @@ type SampleFormValues = {
   translator: string;
   narrator: string;
   genreId: string;
+  stage: number;
 };
 
 export default function SampleFormClient({
@@ -30,6 +31,7 @@ export default function SampleFormClient({
   const [genres, setGenres] = useState<Genre[]>([]);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [genreId, setGenreId] = useState(initial?.genreId ?? '');
+  const [stage, setStage] = useState(initial?.stage === 2 ? 2 : 1);
   const [description, setDescription] = useState(initial?.description ?? '');
   const [author, setAuthor] = useState(initial?.author ?? '');
   const [translator, setTranslator] = useState(initial?.translator ?? '');
@@ -88,6 +90,7 @@ export default function SampleFormClient({
           translator: translator.trim(),
           narrator: narrator.trim(),
           audioUrl,
+          stage,
         }),
       });
       const data = await res.json().catch(() => ({ error: '' }));
@@ -165,6 +168,24 @@ export default function SampleFormClient({
                 افزودن ژانر
               </Link>
             )}
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-[#344054]" htmlFor="stage">
+              مرحله استفاده
+            </label>
+            <select
+              id="stage"
+              value={stage}
+              onChange={(e) => setStage(Number(e.target.value) === 2 ? 2 : 1)}
+              className="mt-2 w-full rounded-xl border border-[#E2E5EB] bg-[#FAFBFC] px-4 py-3 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
+            >
+              <option value={1}>مرحله اول · ارزیابی</option>
+              <option value={2}>مرحله دوم · نسخه شخصی</option>
+            </select>
+            <p className="mt-2 text-[11px] leading-5 text-[#98A2B3]">
+              فایل‌های مرحله اول فقط در ارزیابی اولیه پخش می‌شوند و فایل‌های مرحله دوم فقط در نسخه شخصی.
+            </p>
           </div>
 
           <div>

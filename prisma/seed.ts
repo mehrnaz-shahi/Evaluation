@@ -82,6 +82,7 @@ async function main() {
         narrator: "narrator" in item ? item.narrator : undefined,
         audioUrl: item.audioUrl,
         order: item.order,
+        stage: 1,
         genreId: genre.id,
       },
       create: {
@@ -93,6 +94,7 @@ async function main() {
         narrator: "narrator" in item ? item.narrator : undefined,
         audioUrl: item.audioUrl,
         order: item.order,
+        stage: 1,
         genreId: genre.id,
       },
     });

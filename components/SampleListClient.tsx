@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AdminShell from '@/components/AdminShell';
+import { sampleStageLabel } from '@/lib/sample-stage';
 
 type Sample = {
   id: string;
   title: string;
   author: string | null;
   narrator: string | null;
+  stage?: number;
   genre: { id: string; name: string };
   _count: { evaluations: number };
 };
@@ -308,6 +310,13 @@ export default function SampleListClient() {
                       {sample.genre.name}
                     </span>
                     <span
+                      className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold ${
+                        sample.stage === 2 ? 'bg-[#FFF1EE] text-[#C2410C]' : 'bg-[#EEF0FF] text-[#3949AB]'
+                      }`}
+                    >
+                      {sampleStageLabel(sample.stage ?? 1)}
+                    </span>
+                    <span
                       className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${
                         sample._count.evaluations > 0
                           ? 'bg-[#ECFDF3] text-[#027A48]'
@@ -365,6 +374,7 @@ export default function SampleListClient() {
                   <tr>
                     <th className="px-5 py-3.5 font-extrabold">نمونه صوتی</th>
                     <th className="px-5 py-3.5 font-extrabold">ژانر</th>
+                    <th className="px-5 py-3.5 font-extrabold">مرحله</th>
                     <th className="px-5 py-3.5 font-extrabold">بازخورد</th>
                     <th className="px-5 py-3.5 text-left font-extrabold">
                       عملیات
@@ -413,6 +423,15 @@ export default function SampleListClient() {
                       <td className="px-5 py-4">
                         <span className="inline-flex items-center rounded-lg bg-[#F2F4F7] px-2.5 py-1.5 text-xs font-bold text-[#475467]">
                           {sample.genre.name}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4">
+                        <span
+                          className={`inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+                            sample.stage === 2 ? 'bg-[#FFF1EE] text-[#C2410C]' : 'bg-[#EEF0FF] text-[#3949AB]'
+                          }`}
+                        >
+                          {sampleStageLabel(sample.stage ?? 1)}
                         </span>
                       </td>
                       <td className="px-5 py-4">

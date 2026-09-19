@@ -1,4 +1,5 @@
 import { prisma } from './prisma';
+import { EVALUATION_STAGE, PERSONAL_STAGE, STAGE2_SAMPLE_COUNT } from './sample-stage';
 
 export const REQUIRED_SAMPLE_COUNT = 4;
 export const OPTIONAL_SAMPLE_COUNT = 2;
@@ -99,7 +100,7 @@ function selectBalancedSamples(samples: SampleLoad[], limit: number) {
 
 export async function getOrCreateAssignedSamples(participantId: string) {
   const existing = await prisma.participantAssignment.findMany({
-    where: { participantId, sample: { isActive: true } },
+    where: { participantId, sample: { isActive: true, stage: EVALUATION_STAGE } },
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     select: {
       sample: { select: sampleSelect },
@@ -111,7 +112,7 @@ export async function getOrCreateAssignedSamples(participantId: string) {
   }
 
   const activeSamples = await prisma.audiobookSample.findMany({
-    where: { isActive: true },
+    where: { isActive: true, stage: EVALUATION_STAGE },
     select: {
       id: true,
       genreId: true,
@@ -142,7 +143,7 @@ export async function getOrCreateAssignedSamples(participantId: string) {
   }
 
   const assignments = await prisma.participantAssignment.findMany({
-    where: { participantId, sample: { isActive: true } },
+    where: { participantId, sample: { isActive: true, stage: EVALUATION_STAGE } },
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     select: {
       sample: { select: sampleSelect },
@@ -150,4 +151,71 @@ export async function getOrCreateAssignedSamples(participantId: string) {
   });
 
   return assignments.map((item) => item.sample);
+}
+
+const stage2Select = {
+  id: true,
+  slug: true,
+  title: true,
+  description: true,
+  author: true,
+  narrator: true,
+  audioUrl: true,
+  genre: { select: { name: true } },
+} as const;
+
+export async function getOrCreateStage2Samples(participantId: string) {
+  const existing = await prisma.participantAssignment.findMany({
+    where: { participantId, sample: { isActive: true, stage: PERSONAL_STAGE } },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    select: { sample: { select: stage2Select } },
+  });
+
+  if (existing.length >= STAGE2_SAMPLE_COUNT) {
+    return existing.slice(0, STAGE2_SAMPLE_COUNT).map((item) => item.sample);
+  }
+
+  const assignedIds = new Set(existing.map((item) => item.sample.id));
+  const pool = await prisma.audiobookSample.findMany({
+    where: {
+      isActive: true,
+      stage: PERSONAL_STAGE,
+      id: { notIn: [...assignedIds] },
+    },
+    select: {
+      id: true,
+      genreId: true,
+      _count: { select: { evaluations: true, assignments: true } },
+    },
+  });
+
+  const selected = selectBalancedSamples(
+    pool.map((sample) => ({
+      id: sample.id,
+      genreId: sample.genreId,
+      evaluations: sample._count.evaluations,
+      assignments: sample._count.assignments,
+    })),
+    STAGE2_SAMPLE_COUNT - existing.length,
+  );
+
+  if (selected.length > 0) {
+    await prisma.participantAssignment.createMany({
+      data: selected.map((sample, index) => ({
+        participantId,
+        genreId: sample.genreId,
+        sampleId: sample.id,
+        isOptional: false,
+        sortOrder: 100 + existing.length + index,
+      })),
+    });
+  }
+
+  const assignments = await prisma.participantAssignment.findMany({
+    where: { participantId, sample: { isActive: true, stage: PERSONAL_STAGE } },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    select: { sample: { select: stage2Select } },
+  });
+
+  return assignments.slice(0, STAGE2_SAMPLE_COUNT).map((item) => item.sample);
 }

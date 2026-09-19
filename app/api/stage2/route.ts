@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireParticipant } from '@/lib/session';
-import { getOrCreateAssignedSamples } from '@/lib/assignments';
+import { getOrCreateStage2Samples } from '@/lib/assignments';
 import { withPlayableAudioMany } from '@/lib/audio';
 import { genderLabel } from '@/lib/profile';
 import {
@@ -15,7 +15,7 @@ import {
   sampleAspects,
 } from '@/lib/characters';
 
-const STAGE2_COUNT = 2;
+import { STAGE2_SAMPLE_COUNT } from '@/lib/sample-stage';
 
 const evaluationSchema = z.object({
   sampleId: z.string().min(1).max(100),
@@ -31,32 +31,8 @@ const evaluationSchema = z.object({
 });
 
 async function stage2Samples(participantId: string) {
-  await getOrCreateAssignedSamples(participantId);
-  const assignments = await prisma.participantAssignment.findMany({
-    where: { participantId, sample: { isActive: true } },
-    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-    select: {
-      isOptional: true,
-      sample: {
-        select: {
-          id: true,
-          slug: true,
-          title: true,
-          description: true,
-          author: true,
-          narrator: true,
-          audioUrl: true,
-          genre: { select: { name: true } },
-        },
-      },
-    },
-  });
-
-  const optional = assignments.filter((item) => item.isOptional).map((item) => item.sample);
-  const chosen = (optional.length >= STAGE2_COUNT ? optional : assignments.map((item) => item.sample))
-    .slice(-STAGE2_COUNT);
-
-  return withPlayableAudioMany(chosen);
+  const samples = await getOrCreateStage2Samples(participantId);
+  return withPlayableAudioMany(samples);
 }
 
 function resultPayload(
@@ -86,7 +62,7 @@ function resultPayload(
   );
   const character =
     getVoiceCharacter(participant.voiceCharacter) ??
-    (evaluations.length >= STAGE2_COUNT ? pickVoiceCharacter(preference) : null);
+    (evaluations.length >= STAGE2_SAMPLE_COUNT ? pickVoiceCharacter(preference) : null);
 
   return {
     profile: {

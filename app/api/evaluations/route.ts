@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { isAllowedAudioUrl, playableAudioUrl } from '@/lib/audio';
 import { requireParticipant } from '@/lib/session';
+import { EVALUATION_STAGE } from '@/lib/sample-stage';
 
 const evaluationSchema = z
   .object({
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: 'اطلاعات واردشده معتبر نیست.', details: parsed.error.flatten() }, { status: 400 });
   const { sampleId, rating, comment, voiceUrl } = parsed.data;
   const assigned = await prisma.participantAssignment.findFirst({
-    where: { participantId: participant.id, sampleId, sample: { isActive: true } },
+    where: { participantId: participant.id, sampleId, sample: { isActive: true, stage: EVALUATION_STAGE } },
     select: { id: true },
   });
   if (!assigned) return NextResponse.json({ error: 'این نمونه برای ارزیابی شما انتخاب نشده است.' }, { status: 404 });

@@ -53,6 +53,7 @@ model AudiobookSample {
   audioUrl    String
   order       Int                      @default(0)
   isActive    Boolean                  @default(true)
+  stage       Int                      @default(1)
   createdAt   DateTime                 @default(now())
   updatedAt   DateTime                 @updatedAt
   genreId     String
@@ -63,6 +64,7 @@ model AudiobookSample {
 
   @@index([genreId, order])
   @@index([isActive, order])
+  @@index([stage, isActive, order])
 }
 
 model ParticipantAssignment {

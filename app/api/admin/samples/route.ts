@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
 import { prismaErrorMessage } from '@/lib/api-error';
 import { isAllowedAudioUrl, withPlayableAudio, withPlayableAudioMany } from '@/lib/audio';
+import { parseSampleStage } from '@/lib/sample-stage';
 
 export const runtime = 'nodejs';
 
@@ -22,6 +23,7 @@ const sampleSelect = {
   audioUrl: true,
   order: true,
   isActive: true,
+  stage: true,
   createdAt: true,
   genre: { select: { id: true, name: true } },
   _count: { select: { evaluations: true } },
@@ -65,6 +67,7 @@ export async function POST(request: NextRequest) {
   const narrator = String(body.narrator ?? '').trim();
   const audioUrl = String(body.audioUrl ?? '').trim();
   const orderRaw = String(body.order ?? '').trim();
+  const stage = parseSampleStage(body.stage);
 
   if (title.length < 2 || title.length > 200) {
     return NextResponse.json({ error: 'عنوان نمونه باید بین ۲ تا ۲۰۰ حرف باشد.' }, { status: 400 });
@@ -98,6 +101,7 @@ export async function POST(request: NextRequest) {
         audioUrl,
         order,
         isActive: true,
+        stage,
         genreId: genre.id,
       },
       select: sampleSelect,
