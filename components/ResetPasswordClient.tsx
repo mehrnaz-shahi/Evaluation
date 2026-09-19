@@ -5,19 +5,18 @@
 import { FormEvent, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { toastError, toastSuccess } from '@/components/ToastHost';
 
 export default function ResetPasswordClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = useMemo(() => searchParams.get('token')?.trim() ?? '', [searchParams]);
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setSubmitting(true);
-    setError('');
     try {
       const res = await fetch('/api/auth/reset-password', {
         method: 'POST',
@@ -26,10 +25,11 @@ export default function ResetPasswordClient() {
       });
       const data = await res.json().catch(() => ({ error: '' }));
       if (!res.ok) throw new Error(typeof data.error === 'string' && data.error ? data.error : 'بازیابی رمز انجام نشد.');
+      toastSuccess('رمز عبور جدید ذخیره شد.');
       router.replace('/');
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'خطای ناشناخته');
+      toastError(e instanceof Error ? e.message : 'خطای ناشناخته');
     } finally {
       setSubmitting(false);
     }
@@ -52,7 +52,6 @@ export default function ResetPasswordClient() {
           maxLength={100}
           className="h-13 w-full rounded-xl border border-[#E3E6EC] px-4 outline-none focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/8"
         />
-        {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <button
           disabled={submitting || !token}
           className="mt-6 w-full rounded-xl bg-[#FF6B5E] px-6 py-3.5 font-bold text-white disabled:opacity-40"

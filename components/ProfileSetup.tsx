@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import ProfileFields, {
   type ProfileFormValues,
 } from "@/components/ProfileFields";
+import { toastError, toastSuccess } from "@/components/ToastHost";
 
 export default function ProfileSetup({ name }: { name: string }) {
   const router = useRouter();
@@ -14,13 +15,11 @@ export default function ProfileSetup({ name }: { name: string }) {
     favoriteGenre: "",
     gender: "",
   });
-  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setSubmitting(true);
-    setError("");
     try {
       const res = await fetch("/api/auth/profile", {
         method: "POST",
@@ -36,9 +35,10 @@ export default function ProfileSetup({ name }: { name: string }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "ثبت اطلاعات انجام نشد.");
+      toastSuccess("اطلاعات پروفایل ذخیره شد.");
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "خطای ناشناخته");
+      toastError(e instanceof Error ? e.message : "خطای ناشناخته");
     } finally {
       setSubmitting(false);
     }
@@ -59,11 +59,6 @@ export default function ProfileSetup({ name }: { name: string }) {
           این اطلاعات برای تحلیل پژوهش استفاده می‌شود و پر کردن آن اختیاری است.
         </p>
         <ProfileFields values={values} onChange={setValues} required={false} />
-        {error && (
-          <p className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </p>
-        )}
         <button
           type="submit"
           disabled={submitting}

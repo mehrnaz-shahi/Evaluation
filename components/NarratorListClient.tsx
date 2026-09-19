@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AdminShell from "@/components/AdminShell";
 import HorizontalCarousel from "@/components/HorizontalCarousel";
+import { toastError, toastSuccess } from "@/components/ToastHost";
 import { storeAudio } from "@/lib/admin-audio-client";
 import { storeNarratorImage } from "@/lib/admin-image-client";
 
@@ -25,7 +26,6 @@ export default function NarratorListClient() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState("");
-  const [error, setError] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -52,7 +52,7 @@ export default function NarratorListClient() {
         if (!response.ok) throw new Error(data.error || "دریافت فهرست راوی‌ها انجام نشد.");
         setNarrators(data.narrators || []);
       } catch (caught) {
-        setError(caught instanceof Error ? caught.message : "خطای ناشناخته");
+        toastError(caught instanceof Error ? caught.message : "خطای ناشناخته");
       } finally {
         setLoading(false);
       }
@@ -84,7 +84,6 @@ export default function NarratorListClient() {
   function openCreate() {
     clearForm();
     setFormOpen(true);
-    setError("");
   }
 
   function openEdit(narrator: Narrator) {
@@ -95,7 +94,6 @@ export default function NarratorListClient() {
     setImageFile(null);
     setAudioFile(null);
     setFormOpen(true);
-    setError("");
   }
 
   function closeForm() {
@@ -106,12 +104,11 @@ export default function NarratorListClient() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!editing && (!imageFile || !audioFile)) {
-      setError("برای راوی جدید، تصویر و نمونه صدا را انتخاب کنید.");
+      toastError("برای راوی جدید، تصویر و نمونه صدا را انتخاب کنید.");
       return;
     }
 
     setSaving(true);
-    setError("");
     try {
       const [imageUrl, voiceSampleUrl] = await Promise.all([
         imageFile ? storeNarratorImage(imageFile) : Promise.resolve(""),
@@ -140,14 +137,16 @@ export default function NarratorListClient() {
             .map((item) => (item.id === editing.id ? data.narrator : item))
             .sort((a, b) => a.order - b.order),
         );
+        toastSuccess("تغییرات راوی ذخیره شد.");
       } else {
         setNarrators((current) =>
           [...current, data.narrator].sort((a, b) => a.order - b.order),
         );
+        toastSuccess("راوی با موفقیت افزوده شد.");
       }
       closeForm();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "ذخیره راوی انجام نشد.");
+      toastError(caught instanceof Error ? caught.message : "ذخیره راوی انجام نشد.");
     } finally {
       setSaving(false);
     }
@@ -156,7 +155,6 @@ export default function NarratorListClient() {
   async function deleteNarrator(narrator: Narrator) {
     if (!window.confirm(`راوی «${narrator.name}» و فایل‌های او حذف شوند؟`)) return;
     setBusyId(narrator.id);
-    setError("");
     try {
       const response = await fetch(`/api/admin/narrators/${narrator.id}`, {
         method: "DELETE",
@@ -165,8 +163,9 @@ export default function NarratorListClient() {
       if (!response.ok) throw new Error(data.error || "حذف راوی انجام نشد.");
       setNarrators((current) => current.filter((item) => item.id !== narrator.id));
       setActiveIndex((current) => Math.max(0, Math.min(current, narrators.length - 2)));
+      toastSuccess("راوی حذف شد.");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "حذف راوی انجام نشد.");
+      toastError(caught instanceof Error ? caught.message : "حذف راوی انجام نشد.");
     } finally {
       setBusyId("");
     }
@@ -189,12 +188,6 @@ export default function NarratorListClient() {
           افزودن راوی
         </button>
       </div>
-
-      {error && (
-        <p className="mb-5 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       {loading ? (
         <div className="grid min-h-96 place-items-center rounded-3xl border border-[#E7E9EF] bg-white">

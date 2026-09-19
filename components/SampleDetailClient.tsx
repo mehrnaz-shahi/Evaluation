@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AdminShell from '@/components/AdminShell';
+import { toastError, toastSuccess } from '@/components/ToastHost';
 
 type SampleDetail = {
   id: string;
@@ -39,7 +40,7 @@ export default function SampleDetailClient({ id }: { id: string }) {
   const router = useRouter();
   const [sample, setSample] = useState<SampleDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
@@ -55,7 +56,8 @@ export default function SampleDetailClient({ id }: { id: string }) {
         const data = await res.json();
         setSample(data.sample);
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'خطای ناشناخته');
+        setLoadFailed(true);
+        toastError(e instanceof Error ? e.message : 'خطای ناشناخته');
       } finally {
         setLoading(false);
       }
@@ -71,15 +73,15 @@ export default function SampleDetailClient({ id }: { id: string }) {
     );
     if (!confirmed) return;
     setDeleting(true);
-    setError('');
     try {
       const res = await fetch(`/api/admin/samples/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'حذف نمونه انجام نشد.');
+      toastSuccess('نمونه صوتی حذف شد.');
       router.push('/admin/samples');
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'حذف نمونه انجام نشد.');
+      toastError(e instanceof Error ? e.message : 'حذف نمونه انجام نشد.');
       setDeleting(false);
     }
   }
@@ -92,13 +94,10 @@ export default function SampleDetailClient({ id }: { id: string }) {
 
       {loading ? (
         <p className="mt-6 text-sm text-[#6B7280]">در حال بارگذاری...</p>
-      ) : error && !sample ? (
-        <p className="mt-6 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+      ) : loadFailed && !sample ? (
+        <p className="mt-6 text-sm text-[#6B7280]">امکان نمایش این نمونه وجود ندارد.</p>
       ) : sample ? (
         <div className="mt-5 space-y-5">
-          {error && (
-            <p className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{error}</p>
-          )}
           <section className="rounded-2xl border border-[#E7E9EF] bg-white p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div>

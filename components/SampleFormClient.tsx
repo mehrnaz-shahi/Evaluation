@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import AdminShell from '@/components/AdminShell';
+import { toastError, toastSuccess } from '@/components/ToastHost';
 import { storeAudio } from '@/lib/admin-audio-client';
 
 type Genre = { id: string; name: string };
@@ -37,7 +38,6 @@ export default function SampleFormClient({
   const [translator, setTranslator] = useState(initial?.translator ?? '');
   const [narrator, setNarrator] = useState(initial?.narrator ?? '');
   const [audioFile, setAudioFile] = useState<File | null>(null);
-  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitLabel, setSubmitLabel] = useState('');
 
@@ -55,7 +55,7 @@ export default function SampleFormClient({
         setGenres(nextGenres);
         setGenreId((current) => current || nextGenres[0]?.id || '');
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'خطای ناشناخته');
+        toastError(e instanceof Error ? e.message : 'خطای ناشناخته');
       }
     })();
   }, [router]);
@@ -63,15 +63,14 @@ export default function SampleFormClient({
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (mode === 'create' && !audioFile) {
-      setError('فایل صوتی را انتخاب کنید.');
+      toastError('فایل صوتی را انتخاب کنید.');
       return;
     }
     if (!genreId) {
-      setError('ابتدا یک ژانر تعریف و انتخاب کنید.');
+      toastError('ابتدا یک ژانر تعریف و انتخاب کنید.');
       return;
     }
     setSubmitting(true);
-    setError('');
     try {
       let audioUrl: string | undefined;
       if (audioFile) {
@@ -103,10 +102,11 @@ export default function SampleFormClient({
               : 'ویرایش نمونه انجام نشد.',
         );
       }
+      toastSuccess(mode === 'create' ? 'نمونه صوتی افزوده شد.' : 'تغییرات نمونه ذخیره شد.');
       router.push(mode === 'create' ? '/admin/samples' : `/admin/samples/${sampleId}`);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'خطای ناشناخته');
+      toastError(e instanceof Error ? e.message : 'خطای ناشناخته');
     } finally {
       setSubmitting(false);
       setSubmitLabel('');
@@ -262,12 +262,6 @@ export default function SampleFormClient({
               )}
             </div>
           </div>
-
-          {error && (
-            <p className="rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-medium leading-6 text-red-700">
-              {error}
-            </p>
-          )}
 
           <button
             type="submit"

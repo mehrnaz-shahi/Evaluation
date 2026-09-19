@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import AdminShell from '@/components/AdminShell';
+import { toastError, toastSuccess } from '@/components/ToastHost';
 
 export default function GenreFormClient({
   mode,
@@ -16,13 +17,11 @@ export default function GenreFormClient({
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
-  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setSubmitting(true);
-    setError('');
     try {
       const res = await fetch(mode === 'create' ? '/api/admin/genres' : `/api/admin/genres/${genreId}`, {
         method: mode === 'create' ? 'POST' : 'PATCH',
@@ -31,10 +30,11 @@ export default function GenreFormClient({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || (mode === 'create' ? 'افزودن ژانر انجام نشد.' : 'ویرایش ژانر انجام نشد.'));
+      toastSuccess(mode === 'create' ? 'ژانر با موفقیت افزوده شد.' : 'تغییرات ژانر ذخیره شد.');
       router.push(mode === 'create' ? '/admin/genres' : `/admin/genres/${genreId}`);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'خطای ناشناخته');
+      toastError(e instanceof Error ? e.message : 'خطای ناشناخته');
     } finally {
       setSubmitting(false);
     }
@@ -68,11 +68,6 @@ export default function GenreFormClient({
             placeholder="مثلاً داستانی"
             className="mt-2 w-full rounded-xl border border-[#E2E5EB] bg-[#FAFBFC] px-4 py-3 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
           />
-          {error && (
-            <p className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-medium text-red-700">
-              {error}
-            </p>
-          )}
           <button
             type="submit"
             disabled={submitting}

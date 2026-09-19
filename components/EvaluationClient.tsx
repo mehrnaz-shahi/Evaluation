@@ -6,6 +6,7 @@ import Image from "next/image";
 
 import bookIcon from "@/assets/books.svg";
 import VoiceComment from "@/components/VoiceComment";
+import { toastError, toastSuccess } from "@/components/ToastHost";
 
 type Sample = {
   id: string;
@@ -99,7 +100,9 @@ export default function EvaluationClient({
           setI(next === -1 ? Math.max(sampleData.samples.length - 1, 0) : next);
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "خطای ناشناخته");
+        const message = e instanceof Error ? e.message : "خطای ناشناخته";
+        setError(message);
+        toastError(message);
       } finally {
         setLoading(false);
       }
@@ -157,7 +160,6 @@ export default function EvaluationClient({
     if (!sample || !canSubmit) return;
 
     setSubmitting(true);
-    setError("");
 
     try {
       let nextVoiceUrl = voiceUrl || null;
@@ -201,6 +203,7 @@ export default function EvaluationClient({
         data.evaluation,
       ];
       setEvaluations(nextEvaluations);
+      toastSuccess("نظر شما ثبت شد.");
 
       const nextCanFinish =
         nextEvaluations.length >= Math.min(4, samples.length);
@@ -216,7 +219,7 @@ export default function EvaluationClient({
         behavior: "smooth",
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "خطای ناشناخته");
+      toastError(e instanceof Error ? e.message : "خطای ناشناخته");
     } finally {
       setSubmitting(false);
     }
@@ -754,13 +757,6 @@ export default function EvaluationClient({
               </div>
             </div>
           </div>
-
-          {/* Error */}
-          {error && (
-            <div className="mx-5 mb-5 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700 md:mx-8">
-              {error}
-            </div>
-          )}
 
           {/* CTA */}
           <div className="border-t border-[#EEF0F4] bg-white p-5 md:p-8">

@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ByeLottie from "./ByeLottie";
+import { toastError, toastSuccess } from "@/components/ToastHost";
 
 export default function UserAuth() {
   const router = useRouter();
@@ -14,9 +15,6 @@ export default function UserAuth() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [contactType, setContactType] = useState("telegram");
   const [contactValue, setContactValue] = useState("");
-  const [message, setMessage] = useState("");
-  // const [resetUrl, setResetUrl] = useState('');
-  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -48,8 +46,6 @@ export default function UserAuth() {
     event.preventDefault();
 
     setSubmitting(true);
-    setError("");
-    setMessage("");
 
     try {
       if (mode === "forgot") {
@@ -67,7 +63,7 @@ export default function UserAuth() {
         });
         const data = await readJson(res);
         if (!res.ok) throw new Error(data.error || "تغییر رمز عبور انجام نشد.");
-        setMessage(
+        toastSuccess(
           data.message || "رمز عبور با موفقیت تغییر کرد. حالا وارد شوید.",
         );
         setPassword("");
@@ -105,10 +101,11 @@ export default function UserAuth() {
         throw new Error(data.error || "ورود انجام نشد.");
       }
 
+      toastSuccess(mode === "register" ? "حساب شما ساخته شد." : "ورود موفق بود.");
       router.replace("/evaluate");
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "خطای ناشناخته");
+      toastError(e instanceof Error ? e.message : "خطای ناشناخته");
     } finally {
       setSubmitting(false);
     }
@@ -116,8 +113,6 @@ export default function UserAuth() {
 
   function changeMode(nextMode: "register" | "login" | "forgot") {
     setMode(nextMode);
-    setError("");
-    setMessage("");
     setConfirmPassword("");
     setShowPassword(false);
   }
@@ -466,25 +461,6 @@ export default function UserAuth() {
                 </button>
               )}
 
-              {message && (
-                <div className="rounded-xl border border-[#DDE2FF] bg-[#F5F6FF] p-4 text-sm leading-6 text-[#3949AB]">
-                  <div className="flex gap-3">
-                    <InfoIcon />
-                    <span>{message}</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Error */}
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm leading-6 text-red-700"
-                >
-                  {error}
-                </div>
-              )}
-
               {/* Submit */}
               <button
                 type="submit"
@@ -627,23 +603,6 @@ function EyeIcon() {
     >
       <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
       <circle cx="12" cy="12" r="2.5" />
-    </svg>
-  );
-}
-
-function InfoIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      className="mt-0.5 h-5 w-5 shrink-0"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 10v6" />
-      <path d="M12 7h.01" />
     </svg>
   );
 }

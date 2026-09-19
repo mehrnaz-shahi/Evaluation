@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { genderLabel } from '@/lib/profile';
+import { toastError, toastSuccess } from '@/components/ToastHost';
 
 type EvaluationRow = {
   id: string;
@@ -138,6 +139,10 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+function initial(value?: string | null) {
+  return (value?.trim().charAt(0) || 'ک').toLocaleUpperCase('fa');
+}
+
 export default function AdminClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -149,10 +154,11 @@ export default function AdminClient() {
   const [stats, setStats] = useState({ totalEvaluations: 0, uniqueParticipants: 0, averageRating: 0 });
   const [samples, setSamples] = useState<SampleRow[]>([]);
   const [sampleFilter, setSampleFilter] = useState('all');
+  const [evaluationSearch, setEvaluationSearch] = useState('');
+  const [ratingFilter, setRatingFilter] = useState('all');
+  const [userSearch, setUserSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [formError, setFormError] = useState('');
-  const [success, setSuccess] = useState('');
   const [deletingId, setDeletingId] = useState('');
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -178,7 +184,9 @@ export default function AdminClient() {
         setSamples(sampleData.samples);
         setParticipants(participantData.participants);
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'خطای ناشناخته');
+        const message = e instanceof Error ? e.message : 'خطای ناشناخته';
+        setError(message);
+        toastError(message);
       } finally {
         setLoading(false);
       }
@@ -201,10 +209,22 @@ export default function AdminClient() {
     if (requestedTab === 'users') setTab('users');
   }, [requestedTab, router]);
 
-  const filteredEvaluations = useMemo(
-    () => (sampleFilter === 'all' ? evaluations : evaluations.filter((item) => item.sample.id === sampleFilter)),
-    [evaluations, sampleFilter],
-  );
+  const filteredEvaluations = useMemo(() => {
+    const query = evaluationSearch.trim().toLocaleLowerCase('fa');
+    return evaluations.filter((item) => {
+      if (sampleFilter !== 'all' && item.sample.id !== sampleFilter) return false;
+      if (ratingFilter !== 'all' && item.rating !== Number(ratingFilter)) return false;
+      if (!query) return true;
+      return [
+        item.comment,
+        item.sample.title,
+        item.sample.genre.name,
+        item.participant.name,
+        item.participant.username,
+        item.participant.publicId,
+      ].some((value) => value?.toLocaleLowerCase('fa').includes(query));
+    });
+  }, [evaluations, evaluationSearch, ratingFilter, sampleFilter]);
 
   const sampleResponseStats = useMemo(() => {
     const maxCount = Math.max(1, ...samples.map((sample) => sample._count.evaluations));
@@ -231,6 +251,20 @@ export default function AdminClient() {
     [evaluations, selectedUser],
   );
 
+  const filteredParticipants = useMemo(() => {
+    const query = userSearch.trim().toLocaleLowerCase('fa');
+    if (!query) return participants;
+    return participants.filter((user) =>
+      [
+        user.name,
+        user.username,
+        user.publicId,
+        user.contactValue,
+        user.favoriteGenre,
+      ].some((value) => value?.toLocaleLowerCase('fa').includes(query)),
+    );
+  }, [participants, userSearch]);
+
   async function logout() {
     await fetch('/api/admin/logout', { method: 'POST' });
     router.replace('/admin/login');
@@ -255,8 +289,6 @@ export default function AdminClient() {
     if (!confirmed) return;
 
     setDeletingId(user.id);
-    setFormError('');
-    setSuccess('');
     try {
       const res = await fetch(`/api/admin/participants/${user.publicId}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({ error: '' }));
@@ -276,9 +308,9 @@ export default function AdminClient() {
           : sample
       )));
       if (selectedUserId === user.publicId) setSelectedUserId('');
-      setSuccess('کاربر و نظرات او حذف شد.');
+      toastSuccess('کاربر و نظرات او حذف شد.');
     } catch (e) {
-      setFormError(e instanceof Error ? e.message : 'خطای ناشناخته');
+      toastError(e instanceof Error ? e.message : 'خطای ناشناخته');
     } finally {
       setDeletingId('');
     }
@@ -311,10 +343,10 @@ export default function AdminClient() {
   <div className="flex min-h-screen">
 
     {/* Sidebar */}
-    <aside className="sticky top-0 hidden h-screen w-[250px] shrink-0 border-l border-[#E8EAF0] bg-white lg:flex lg:flex-col">
+    <aside className="sticky top-0 hidden h-screen w-62.5 shrink-0 border-l border-[#E8EAF0] bg-white lg:flex lg:flex-col">
 
       {/* Brand */}
-      <div className="flex h-[76px] items-center border-b border-[#F0F1F5] px-6">
+      <div className="flex h-19 items-center border-b border-[#F0F1F5] px-6">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3949AB] text-lg font-black text-white shadow-sm">
             A
@@ -345,8 +377,6 @@ export default function AdminClient() {
             onClick={() => {
               setTab('submissions');
               setSelectedUserId('');
-              setFormError('');
-              setSuccess('');
             }}
             className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-bold transition ${
               tab === 'submissions'
@@ -376,8 +406,6 @@ export default function AdminClient() {
             onClick={() => {
               setTab('users');
               setSelectedUserId('');
-              setFormError('');
-              setSuccess('');
             }}
             className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-bold transition ${
               tab === 'users'
@@ -478,7 +506,7 @@ export default function AdminClient() {
 
       {/* Top bar */}
       <header className="sticky top-0 z-20 border-b border-[#E8EAF0] bg-[#F6F7FB]/90 backdrop-blur-xl">
-        <div className="flex h-[76px] items-center justify-between px-5 md:px-8">
+        <div className="flex h-19 items-center justify-between px-5 md:px-8">
 
           <div>
             <p className="text-[11px] font-bold tracking-wide text-[#9CA3AF]">
@@ -511,7 +539,7 @@ export default function AdminClient() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1400px] px-5 py-7 md:px-8 md:py-9">
+      <div className="mx-auto max-w-350 px-5 py-7 md:px-8 md:py-9">
 
         {/* Mobile navigation */}
         <div className="mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-[#E8EAF0] bg-white p-1.5 lg:hidden">
@@ -525,8 +553,6 @@ export default function AdminClient() {
               onClick={() => {
                 setTab(id as typeof tab);
                 if (id !== 'users') setSelectedUserId('');
-                setFormError('');
-                setSuccess('');
               }}
               className={`min-w-fit flex-1 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
                 tab === id
@@ -570,36 +596,37 @@ export default function AdminClient() {
             {/* KPI */}
             <div className="grid gap-4 md:grid-cols-3">
 
-              <article className="group rounded-2xl border border-[#E7E9EF] bg-white p-5 transition hover:border-[#D9DCEF]">
+              <article className="group relative overflow-hidden rounded-3xl border border-[#DDE1FF] bg-linear-to-br from-[#3949AB] to-[#6574D8] p-6 text-white shadow-[0_18px_45px_rgba(57,73,171,.18)]">
+                <span className="absolute -top-8 -left-8 h-32 w-32 rounded-full bg-white/10 blur-sm" />
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-xs font-bold text-[#98A2B3]">
+                    <p className="text-xs font-bold text-white/65">
                       کل ارزیابی‌ها
                     </p>
 
-                    <p className="mt-3 text-3xl font-black tracking-tight text-[#111827]">
+                    <p className="mt-3 text-4xl font-black tracking-tight">
                       {stats.totalEvaluations}
                     </p>
 
-                    <p className="mt-2 text-xs text-[#98A2B3]">
+                    <p className="mt-2 text-xs text-white/55">
                       ثبت‌شده در سیستم
                     </p>
                   </div>
 
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3949AB]/10 text-sm font-black text-[#3949AB]">
-                    #
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-lg font-black backdrop-blur">
+                    ✓
                   </span>
                 </div>
               </article>
 
-              <article className="group rounded-2xl border border-[#E7E9EF] bg-white p-5 transition hover:border-[#D9DCEF]">
+              <article className="group rounded-3xl border border-[#E7E9EF] bg-white p-6 shadow-[0_8px_30px_rgba(31,41,55,.04)] transition hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_36px_rgba(31,41,55,.08)]">
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="text-xs font-bold text-[#98A2B3]">
                       شرکت‌کنندگان
                     </p>
 
-                    <p className="mt-3 text-3xl font-black tracking-tight text-[#111827]">
+                    <p className="mt-3 text-4xl font-black tracking-tight text-[#111827]">
                       {stats.uniqueParticipants}
                     </p>
 
@@ -608,20 +635,20 @@ export default function AdminClient() {
                     </p>
                   </div>
 
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3949AB]/10 text-sm font-black text-[#3949AB]">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EEF0FF] text-sm font-black text-[#3949AB]">
                     ◎
                   </span>
                 </div>
               </article>
 
-              <article className="group rounded-2xl border border-[#E7E9EF] bg-white p-5 transition hover:border-[#D9DCEF]">
+              <article className="group rounded-3xl border border-[#F5E8BE] bg-linear-to-br from-white to-[#FFFBEB] p-6 shadow-[0_8px_30px_rgba(31,41,55,.04)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(31,41,55,.08)]">
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="text-xs font-bold text-[#98A2B3]">
                       میانگین امتیاز
                     </p>
 
-                    <p className="mt-3 text-3xl font-black tracking-tight text-[#111827]">
+                    <p className="mt-3 text-4xl font-black tracking-tight text-[#111827]">
                       {stats.averageRating || '—'}
                     </p>
 
@@ -630,7 +657,7 @@ export default function AdminClient() {
                     </p>
                   </div>
 
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F5B942]/15 text-sm font-black text-[#D99A00]">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F5B942]/15 text-lg font-black text-[#D99A00]">
                     ★
                   </span>
                 </div>
@@ -733,34 +760,57 @@ export default function AdminClient() {
             </div>
 
             {/* Filter */}
-            <div className="flex flex-col gap-3 rounded-2xl border border-[#E7E9EF] bg-white p-4 md:flex-row md:items-center">
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3949AB]/10 text-xs font-black text-[#3949AB]">
-                  ≡
-                </span>
-
-                <label
-                  className="text-sm font-bold text-[#344054]"
-                  htmlFor="sample-filter"
-                >
-                  فیلتر ارزیابی‌ها
+            <div className="rounded-3xl border border-[#E7E9EF] bg-white p-4 shadow-[0_8px_28px_rgba(31,41,55,.04)] md:p-5">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                <label className="relative min-w-0 flex-1">
+                  <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]">⌕</span>
+                  <input
+                    value={evaluationSearch}
+                    onChange={(event) => setEvaluationSearch(event.target.value)}
+                    placeholder="جست‌وجو در نظر، کاربر یا عنوان نمونه..."
+                    className="w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] py-3 pr-11 pl-4 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
+                  />
                 </label>
+
+                <select
+                  id="sample-filter"
+                  value={sampleFilter}
+                  onChange={(event) => setSampleFilter(event.target.value)}
+                  className="rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] px-4 py-3 text-sm font-medium text-[#344054] outline-none focus:border-[#3949AB] lg:w-64"
+                >
+                  <option value="all">همه نمونه‌ها</option>
+                  {samples.map((sample) => (
+                    <option key={sample.id} value={sample.id}>{sample.title}</option>
+                  ))}
+                </select>
+
+                <select
+                  value={ratingFilter}
+                  onChange={(event) => setRatingFilter(event.target.value)}
+                  className="rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] px-4 py-3 text-sm font-medium text-[#344054] outline-none focus:border-[#3949AB] lg:w-44"
+                >
+                  <option value="all">همه امتیازها</option>
+                  {[5, 4, 3, 2, 1].map((rating) => (
+                    <option key={rating} value={rating}>{rating} ستاره</option>
+                  ))}
+                </select>
               </div>
-
-              <select
-                id="sample-filter"
-                value={sampleFilter}
-                onChange={(e) => setSampleFilter(e.target.value)}
-                className="w-full rounded-xl border border-[#E2E5EB] bg-[#FAFBFC] px-4 py-3 text-sm font-medium text-[#344054] outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10 md:max-w-sm"
-              >
-                <option value="all">همه نمونه‌ها</option>
-
-                {samples.map((sample) => (
-                  <option key={sample.id} value={sample.id}>
-                    {sample.title}
-                  </option>
-                ))}
-              </select>
+              <div className="mt-3 flex items-center justify-between text-[11px] text-[#98A2B3]">
+                <span>{filteredEvaluations.length} نتیجه نمایش داده می‌شود</span>
+                {(evaluationSearch || sampleFilter !== 'all' || ratingFilter !== 'all') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEvaluationSearch('');
+                      setSampleFilter('all');
+                      setRatingFilter('all');
+                    }}
+                    className="font-bold text-[#3949AB]"
+                  >
+                    پاک‌کردن فیلترها
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Evaluations */}
@@ -776,35 +826,43 @@ export default function AdminClient() {
                 {filteredEvaluations.map((item) => (
                   <article
                     key={item.id}
-                    className="rounded-2xl border border-[#E7E9EF] bg-white p-5 transition hover:border-[#D9DCEF] md:p-6"
+                    className="group overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white shadow-[0_8px_28px_rgba(31,41,55,.035)] transition hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_40px_rgba(31,41,55,.07)]"
                   >
-                    <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+                    <div className="flex flex-col gap-5 p-5 md:flex-row md:items-start md:justify-between md:p-6">
 
                       <div className="min-w-0">
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-lg bg-[#3949AB]/10 px-2.5 py-1 text-[11px] font-bold text-[#3949AB]">
-                            {item.sample.genre.name}
+                        <div className="flex items-center gap-3">
+                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-[#EEF0FF] to-[#E1E5FF] text-sm font-black text-[#3949AB]">
+                            {initial(item.participant.username || item.participant.name)}
                           </span>
-
-                          <span className="text-xs text-[#98A2B3]">
-                            {formatDate(item.createdAt)}
-                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-extrabold text-[#111827]">
+                              {item.participant.name || item.participant.username || 'کاربر'}
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px] text-[#98A2B3]">
+                              @{item.participant.username || item.participant.publicId} · {formatDate(item.createdAt)}
+                            </p>
+                          </div>
                         </div>
 
-                        <h2 className="mt-3 text-lg font-extrabold text-[#111827]">
+                        <h2 className="mt-5 text-lg font-extrabold text-[#111827]">
                           {item.sample.title}
                         </h2>
-
-                        <p className="mt-1 text-xs text-[#98A2B3]">
-                          {item.participant.name || 'کاربر'} · {item.participant.username || item.participant.publicId}
-                        </p>
-                        {item.participant.contactValue && (
-                          <p className="mt-1 text-xs text-[#667085]">
-                            راه ارتباطی: {contactLabels[item.participant.contactType || ''] || 'سایر'} · {item.participant.contactValue}
-                          </p>
-                        )}
-
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-[#EEF0FF] px-3 py-1 text-[10px] font-bold text-[#3949AB]">
+                            {item.sample.genre.name}
+                          </span>
+                          {item.voiceUrl && (
+                            <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-700">
+                              نظر صوتی
+                            </span>
+                          )}
+                          {item.participant.contactValue && (
+                            <span className="text-[11px] text-[#98A2B3]">
+                              {contactLabels[item.participant.contactType || ''] || 'سایر'} · {item.participant.contactValue}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       <div
@@ -825,7 +883,7 @@ export default function AdminClient() {
 
                     </div>
 
-                    <div className="mt-5 border-t border-[#F0F1F5] pt-5">
+                    <div className="border-t border-[#F0F1F5] bg-[#FBFCFE] px-5 py-5 md:px-6">
                       {item.voiceUrl && (
                         <audio controls src={item.voiceUrl} className="mb-3 h-10 w-full" />
                       )}
@@ -849,28 +907,23 @@ export default function AdminClient() {
         ) : tab === 'users' ? (
 
           <section className="space-y-6">
-            {formError && (
-              <p className="rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-medium leading-6 text-red-700">
-                {formError}
-              </p>
-            )}
-            {success && tab === 'users' && (
-              <p className="rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-xs font-medium leading-6 text-emerald-700">
-                {success}
-              </p>
-            )}
             {selectedUser ? (
               <>
-                <div className="flex flex-col gap-4 rounded-2xl border border-[#E7E9EF] bg-white p-5 md:flex-row md:items-start md:justify-between">
-                  <div>
+                <div className="overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white shadow-[0_12px_36px_rgba(31,41,55,.05)]">
+                  <div className="h-24 bg-linear-to-l from-[#222A68] via-[#3949AB] to-[#6574D8]" />
+                  <div className="-mt-9 flex flex-col gap-5 px-6 pb-6 md:flex-row md:items-start md:justify-between">
+                  <div className="min-w-0">
+                    <span className="grid h-18 w-18 place-items-center rounded-3xl border-4 border-white bg-[#EEF0FF] text-2xl font-black text-[#3949AB] shadow-lg">
+                      {initial(selectedUser.username || selectedUser.name)}
+                    </span>
                     <button
                       type="button"
                       onClick={() => setSelectedUserId('')}
-                      className="text-xs font-bold text-[#3949AB] transition hover:text-[#303F9F]"
+                      className="mt-4 text-xs font-bold text-[#3949AB] transition hover:text-[#303F9F]"
                     >
                       ← بازگشت به فهرست کاربران
                     </button>
-                    <h2 className="mt-3 text-lg font-extrabold text-[#111827]">
+                    <h2 className="mt-3 text-2xl font-extrabold text-[#111827]">
                       {selectedUser.username || selectedUser.name || 'کاربر'}
                     </h2>
                     <p className="mt-1 text-xs text-[#98A2B3]">
@@ -881,18 +934,25 @@ export default function AdminClient() {
                         راه ارتباطی: {contactLabels[selectedUser.contactType || ''] || 'سایر'} · {selectedUser.contactValue}
                       </p>
                     )}
-                    <div className="mt-3 grid gap-1 text-sm text-[#475467]">
-                      <p>سن: {selectedUser.age ?? '—'}</p>
-                      <p>جنسیت: {genderLabel(selectedUser.gender)}</p>
-                      <p>ژانر مورد علاقه: {selectedUser.favoriteGenre || '—'}</p>
-                      <p>تعداد کتاب صوتی شنیده‌شده: {selectedUser.audiobooksListened ?? '—'}</p>
+                    <div className="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                      {[
+                        ['سن', selectedUser.age ?? '—'],
+                        ['جنسیت', genderLabel(selectedUser.gender)],
+                        ['ژانر محبوب', selectedUser.favoriteGenre || '—'],
+                        ['کتاب شنیده', selectedUser.audiobooksListened ?? '—'],
+                      ].map(([label, value]) => (
+                        <div key={label} className="rounded-2xl bg-[#F7F8FC] p-3">
+                          <p className="text-[10px] text-[#98A2B3]">{label}</p>
+                          <p className="mt-1 font-bold text-[#344054]">{value}</p>
+                        </div>
+                      ))}
                     </div>
-                    <p className="mt-1 text-xs text-[#98A2B3]">
+                    <p className="mt-3 text-xs text-[#98A2B3]">
                       {userEvaluations.length} ارزیابی ثبت‌شده
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div className="mt-12 flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={userEvaluations.length === 0}
@@ -917,6 +977,7 @@ export default function AdminClient() {
                     >
                       {deletingId === selectedUser.id ? 'در حال حذف...' : 'حذف کاربر و نظرات'}
                     </button>
+                  </div>
                   </div>
                 </div>
 
@@ -971,18 +1032,22 @@ export default function AdminClient() {
               </>
             ) : (
               <>
-                <div className="flex flex-col gap-4 rounded-2xl border border-[#E7E9EF] bg-white p-5 md:flex-row md:items-center md:justify-between">
-                  <div>
-                    <p className="text-xs font-bold text-[#98A2B3]">تعداد کاربران</p>
-                    <p className="mt-2 text-3xl font-black text-[#111827]">{participants.length}</p>
-                    <p className="mt-1 text-xs text-[#98A2B3]">{evaluations.length} پاسخ ثبت‌شده</p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
+                <div className="relative overflow-hidden rounded-3xl bg-linear-to-l from-[#20275F] via-[#303A8C] to-[#4D5AC0] p-6 text-white shadow-[0_20px_50px_rgba(57,73,171,.2)] md:p-7">
+                  <span className="absolute -top-20 -left-12 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+                  <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-white/55">جامعه کاربران</p>
+                      <div className="mt-2 flex items-end gap-3">
+                        <p className="text-4xl font-black">{participants.length}</p>
+                        <p className="pb-1 text-xs text-white/55">{evaluations.length} پاسخ ثبت‌شده</p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={evaluations.length === 0}
                       onClick={() => exportAllResults(evaluations, 'csv')}
-                      className="rounded-xl border border-[#E2E5EB] px-4 py-2.5 text-xs font-bold text-[#344054] transition hover:border-[#3949AB]/30 hover:bg-[#F8F9FF] hover:text-[#3949AB] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       خروجی CSV همه پاسخ‌ها
                     </button>
@@ -990,66 +1055,79 @@ export default function AdminClient() {
                       type="button"
                       disabled={evaluations.length === 0}
                       onClick={() => exportAllResults(evaluations, 'xls')}
-                      className="rounded-xl bg-[#3949AB] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#303F9F] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#303A8C] transition hover:bg-[#F5F6FF] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       خروجی Excel همه پاسخ‌ها
                     </button>
+                    </div>
                   </div>
                 </div>
 
-                {participants.length === 0 ? (
+                <div className="rounded-2xl border border-[#E7E9EF] bg-white p-3 shadow-[0_8px_28px_rgba(31,41,55,.04)]">
+                  <label className="relative block">
+                    <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]">⌕</span>
+                    <input
+                      value={userSearch}
+                      onChange={(event) => setUserSearch(event.target.value)}
+                      placeholder="جست‌وجوی نام، نام کاربری، شناسه یا ژانر..."
+                      className="w-full rounded-xl border-0 bg-[#F8F9FC] py-3 pr-11 pl-4 text-sm outline-none ring-1 ring-transparent transition focus:bg-white focus:ring-[#3949AB]/25"
+                    />
+                  </label>
+                </div>
+
+                {filteredParticipants.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
                     <p className="text-sm font-bold text-[#667085]">
-                      هنوز کاربری ثبت‌نام نکرده است.
+                      {participants.length === 0 ? 'هنوز کاربری ثبت‌نام نکرده است.' : 'کاربری با این جست‌وجو پیدا نشد.'}
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    <p className="text-xs font-bold text-[#667085]">
-                      برای دیدن نتایج هر کاربر، روی کارت او بزنید.
-                    </p>
-                    {participants.map((user) => (
-                      <div
-                        key={user.id}
-                        className="flex items-stretch gap-2"
-                      >
+                  <div>
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="text-xs font-bold text-[#667085]">برای دیدن نتایج، کارت کاربر را انتخاب کنید.</p>
+                      <span className="text-[11px] text-[#98A2B3]">{filteredParticipants.length} کاربر</span>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {filteredParticipants.map((user) => (
+                      <article key={user.id} className="group relative overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_28px_rgba(31,41,55,.035)] transition hover:-translate-y-1 hover:border-[#C9CCDC] hover:shadow-[0_18px_40px_rgba(31,41,55,.08)]">
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-[#EEF0FF] to-[#DDE2FF] text-base font-black text-[#3949AB]">
+                            {initial(user.username || user.name)}
+                          </span>
+                          <span className="rounded-full bg-[#EEF0FF] px-3 py-1 text-[10px] font-bold text-[#3949AB]">
+                            {user._count.evaluations} نظر
+                          </span>
+                        </div>
                         <button
                           type="button"
                           onClick={() => setSelectedUserId(user.publicId)}
-                          className="flex min-w-0 flex-1 items-center justify-between gap-4 rounded-2xl border border-[#E7E9EF] bg-white px-5 py-4 text-right transition hover:border-[#3949AB]/40 hover:bg-[#F8F9FF] hover:shadow-[0_8px_24px_rgba(57,73,171,0.08)]"
+                          className="mt-4 block w-full text-right"
                         >
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-extrabold text-[#111827]">
-                              {user.username || user.name || 'کاربر'}
-                            </p>
-                            <p className="mt-1 truncate text-xs text-[#667085]">
-                              {user.contactValue
-                                ? `${contactLabels[user.contactType || ''] || 'سایر'} · ${user.contactValue}`
-                                : 'راه ارتباطی ثبت نشده'}
-                              {user.age != null ? ` · ${user.age} سال` : ''}
-                              {user.favoriteGenre ? ` · ${user.favoriteGenre}` : ''}
-                            </p>
-                            <p className="mt-1 text-[11px] text-[#98A2B3]">
-                              شناسه {user.publicId}
-                            </p>
+                          <p className="truncate text-base font-extrabold text-[#111827]">{user.username || user.name || 'کاربر'}</p>
+                          <p className="mt-1 truncate text-xs text-[#667085]">
+                            {user.contactValue
+                              ? `${contactLabels[user.contactType || ''] || 'سایر'} · ${user.contactValue}`
+                              : 'راه ارتباطی ثبت نشده'}
+                          </p>
+                          <div className="mt-4 flex flex-wrap gap-2">
+                            {user.age != null && <span className="rounded-lg bg-[#F5F6F8] px-2.5 py-1 text-[10px] text-[#667085]">{user.age} سال</span>}
+                            {user.favoriteGenre && <span className="rounded-lg bg-[#F5F6F8] px-2.5 py-1 text-[10px] text-[#667085]">{user.favoriteGenre}</span>}
                           </div>
-                          <div className="flex shrink-0 items-center gap-3">
-                            <span className="rounded-xl bg-[#3949AB]/10 px-3 py-1.5 text-[11px] font-bold text-[#3949AB]">
-                              {user._count.evaluations} نظر
-                            </span>
-                            <span className="text-sm font-bold text-[#3949AB]">مشاهده ←</span>
-                          </div>
+                          <p className="mt-4 text-[10px] text-[#98A2B3]">شناسه {user.publicId}</p>
+                          <span className="mt-4 inline-flex text-xs font-bold text-[#3949AB]">مشاهده پروفایل ←</span>
                         </button>
                         <button
                           type="button"
+                          aria-label={`حذف ${user.username || user.name}`}
                           disabled={deletingId === user.id}
                           onClick={() => deleteUser(user)}
-                          className="shrink-0 rounded-2xl border border-red-100 bg-red-50 px-4 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
+                          className="absolute bottom-4 left-4 grid h-9 w-9 place-items-center rounded-xl border border-red-100 bg-red-50 text-xs font-bold text-red-600 opacity-0 transition hover:bg-red-100 group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          {deletingId === user.id ? '...' : 'حذف'}
+                          {deletingId === user.id ? '...' : '×'}
                         </button>
-                      </div>
+                      </article>
                     ))}
+                    </div>
                   </div>
                 )}
               </>

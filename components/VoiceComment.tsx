@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { toastError } from '@/components/ToastHost';
 
 const MAX_SECONDS = 90;
 
@@ -37,7 +38,6 @@ export default function VoiceComment({
 
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const [error, setError] = useState('');
   const [preview, setPreview] = useState(src);
 
   useEffect(() => {
@@ -47,7 +47,6 @@ export default function VoiceComment({
     }
     setPreview(src);
     setSeconds(0);
-    setError('');
   }, [src]);
 
   useEffect(() => {
@@ -66,9 +65,8 @@ export default function VoiceComment({
   }
 
   async function startRecording() {
-    setError('');
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setError('مرورگر شما ضبط صدا را پشتیبانی نمی‌کند. نظر را بنویسید.');
+      toastError('مرورگر شما ضبط صدا را پشتیبانی نمی‌کند. نظر را بنویسید.');
       return;
     }
 
@@ -114,7 +112,7 @@ export default function VoiceComment({
         });
       }, 1000);
     } catch {
-      setError('دسترسی به میکروفون داده نشد.');
+      toastError('دسترسی به میکروفون داده نشد.');
     }
   }
 
@@ -190,8 +188,6 @@ export default function VoiceComment({
       {preview && !recording && (
         <audio controls src={preview} className="mt-4 h-10 w-full" />
       )}
-
-      {error && <p className="mt-3 text-xs text-red-600">{error}</p>}
     </div>
   );
 }

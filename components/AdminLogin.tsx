@@ -2,17 +2,16 @@
 
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { toastError, toastSuccess } from '@/components/ToastHost';
 
 export default function AdminLogin() {
   const router = useRouter();
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setSubmitting(true);
-    setError('');
     try {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
@@ -21,10 +20,11 @@ export default function AdminLogin() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'ورود انجام نشد.');
+      toastSuccess('ورود موفق بود.');
       router.replace('/admin');
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'خطای ناشناخته');
+      toastError(e instanceof Error ? e.message : 'خطای ناشناخته');
     } finally {
       setSubmitting(false);
     }
@@ -45,7 +45,6 @@ export default function AdminLogin() {
           autoComplete="current-password"
           className="mt-2 w-full rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 outline-none transition focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/10"
         />
-        {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <button
           disabled={!password || submitting}
           className="mt-6 w-full rounded-2xl bg-[#3949AB] px-6 py-4 font-bold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"

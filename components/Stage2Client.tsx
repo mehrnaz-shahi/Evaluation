@@ -11,6 +11,7 @@ import {
   emptyAspects,
   isUnknownCharacter,
 } from "@/lib/characters";
+import { toastError, toastSuccess } from "@/components/ToastHost";
 
 type Sample = {
   id: string;
@@ -91,7 +92,9 @@ export default function Stage2Client() {
           setIndex(next === -1 ? 0 : next);
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "خطای ناشناخته");
+        const message = e instanceof Error ? e.message : "خطای ناشناخته";
+        setError(message);
+        toastError(message);
       } finally {
         setLoading(false);
       }
@@ -120,7 +123,6 @@ export default function Stage2Client() {
     event.preventDefault();
     if (!sample) return;
     setSubmitting(true);
-    setError("");
     try {
       const res = await fetch("/api/stage2", {
         method: "POST",
@@ -146,13 +148,14 @@ export default function Stage2Client() {
       ];
       setEvaluations(nextEvaluations);
       if (data.result) setResult(data.result);
+      toastSuccess("نظر شما ثبت شد.");
       if (data.complete || index >= samples.length - 1) {
         setShowResult(true);
       } else {
         setIndex(index + 1);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "خطای ناشناخته");
+      toastError(e instanceof Error ? e.message : "خطای ناشناخته");
     } finally {
       setSubmitting(false);
     }
@@ -402,10 +405,6 @@ export default function Stage2Client() {
             className="mt-3 w-full resize-none rounded-2xl border border-[#E2E5EB] bg-[#FAFBFC] p-4 text-sm leading-7 outline-none focus:border-[#3949AB] focus:bg-white"
           />
         </section>
-
-        {error && (
-          <p className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{error}</p>
-        )}
 
         <button
           type="submit"
