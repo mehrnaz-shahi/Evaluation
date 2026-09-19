@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-type AdminSection = 'submissions' | 'users' | 'samples' | 'genres';
+type AdminSection = 'submissions' | 'users' | 'samples' | 'genres' | 'narrators';
 
 const navItems: { id: AdminSection; href: string; label: string; icon: string }[] = [
   { id: 'submissions', href: '/admin', label: 'نظرات کاربران', icon: '✓' },
   { id: 'users', href: '/admin?tab=users', label: 'کاربران', icon: '☺' },
   { id: 'samples', href: '/admin/samples', label: 'نمونه‌های صوتی', icon: '♪' },
+  { id: 'narrators', href: '/admin/narrators', label: 'راوی‌ها', icon: '◉' },
   { id: 'genres', href: '/admin/genres', label: 'ژانرها', icon: '◈' },
 ];
 
@@ -32,8 +33,8 @@ export default function AdminShell({
   return (
     <main dir="rtl" className="min-h-screen bg-[#F6F7FB] text-[#111827]">
       <div className="flex min-h-screen">
-        <aside className="sticky top-0 hidden h-screen w-[250px] shrink-0 border-l border-[#E8EAF0] bg-white lg:flex lg:flex-col">
-          <div className="flex h-[76px] items-center border-b border-[#F0F1F5] px-6">
+        <aside className="sticky top-0 hidden h-screen w-62.5 shrink-0 border-l border-[#E8EAF0] bg-white lg:flex lg:flex-col">
+          <div className="flex h-19 items-center border-b border-[#F0F1F5] px-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3949AB] text-lg font-black text-white shadow-sm">
                 A
@@ -89,7 +90,7 @@ export default function AdminShell({
 
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-20 border-b border-[#E8EAF0] bg-[#F6F7FB]/90 backdrop-blur-xl">
-            <div className="flex h-[76px] items-center justify-between px-5 md:px-8">
+            <div className="flex h-19 items-center justify-between px-5 md:px-8">
               <div>
                 <p className="text-[11px] font-bold tracking-wide text-[#9CA3AF]">AUDIOBOOK EVALUATION</p>
                 <h1 className="mt-1 text-xl font-extrabold tracking-tight text-[#111827] md:text-2xl">{title}</h1>
@@ -104,7 +105,7 @@ export default function AdminShell({
             </div>
           </header>
 
-          <div className="mx-auto max-w-[1400px] px-5 py-7 md:px-8 md:py-9">
+          <div className="mx-auto max-w-350 px-5 py-7 md:px-8 md:py-9">
             <div className="mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-[#E8EAF0] bg-white p-1.5 lg:hidden">
               {navItems.map((item) => (
                 <Link

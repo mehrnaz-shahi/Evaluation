@@ -81,6 +81,12 @@ export default function CharactersClient() {
             <span className="text-sm font-semibold">شخصیت صوتی تو</span>
           </Link>
           <div className="flex items-center gap-4">
+            <Link
+              href="/recommendations"
+              className="text-sm font-medium text-[#667085] hover:text-[#3949AB]"
+            >
+              پیشنهاد کتاب
+            </Link>
             <Link href="/" className="text-sm font-medium text-[#667085] hover:text-[#3949AB]">
               بازگشت
             </Link>
