@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AdminShell from "@/components/AdminShell";
+import HorizontalCarousel from "@/components/HorizontalCarousel";
 import { storeAudio } from "@/lib/admin-audio-client";
 import { storeNarratorImage } from "@/lib/admin-image-client";
 
@@ -16,33 +17,6 @@ type Narrator = {
   createdAt: string;
   updatedAt: string;
 };
-
-function wrapIndex(index: number, count: number) {
-  return ((index % count) + count) % count;
-}
-
-function wrapDelta(index: number, active: number, count: number) {
-  let delta = index - active;
-  const half = count / 2;
-  while (delta > half) delta -= count;
-  while (delta < -half) delta += count;
-  return delta;
-}
-
-function Arrow({ left = false }: { left?: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className={`h-4 w-4 ${left ? "rotate-180" : ""}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <path d="M5 12h14M14 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 export default function NarratorListClient() {
   const router = useRouter();
@@ -85,19 +59,18 @@ export default function NarratorListClient() {
     })();
   }, [router]);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (formOpen || narrators.length < 2) return;
-      if (event.key === "ArrowLeft") {
-        setActiveIndex((current) => wrapIndex(current + 1, narrators.length));
-      }
-      if (event.key === "ArrowRight") {
-        setActiveIndex((current) => wrapIndex(current - 1, narrators.length));
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [formOpen, narrators.length]);
+  const carouselItems = useMemo(
+    () =>
+      narrators.map((narrator) => ({
+        id: narrator.id,
+        title: narrator.name,
+        subtitle: "VOICE ARTIST",
+        image: narrator.imageUrl,
+        audioUrl: narrator.voiceSampleUrl,
+        badge: narrator.isActive ? undefined : "غیرفعال",
+      })),
+    [narrators],
+  );
 
   function clearForm() {
     setEditingId(null);
@@ -254,128 +227,46 @@ export default function NarratorListClient() {
                 </p>
               </div>
 
-              <div className="relative mt-5 h-107.5 perspective-[1300px] sm:h-125">
-                <div className="absolute inset-0 transform-3d">
-                  {narrators.map((narrator, index) => {
-                    const delta = wrapDelta(index, activeIndex, narrators.length);
-                    const distance = Math.abs(delta);
-                    const visible = distance <= 3;
-                    return (
-                      <button
-                        key={narrator.id}
-                        type="button"
-                        aria-label={`انتخاب ${narrator.name}`}
-                        aria-pressed={index === activeIndex}
-                        onClick={() => setActiveIndex(index)}
-                        className="absolute top-1/2 left-1/2 h-87.5 w-37.5 origin-center -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[999px] border border-white/20 bg-[#252A42] text-right shadow-[0_28px_70px_rgba(0,0,0,.42)] transition-[transform,opacity,filter] duration-700 ease-[cubic-bezier(.16,1,.3,1)] sm:h-105 sm:w-46"
-                        style={{
-                          opacity: visible ? Math.max(0.28, 1 - distance * 0.2) : 0,
-                          filter: `saturate(${Math.max(0.35, 1 - distance * 0.2)})`,
-                          pointerEvents: visible ? "auto" : "none",
-                          zIndex: 20 - Math.round(distance),
-                          transform: `translate(-50%, -50%) translateX(${delta * 138}px) translateZ(${-distance * 145}px) rotateY(${delta * -9}deg) scale(${Math.max(0.7, 1 - distance * 0.08)})`,
-                        }}
-                      >
-                        <img
-                          src={narrator.imageUrl}
-                          alt={narrator.name}
-                          draggable={false}
-                          className="absolute inset-0 h-full w-full object-cover"
-                        />
-                        <span className="absolute inset-0 bg-linear-to-t from-black/85 via-black/5 to-white/5" />
-                        {!narrator.isActive && (
-                          <span className="absolute top-5 right-1/2 translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[10px] font-bold backdrop-blur">
-                            غیرفعال
-                          </span>
-                        )}
-                        <span className="absolute inset-x-0 bottom-0 p-6 text-center">
-                          <span className="block text-lg font-black">{narrator.name}</span>
-                          <span className="mt-1 block text-[10px] tracking-[.15em] text-white/55">VOICE ARTIST</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="mx-auto flex max-w-xl items-center justify-center gap-3">
-                <button
-                  type="button"
-                  aria-label="راوی قبلی"
-                  onClick={() =>
-                    setActiveIndex((current) => wrapIndex(current - 1, narrators.length))
-                  }
-                  className="grid h-11 w-11 place-items-center rounded-full border border-white/20 text-white/75 transition hover:bg-white hover:text-[#101322]"
-                >
-                  <Arrow />
-                </button>
-                <div className="flex items-center gap-1.5">
-                  {narrators.map((narrator, index) => (
-                    <button
-                      key={narrator.id}
-                      type="button"
-                      aria-label={narrator.name}
-                      onClick={() => setActiveIndex(index)}
-                      className={`h-1.5 rounded-full transition-all ${
-                        index === activeIndex ? "w-7 bg-white" : "w-1.5 bg-white/30"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  aria-label="راوی بعدی"
-                  onClick={() =>
-                    setActiveIndex((current) => wrapIndex(current + 1, narrators.length))
-                  }
-                  className="grid h-11 w-11 place-items-center rounded-full border border-white/20 text-white/75 transition hover:bg-white hover:text-[#101322]"
-                >
-                  <Arrow left />
-                </button>
-              </div>
+              <HorizontalCarousel
+                items={carouselItems}
+                activeIndex={activeIndex}
+                onActiveChange={setActiveIndex}
+                keyboard={!formOpen}
+                showMediaActions
+                onEdit={(item) => {
+                  const narrator = narrators.find((entry) => entry.id === item.id);
+                  if (narrator) openEdit(narrator);
+                }}
+                onDelete={(item) => {
+                  const narrator = narrators.find((entry) => entry.id === item.id);
+                  if (narrator) void deleteNarrator(narrator);
+                }}
+                gap={138}
+                zStep={145}
+                perspective={1300}
+                rotateY={9}
+                borderRadius={999}
+              />
             </div>
           </section>
 
           {activeNarrator && (
-            <section className="mt-5 grid gap-4 rounded-2xl border border-[#E7E9EF] bg-white p-5 md:grid-cols-[1fr_auto] md:items-center">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-extrabold">{activeNarrator.name}</h3>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                      activeNarrator.isActive
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {activeNarrator.isActive ? "فعال" : "غیرفعال"}
-                  </span>
-                </div>
-                <audio
-                  key={activeNarrator.voiceSampleUrl}
-                  controls
-                  preload="metadata"
-                  className="mt-4 h-11 w-full max-w-xl"
-                  src={activeNarrator.voiceSampleUrl}
-                />
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => openEdit(activeNarrator)}
-                  className="rounded-xl border border-[#DDE1E8] px-4 py-2.5 text-xs font-bold text-[#344054] hover:bg-[#F8F9FC]"
+            <section className="mt-5 rounded-2xl border border-[#E7E9EF] bg-white p-5">
+              <div className="flex items-center gap-2">
+                <h3 className="text-lg font-extrabold">{activeNarrator.name}</h3>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                    activeNarrator.isActive
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-slate-100 text-slate-600"
+                  }`}
                 >
-                  ویرایش
-                </button>
-                <button
-                  type="button"
-                  disabled={busyId === activeNarrator.id}
-                  onClick={() => deleteNarrator(activeNarrator)}
-                  className="rounded-xl border border-red-100 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600 hover:bg-red-100 disabled:opacity-40"
-                >
-                  {busyId === activeNarrator.id ? "..." : "حذف"}
-                </button>
+                  {activeNarrator.isActive ? "فعال" : "غیرفعال"}
+                </span>
               </div>
+              <p className="mt-2 text-xs text-[#98A2B3]">
+                روی آیکن پخش بزنید تا نمونه صدای راوی پخش شود. ویرایش و حذف هم کنار پخش هستند.
+              </p>
             </section>
           )}
         </>

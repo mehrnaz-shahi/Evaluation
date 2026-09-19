@@ -190,6 +190,14 @@ export default function AdminClient() {
       router.replace('/admin/samples');
       return;
     }
+    if (requestedTab === 'narrators') {
+      router.replace('/admin/narrators');
+      return;
+    }
+    if (requestedTab === 'genres') {
+      router.replace('/admin/genres');
+      return;
+    }
     if (requestedTab === 'users') setTab('users');
   }, [requestedTab, router]);
 
@@ -407,6 +415,17 @@ export default function AdminClient() {
 
           <button
             type="button"
+            onClick={() => router.push('/admin/narrators')}
+            className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-bold text-[#667085] transition hover:bg-[#F7F8FC] hover:text-[#1F2937]"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F7] text-xs text-[#667085]">
+              ◉
+            </span>
+            <span>راوی‌ها</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => router.push('/admin/genres')}
             className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-bold text-[#667085] transition hover:bg-[#F7F8FC] hover:text-[#1F2937]"
           >
@@ -524,6 +543,13 @@ export default function AdminClient() {
             className="min-w-fit flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-[#667085] transition hover:bg-[#F7F8FC]"
           >
             نمونه‌ها
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push('/admin/narrators')}
+            className="min-w-fit flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-[#667085] transition hover:bg-[#F7F8FC]"
+          >
+            راوی‌ها
           </button>
           <button
             type="button"
