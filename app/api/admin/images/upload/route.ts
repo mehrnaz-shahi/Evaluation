@@ -21,7 +21,12 @@ export async function POST(request: Request) {
       body,
       request,
       onBeforeGenerateToken: async () => ({
-        allowedContentTypes: [...IMAGE_MIME_TYPES],
+        allowedContentTypes: [
+          ...IMAGE_MIME_TYPES,
+          'image/jpg',
+          'image/*',
+          'application/octet-stream',
+        ],
         maximumSizeInBytes: MAX_IMAGE_BYTES,
         addRandomSuffix: true,
         allowOverwrite: false,
