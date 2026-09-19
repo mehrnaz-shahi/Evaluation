@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import AdminShell from '@/components/AdminShell';
+import FileUploader from '@/components/FileUploader';
 import SelectInput from '@/components/SelectInput';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 import { storeAudio } from '@/lib/admin-audio-client';
@@ -18,6 +19,7 @@ type SampleFormValues = {
   narrator: string;
   genreId: string;
   stage: number;
+  audioUrl?: string;
 };
 
 export default function SampleFormClient({
@@ -236,27 +238,23 @@ export default function SampleFormClient({
             />
           </div>
 
-          <div>
-            <label className="text-xs font-bold text-[#344054]" htmlFor="audio">
-              فایل صوتی
-            </label>
-            <div className="mt-2 rounded-xl border border-dashed border-[#CDD2DA] bg-[#FAFBFC] p-4 transition hover:border-[#3949AB]/50 hover:bg-[#F8F9FF]">
-              <input
-                id="audio"
-                type="file"
-                accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm,audio/aac,.mp3,.wav,.ogg,.m4a,.webm,.aac"
-                onChange={(e) => setAudioFile(e.target.files?.[0] ?? null)}
-                required={mode === 'create'}
-                className="w-full text-xs text-[#667085] file:ml-3 file:rounded-lg file:border-0 file:bg-[#3949AB] file:px-3 file:py-2 file:text-xs file:font-bold file:text-white"
-              />
-              {audioFile && <p className="mt-3 truncate text-xs font-medium text-[#667085]">{audioFile.name}</p>}
-              {mode === 'edit' && !audioFile && (
-                <p className="mt-3 text-xs leading-5 text-[#98A2B3]">
-                  در صورت انتخاب نکردن فایل جدید، فایل فعلی حفظ می‌شود.
-                </p>
-              )}
-            </div>
-          </div>
+          <FileUploader
+            id="audio"
+            label="فایل صوتی"
+            variant="audio"
+            accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm,audio/aac,.mp3,.wav,.ogg,.m4a,.webm,.aac"
+            value={audioFile}
+            onChange={setAudioFile}
+            existingUrl={mode === 'edit' ? initial?.audioUrl : undefined}
+            required={mode === 'create'}
+            disabled={submitting}
+            uploading={submitting && Boolean(audioFile)}
+            uploadingLabel={submitLabel || 'در حال بارگذاری فایل...'}
+            emptyLabel="فایل صوتی را انتخاب کنید"
+            replaceLabel="برای جایگزینی فایل کلیک کنید"
+            formatsHint="MP3, WAV, M4A, OGG, WEBM"
+            hint={mode === 'edit' && !audioFile ? 'در صورت انتخاب نکردن فایل جدید، فایل فعلی حفظ می‌شود.' : undefined}
+          />
 
           <button
             type="submit"

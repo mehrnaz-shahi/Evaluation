@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AdminShell from "@/components/AdminShell";
+import FileUploader from "@/components/FileUploader";
 import HorizontalCarousel from "@/components/HorizontalCarousel";
 import { toastError, toastSuccess } from "@/components/ToastHost";
 import { storeAudio } from "@/lib/admin-audio-client";
@@ -266,10 +267,10 @@ export default function NarratorListClient() {
       )}
 
       {formOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#101322]/55 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#101322]/55 p-3 backdrop-blur-sm sm:p-4">
           <form
             onSubmit={submit}
-            className="my-6 w-full max-w-xl rounded-3xl border border-white/60 bg-white p-6 shadow-2xl"
+            className="my-4 w-full max-w-2xl rounded-3xl border border-white/60 bg-white p-4 shadow-2xl sm:my-6 sm:p-6"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -301,33 +302,39 @@ export default function NarratorListClient() {
               </label>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="text-xs font-bold text-[#344054]">
-                  تصویر راوی
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                    required={!editing}
-                    onChange={(event) => setImageFile(event.target.files?.[0] ?? null)}
-                    className="mt-2 block w-full rounded-xl border border-[#DDE1E8] bg-[#FAFBFC] p-3 text-xs file:ml-2 file:rounded-lg file:border-0 file:bg-[#3949AB] file:px-3 file:py-2 file:font-bold file:text-white"
-                  />
-                  {editing && (
-                    <span className="mt-2 block font-normal text-[#98A2B3]">برای حفظ تصویر فعلی خالی بگذارید.</span>
-                  )}
-                </label>
+                <FileUploader
+                  label="تصویر راوی"
+                  variant="image"
+                  accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                  value={imageFile}
+                  onChange={setImageFile}
+                  existingUrl={editing?.imageUrl}
+                  required={!editing}
+                  disabled={saving}
+                  uploading={saving && Boolean(imageFile)}
+                  uploadingLabel="در حال بارگذاری تصویر..."
+                  emptyLabel="تصویر راوی را انتخاب کنید"
+                  replaceLabel="جایگزینی تصویر"
+                  formatsHint="JPG, PNG, WEBP"
+                  hint={editing && !imageFile ? "برای حفظ تصویر فعلی خالی بگذارید." : undefined}
+                />
 
-                <label className="text-xs font-bold text-[#344054]">
-                  نمونه صدا
-                  <input
-                    type="file"
-                    accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm,audio/aac,.mp3,.wav,.ogg,.m4a,.webm,.aac"
-                    required={!editing}
-                    onChange={(event) => setAudioFile(event.target.files?.[0] ?? null)}
-                    className="mt-2 block w-full rounded-xl border border-[#DDE1E8] bg-[#FAFBFC] p-3 text-xs file:ml-2 file:rounded-lg file:border-0 file:bg-[#3949AB] file:px-3 file:py-2 file:font-bold file:text-white"
-                  />
-                  {editing && (
-                    <span className="mt-2 block font-normal text-[#98A2B3]">برای حفظ صدا فعلی خالی بگذارید.</span>
-                  )}
-                </label>
+                <FileUploader
+                  label="نمونه صدا"
+                  variant="audio"
+                  accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm,audio/aac,.mp3,.wav,.ogg,.m4a,.webm,.aac"
+                  value={audioFile}
+                  onChange={setAudioFile}
+                  existingUrl={editing?.voiceSampleUrl}
+                  required={!editing}
+                  disabled={saving}
+                  uploading={saving && Boolean(audioFile)}
+                  uploadingLabel="در حال بارگذاری صدا..."
+                  emptyLabel="نمونه صدا را انتخاب کنید"
+                  replaceLabel="جایگزینی صدا"
+                  formatsHint="MP3, WAV, M4A, OGG, WEBM"
+                  hint={editing && !audioFile ? "برای حفظ صدا فعلی خالی بگذارید." : undefined}
+                />
               </div>
 
               <div className="grid items-end gap-4 sm:grid-cols-2">

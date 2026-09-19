@@ -1,7 +1,8 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { FileAudio, Loader2, Upload, X } from 'lucide-react';
+import { FileAudio, Loader2, X } from 'lucide-react';
+import FileUploader from '@/components/FileUploader';
 import SelectInput from '@/components/SelectInput';
 import { storeAudio } from '@/lib/admin-audio-client';
 import { toastError, toastSuccess } from '@/components/ToastHost';
@@ -220,23 +221,23 @@ export default function SampleModal({
               />
             </label>
 
-            <label className={`${labelClass} sm:col-span-2`}>
-              فایل صوتی
-              <span className="mt-2 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-[#C9CED8] bg-[#FAFBFC] px-5 py-4 text-center transition hover:border-[#3949AB]/60 hover:bg-[#F7F8FF]">
-                <Upload size={22} className="text-[#3949AB]" />
-                <span className="mt-2 text-xs font-bold text-[#475467]">
-                  {audioFile ? audioFile.name : sample ? 'برای جایگزینی فایل کلیک کنید' : 'فایل صوتی را انتخاب کنید'}
-                </span>
-                <span className="mt-1 text-[10px] font-medium text-[#98A2B3]">MP3, WAV, M4A, OGG, WEBM</span>
-                <input
-                  type="file"
-                  accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm,audio/aac,.mp3,.wav,.ogg,.m4a,.webm,.aac"
-                  onChange={(event) => setAudioFile(event.target.files?.[0] ?? null)}
-                  required={!sample}
-                  className="sr-only"
-                />
-              </span>
-            </label>
+            <FileUploader
+              className="sm:col-span-2"
+              label="فایل صوتی"
+              variant="audio"
+              accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm,audio/aac,.mp3,.wav,.ogg,.m4a,.webm,.aac"
+              value={audioFile}
+              onChange={setAudioFile}
+              existingUrl={sample?.audioUrl}
+              required={!sample}
+              disabled={submitting}
+              uploading={submitting && Boolean(audioFile)}
+              uploadingLabel={submitLabel || 'در حال بارگذاری فایل...'}
+              emptyLabel="فایل صوتی را انتخاب کنید"
+              replaceLabel="برای جایگزینی فایل کلیک کنید"
+              formatsHint="MP3, WAV, M4A, OGG, WEBM"
+              hint={sample && !audioFile ? 'در صورت انتخاب نکردن فایل جدید، فایل فعلی حفظ می‌شود.' : undefined}
+            />
           </div>
 
           <div className="flex flex-col-reverse gap-3 border-t border-[#EEF0F4] bg-[#FAFBFC] px-5 py-4 sm:flex-row sm:justify-end sm:px-7">

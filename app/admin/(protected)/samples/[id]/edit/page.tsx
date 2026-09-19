@@ -15,6 +15,7 @@ export default async function EditSamplePage({ params }: { params: Promise<{ id:
       narrator: true,
       genreId: true,
       stage: true,
+      audioUrl: true,
     },
   });
   if (!sample) notFound();
@@ -30,6 +31,7 @@ export default async function EditSamplePage({ params }: { params: Promise<{ id:
         narrator: sample.narrator ?? '',
         genreId: sample.genreId,
         stage: sample.stage,
+        audioUrl: sample.audioUrl,
       }}
     />
   );
