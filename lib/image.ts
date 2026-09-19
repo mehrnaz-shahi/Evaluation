@@ -1,6 +1,6 @@
 import { mkdir, unlink, writeFile } from 'fs/promises';
 import path from 'path';
-import { isVercelBlobUrl } from './audio';
+import { isPrivateBlobUrl, isVercelBlobUrl } from './audio';
 
 export const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp']);
 export const IMAGE_MIME_TYPES = new Set([
@@ -9,6 +9,8 @@ export const IMAGE_MIME_TYPES = new Set([
   'image/webp',
 ]);
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+const PLAYABLE_URL_MS = 6 * 24 * 60 * 60 * 1000;
 
 function imageMimeBase(mimeType = '') {
   return mimeType.split(';')[0].trim().toLowerCase();
@@ -24,6 +26,10 @@ function imageExtension(fileName: string, mimeType = '') {
   return null;
 }
 
+function blobPathname(url: string) {
+  return decodeURIComponent(new URL(url).pathname.replace(/^\//, ''));
+}
+
 export function isAllowedImageUrl(url: string) {
   if (url.startsWith('/images/narrators/')) {
     const filename = path.basename(url);
@@ -33,6 +39,57 @@ export function isAllowedImageUrl(url: string) {
     );
   }
   return isVercelBlobUrl(url);
+}
+
+export async function playableImageUrl(imageUrl: string) {
+  if (!isPrivateBlobUrl(imageUrl)) return imageUrl;
+  try {
+    const { issueSignedToken, presignUrl } = await import('@vercel/blob');
+    const validUntil = Date.now() + PLAYABLE_URL_MS;
+    const token = await issueSignedToken({
+      pathname: blobPathname(imageUrl),
+      operations: ['get'],
+      validUntil,
+    });
+    const { presignedUrl } = await presignUrl(token, {
+      operation: 'get',
+      pathname: blobPathname(imageUrl),
+      access: 'private',
+      validUntil,
+    });
+    return presignedUrl;
+  } catch {
+    return imageUrl;
+  }
+}
+
+export async function withPlayableImageMany<T extends { imageUrl: string }>(items: T[]): Promise<T[]> {
+  const privateUrls = items.filter((item) => isPrivateBlobUrl(item.imageUrl));
+  if (privateUrls.length === 0) return items;
+
+  try {
+    const { issueSignedToken, presignUrl } = await import('@vercel/blob');
+    const validUntil = Date.now() + PLAYABLE_URL_MS;
+    const token = await issueSignedToken({
+      pathname: '*',
+      operations: ['get'],
+      validUntil,
+    });
+    return Promise.all(items.map(async (item) => {
+      if (!isPrivateBlobUrl(item.imageUrl)) return item;
+      const { presignedUrl } = await presignUrl(token, {
+        operation: 'get',
+        pathname: blobPathname(item.imageUrl),
+        access: 'private',
+        validUntil,
+      });
+      return { ...item, imageUrl: presignedUrl };
+    }));
+  } catch {
+    return Promise.all(
+      items.map(async (item) => ({ ...item, imageUrl: await playableImageUrl(item.imageUrl) })),
+    );
+  }
 }
 
 export async function saveLocalNarratorImage(file: File, slug: string) {

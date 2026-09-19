@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
 import { deleteStoredAudio, isAllowedAudioUrl, playableAudioUrl } from '@/lib/audio';
-import { deleteStoredImage, isAllowedImageUrl } from '@/lib/image';
+import { deleteStoredImage, isAllowedImageUrl, playableImageUrl } from '@/lib/image';
 import { prismaErrorMessage } from '@/lib/api-error';
 
 const updateSchema = z.object({
@@ -24,6 +24,14 @@ const narratorSelect = {
   createdAt: true,
   updatedAt: true,
 } as const;
+
+async function playableNarrator<T extends { imageUrl: string; voiceSampleUrl: string }>(narrator: T) {
+  const [imageUrl, voiceSampleUrl] = await Promise.all([
+    playableImageUrl(narrator.imageUrl),
+    playableAudioUrl(narrator.voiceSampleUrl),
+  ]);
+  return { ...narrator, imageUrl, voiceSampleUrl };
+}
 
 export async function PATCH(
   request: NextRequest,
@@ -79,10 +87,7 @@ export async function PATCH(
         : Promise.resolve(),
     ]);
     return NextResponse.json({
-      narrator: {
-        ...narrator,
-        voiceSampleUrl: await playableAudioUrl(narrator.voiceSampleUrl),
-      },
+      narrator: await playableNarrator(narrator),
     });
   } catch (error) {
     return NextResponse.json(

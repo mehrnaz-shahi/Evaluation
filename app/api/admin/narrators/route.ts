@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
 import { isAllowedAudioUrl, playableAudioUrl } from '@/lib/audio';
-import { isAllowedImageUrl } from '@/lib/image';
+import { isAllowedImageUrl, playableImageUrl, withPlayableImageMany } from '@/lib/image';
 import { prismaErrorMessage } from '@/lib/api-error';
 
 const narratorSchema = z.object({
@@ -25,8 +25,12 @@ const narratorSelect = {
   updatedAt: true,
 } as const;
 
-async function playableNarrator<T extends { voiceSampleUrl: string }>(narrator: T) {
-  return { ...narrator, voiceSampleUrl: await playableAudioUrl(narrator.voiceSampleUrl) };
+async function playableNarrator<T extends { imageUrl: string; voiceSampleUrl: string }>(narrator: T) {
+  const [imageUrl, voiceSampleUrl] = await Promise.all([
+    playableImageUrl(narrator.imageUrl),
+    playableAudioUrl(narrator.voiceSampleUrl),
+  ]);
+  return { ...narrator, imageUrl, voiceSampleUrl };
 }
 
 export async function GET() {
@@ -37,7 +41,15 @@ export async function GET() {
     orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
     select: narratorSelect,
   });
-  return NextResponse.json({ narrators: await Promise.all(narrators.map(playableNarrator)) });
+  const withImages = await withPlayableImageMany(narrators);
+  return NextResponse.json({
+    narrators: await Promise.all(
+      withImages.map(async (narrator) => ({
+        ...narrator,
+        voiceSampleUrl: await playableAudioUrl(narrator.voiceSampleUrl),
+      })),
+    ),
+  });
 }
 
 export async function POST(request: NextRequest) {
