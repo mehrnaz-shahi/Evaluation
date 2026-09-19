@@ -670,9 +670,12 @@ export default function EvaluationClient({
               </label>
 
               <p className="mt-1 text-sm leading-6 text-[#8B919D]">
-                می‌توانید درباره لحن، سرعت، مکث‌ها، موسیقی متن یا حس کلی صدا
+                 درباره لحن، سرعت، مکث‌ها، موسیقی متن یا حس کلی صدا
                 صحبت کنید.
               </p>
+              <span className="text-sm text-red-800">
+              از جملات کلی مثل خوب بود یا بد بود استفاده نکنید
+              </span>
 
               <div
                 className="mt-3 grid gap-2 sm:grid-cols-2"
@@ -762,6 +765,7 @@ export default function EvaluationClient({
                     maxLength={3000}
                     onChange={(e) => setComment(e.target.value)}
                     rows={6}
+                    autoFocus={true}
                     placeholder="مثلاً: لحن راوی آرامش‌بخش بود، اما سرعت خواندن در بعضی بخش‌ها کمی زیاد به نظر می‌رسید..."
                     className="
                       mt-4 w-full resize-none rounded-2xl

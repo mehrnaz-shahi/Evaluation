@@ -2,8 +2,24 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  BarChart3,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  Headphones,
+  Loader2,
+  MessageSquareText,
+  Search,
+  Sparkles,
+  Star,
+  Trash2,
+  UserRound,
+  Users,
+} from 'lucide-react';
 import { genderLabel } from '@/lib/profile';
 import AdminShell from '@/components/AdminShell';
+import SelectInput from '@/components/SelectInput';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 
 type EvaluationRow = {
@@ -319,7 +335,12 @@ export default function AdminClient() {
   if (loading) {
     return (
       <AdminShell active={tab} title={tab === 'submissions' ? 'مرور ارزیابی‌ها' : 'کاربران'}>
-        <p className="py-20 text-center text-[#6B7280]">در حال بارگذاری پنل مدیریت...</p>
+        <div className="grid min-h-80 place-items-center rounded-3xl border border-[#E8EAF0] bg-white">
+          <div className="text-center text-[#667085]">
+            <Loader2 className="mx-auto animate-spin text-[#3949AB]" size={30} />
+            <p className="mt-3 text-sm font-bold">در حال آماده‌سازی داشبورد...</p>
+          </div>
+        </div>
       </AdminShell>
     );
   }
@@ -340,90 +361,84 @@ export default function AdminClient() {
         {tab === 'submissions' ? (
           <section className="space-y-6">
 
+            <div className="relative isolate overflow-hidden rounded-4xl bg-[#171D48] p-6 text-white shadow-[0_24px_70px_rgba(23,29,72,.22)] sm:p-8">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_10%,rgba(118,132,255,.38),transparent_28%),radial-gradient(circle_at_85%_100%,rgba(93,76,210,.3),transparent_35%)]" />
+              {/* <div className="absolute inset-y-0 left-0 hidden w-[38%] items-center justify-center opacity-20 lg:flex">
+                <BarChart3 size={190} strokeWidth={1} />
+              </div> */}
+              <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                  <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.22em] text-indigo-200/55">
+                    <Sparkles size={14} />
+                    RESEARCH OVERVIEW
+                  </div>
+                  <h2 className="mt-4 text-2xl font-black sm:text-3xl">مرکز تحلیل ارزیابی‌ها</h2>
+                  <p className="mt-3 max-w-xl text-sm leading-7 text-indigo-100/55">
+                    بازخورد شنوندگان، عملکرد نمونه‌ها و روند مشارکت کاربران را یکجا مرور و تحلیل کنید.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={evaluations.length === 0}
+                    onClick={() => exportAllResults(evaluations, 'csv')}
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/15 disabled:opacity-40"
+                  >
+                    <Download size={15} />
+                    خروجی CSV
+                  </button>
+                  <button
+                    type="button"
+                    disabled={evaluations.length === 0}
+                    onClick={() => exportAllResults(evaluations, 'xls')}
+                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-black text-[#273273] shadow-lg transition hover:-translate-y-0.5 disabled:opacity-40"
+                  >
+                    <FileSpreadsheet size={15} />
+                    خروجی Excel
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* KPI */}
-            <div className="grid gap-4 md:grid-cols-3">
-
-              <article className="group relative overflow-hidden rounded-3xl border border-[#DDE1FF] bg-linear-to-br from-[#3949AB] to-[#6574D8] p-6 text-white shadow-[0_18px_45px_rgba(57,73,171,.18)]">
-                <span className="absolute -top-8 -left-8 h-32 w-32 rounded-full bg-white/10 blur-sm" />
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-xs font-bold text-white/65">
-                      کل ارزیابی‌ها
-                    </p>
-
-                    <p className="mt-3 text-4xl font-black tracking-tight">
-                      {stats.totalEvaluations}
-                    </p>
-
-                    <p className="mt-2 text-xs text-white/55">
-                      ثبت‌شده در سیستم
-                    </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[
+                { label: 'کل ارزیابی‌ها', value: stats.totalEvaluations, hint: 'پاسخ ثبت‌شده', icon: CheckCircle2, color: 'bg-indigo-50 text-indigo-600', accent: 'bg-indigo-500' },
+                { label: 'شرکت‌کنندگان', value: stats.uniqueParticipants, hint: 'کاربر منحصربه‌فرد', icon: Users, color: 'bg-emerald-50 text-emerald-600', accent: 'bg-emerald-500' },
+                { label: 'میانگین امتیاز', value: stats.averageRating || '—', hint: 'از ۵ امتیاز', icon: Star, color: 'bg-amber-50 text-amber-600', accent: 'bg-amber-500' },
+              ].map(({ label, value, hint, icon: Icon, color, accent }) => (
+                <article key={label} className="group relative overflow-hidden rounded-2xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_30px_rgba(31,41,55,.04)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(31,41,55,.08)]">
+                  <span className={`absolute inset-x-0 top-0 h-0.5 ${accent}`} />
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-[11px] font-bold text-[#98A2B3]">{label}</p>
+                      <p className="mt-2 text-3xl font-black tracking-tight text-[#111827]">{value}</p>
+                      <p className="mt-1 text-[10px] text-[#98A2B3]">{hint}</p>
+                    </div>
+                    <span className={`grid h-11 w-11 place-items-center rounded-2xl transition group-hover:scale-105 ${color}`}>
+                      <Icon size={19} />
+                    </span>
                   </div>
-
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-lg font-black backdrop-blur">
-                    ✓
-                  </span>
-                </div>
-              </article>
-
-              <article className="group rounded-3xl border border-[#E7E9EF] bg-white p-6 shadow-[0_8px_30px_rgba(31,41,55,.04)] transition hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_36px_rgba(31,41,55,.08)]">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-xs font-bold text-[#98A2B3]">
-                      شرکت‌کنندگان
-                    </p>
-
-                    <p className="mt-3 text-4xl font-black tracking-tight text-[#111827]">
-                      {stats.uniqueParticipants}
-                    </p>
-
-                    <p className="mt-2 text-xs text-[#98A2B3]">
-                      کاربر منحصربه‌فرد
-                    </p>
-                  </div>
-
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EEF0FF] text-sm font-black text-[#3949AB]">
-                    ◎
-                  </span>
-                </div>
-              </article>
-
-              <article className="group rounded-3xl border border-[#F5E8BE] bg-linear-to-br from-white to-[#FFFBEB] p-6 shadow-[0_8px_30px_rgba(31,41,55,.04)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(31,41,55,.08)]">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-xs font-bold text-[#98A2B3]">
-                      میانگین امتیاز
-                    </p>
-
-                    <p className="mt-3 text-4xl font-black tracking-tight text-[#111827]">
-                      {stats.averageRating || '—'}
-                    </p>
-
-                    <p className="mt-2 text-xs text-[#98A2B3]">
-                      از ۵ امتیاز
-                    </p>
-                  </div>
-
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F5B942]/15 text-lg font-black text-[#D99A00]">
-                    ★
-                  </span>
-                </div>
-              </article>
-
+                </article>
+              ))}
             </div>
 
             {/* Samples overview */}
             <div className="rounded-2xl border border-[#E7E9EF] bg-white">
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F4] px-5 py-5 md:px-6">
-                <div>
-                  <h2 className="font-extrabold text-[#111827]">
-                    عملکرد نمونه‌های صوتی
-                  </h2>
-
-                  <p className="mt-1 text-xs text-[#98A2B3]">
-                    تعداد ارزیابی‌های ثبت‌شده برای هر نمونه
-                  </p>
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EEF0FF] text-[#3949AB]">
+                    <Headphones size={18} />
+                  </span>
+                  <div>
+                    <h2 className="font-extrabold text-[#111827]">
+                      عملکرد نمونه‌های صوتی
+                    </h2>
+                    <p className="mt-1 text-xs text-[#98A2B3]">
+                      تعداد ارزیابی‌های ثبت‌شده برای هر نمونه
+                    </p>
+                  </div>
                 </div>
 
                 <span className="rounded-lg bg-[#F5F6F8] px-3 py-1.5 text-xs font-bold text-[#667085]">
@@ -440,62 +455,77 @@ export default function AdminClient() {
                     </p>
                   </div>
                 ) : (
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid gap-4 md:grid-cols-2">
 
                     {sampleResponseStats.map(
-                      ({ sample, count, average, maxCount }) => (
+                      ({ sample, count, average, maxCount }, index) => (
                         <button
                           key={sample.id}
                           type="button"
                           onClick={() => setSampleFilter(sample.id)}
-                          className={`group rounded-xl border p-4 text-right transition ${
+                          className={`group relative overflow-hidden rounded-3xl border p-5 text-right transition duration-300 ${
                             sampleFilter === sample.id
-                              ? 'border-[#3949AB]/40 bg-[#3949AB]/5'
-                              : 'border-[#E8EAF0] bg-white hover:border-[#C9CCDC] hover:bg-[#FAFBFF]'
+                              ? 'border-[#3949AB]/35 bg-[#F5F6FF] shadow-[0_14px_35px_rgba(57,73,171,.12)]'
+                              : 'border-[#E8EAF0] bg-white shadow-[0_6px_22px_rgba(31,41,55,.035)] hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_38px_rgba(31,41,55,.08)]'
                           }`}
                         >
-                          <div className="flex items-start justify-between gap-4">
+                          <span
+                            className={`absolute inset-y-0 right-0 w-1 ${
+                              sampleFilter === sample.id ? 'bg-[#3949AB]' : 'bg-transparent'
+                            }`}
+                          />
+                          <div className="flex items-start gap-4">
+                            <span
+                              className={`relative grid h-13 w-13 shrink-0 place-items-center rounded-2xl transition ${
+                                sampleFilter === sample.id
+                                  ? 'bg-[#3949AB] text-white shadow-lg shadow-indigo-500/20'
+                                  : 'bg-[#EEF0FF] text-[#3949AB] group-hover:bg-[#E4E7FF]'
+                              }`}
+                            >
+                              <Headphones size={20} />
+                              <span className={`absolute -top-1.5 -left-1.5 grid h-5 w-5 place-items-center rounded-full text-[9px] font-black ${
+                                sampleFilter === sample.id
+                                  ? 'bg-white text-[#3949AB]'
+                                  : 'bg-[#3949AB] text-white'
+                              }`}>
+                                {index + 1}
+                              </span>
+                            </span>
 
-                            <div className="min-w-0">
-                              <p className="truncate font-bold text-[#1F2937]">
-                                {sample.title}
-                              </p>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-black text-[#1F2937]">
+                                    {sample.title}
+                                  </p>
+                                  <span className="mt-1.5 inline-flex rounded-lg bg-[#F2F4F7] px-2.5 py-1 text-[10px] font-bold text-[#667085]">
+                                    {sample.genre.name}
+                                  </span>
+                                </div>
+                                <div className="shrink-0 text-left">
+                                  <p className="text-2xl font-black tracking-tight text-[#3949AB]">{count}</p>
+                                  <p className="mt-0.5 text-[9px] font-bold text-[#98A2B3]">ارزیابی</p>
+                                </div>
+                              </div>
 
-                              <div className="mt-1.5 flex items-center gap-2">
-                                <span className="text-xs text-[#98A2B3]">
-                                  {sample.genre.name}
+                              <div className="mt-4 flex items-center gap-3">
+                                <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#EEF0F4]">
+                                  <div
+                                    className="h-full rounded-full bg-linear-to-l from-[#3949AB] to-[#7A86E3] transition-all duration-500"
+                                    style={{ width: `${Math.round((count / maxCount) * 100)}%` }}
+                                  />
+                                </div>
+                                <span className={`inline-flex min-w-12 items-center justify-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black ${
+                                  average
+                                    ? 'bg-amber-50 text-amber-700'
+                                    : 'bg-[#F5F6F8] text-[#98A2B3]'
+                                }`}>
+                                  <Star size={11} fill={average ? 'currentColor' : 'none'} />
+                                  {average || '—'}
                                 </span>
-
-                                {average && (
-                                  <>
-                                    <span className="text-[#D0D5DD]">•</span>
-                                    <span className="text-xs font-semibold text-[#667085]">
-                                      ★ {average}
-                                    </span>
-                                  </>
-                                )}
                               </div>
                             </div>
-
-                            <span className="shrink-0 text-2xl font-black tracking-tight text-[#3949AB]">
-                              {count}
-                            </span>
                           </div>
-
-                          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#EEF0F4]">
-                            <div
-                              className="h-full rounded-full bg-[#3949AB] transition-all"
-                              style={{
-                                width: `${Math.round(
-                                  (count / maxCount) * 100
-                                )}%`,
-                              }}
-                            />
-                          </div>
-
-                          <p className="mt-2 text-[11px] font-medium text-[#98A2B3]">
-                            {count} ارزیابی
-                          </p>
                         </button>
                       )
                     )}
@@ -510,7 +540,7 @@ export default function AdminClient() {
             <div className="rounded-3xl border border-[#E7E9EF] bg-white p-4 shadow-[0_8px_28px_rgba(31,41,55,.04)] md:p-5">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                 <label className="relative min-w-0 flex-1">
-                  <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]">⌕</span>
+                  <Search className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]" size={17} />
                   <input
                     value={evaluationSearch}
                     onChange={(event) => setEvaluationSearch(event.target.value)}
@@ -519,28 +549,28 @@ export default function AdminClient() {
                   />
                 </label>
 
-                <select
+                <SelectInput
                   id="sample-filter"
                   value={sampleFilter}
                   onChange={(event) => setSampleFilter(event.target.value)}
-                  className="rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] px-4 py-3 text-sm font-medium text-[#344054] outline-none focus:border-[#3949AB] lg:w-64"
+                  containerClassName="lg:w-64"
                 >
                   <option value="all">همه نمونه‌ها</option>
                   {samples.map((sample) => (
                     <option key={sample.id} value={sample.id}>{sample.title}</option>
                   ))}
-                </select>
+                </SelectInput>
 
-                <select
+                <SelectInput
                   value={ratingFilter}
                   onChange={(event) => setRatingFilter(event.target.value)}
-                  className="rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] px-4 py-3 text-sm font-medium text-[#344054] outline-none focus:border-[#3949AB] lg:w-44"
+                  containerClassName="lg:w-44"
                 >
                   <option value="all">همه امتیازها</option>
                   {[5, 4, 3, 2, 1].map((rating) => (
                     <option key={rating} value={rating}>{rating} ستاره</option>
                   ))}
-                </select>
+                </SelectInput>
               </div>
               <div className="mt-3 flex items-center justify-between text-[11px] text-[#98A2B3]">
                 <span>{filteredEvaluations.length} نتیجه نمایش داده می‌شود</span>
@@ -563,6 +593,7 @@ export default function AdminClient() {
             {/* Evaluations */}
             {filteredEvaluations.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
+                <MessageSquareText className="mx-auto mb-3 text-[#B8BEC9]" size={28} />
                 <p className="text-sm font-bold text-[#667085]">
                   هنوز نظری ثبت نشده است.
                 </p>
@@ -779,11 +810,15 @@ export default function AdminClient() {
               </>
             ) : (
               <>
-                <div className="relative overflow-hidden rounded-3xl bg-linear-to-l from-[#20275F] via-[#303A8C] to-[#4D5AC0] p-6 text-white shadow-[0_20px_50px_rgba(57,73,171,.2)] md:p-7">
+                <div className="relative overflow-hidden rounded-4xl bg-[#171D48] p-6 text-white shadow-[0_24px_70px_rgba(23,29,72,.22)] md:p-8">
+                  <span className="absolute inset-0 bg-[radial-gradient(circle_at_12%_10%,rgba(118,132,255,.38),transparent_30%),radial-gradient(circle_at_85%_100%,rgba(93,76,210,.3),transparent_38%)]" />
                   <span className="absolute -top-20 -left-12 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
                   <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                     <div>
-                      <p className="text-xs font-bold text-white/55">جامعه کاربران</p>
+                      <p className="flex items-center gap-2 text-[10px] font-bold tracking-[.2em] text-white/55">
+                        <UserRound size={14} />
+                        USER COMMUNITY
+                      </p>
                       <div className="mt-2 flex items-end gap-3">
                         <p className="text-4xl font-black">{participants.length}</p>
                         <p className="pb-1 text-xs text-white/55">{evaluations.length} پاسخ ثبت‌شده</p>
@@ -812,7 +847,7 @@ export default function AdminClient() {
 
                 <div className="rounded-2xl border border-[#E7E9EF] bg-white p-3 shadow-[0_8px_28px_rgba(31,41,55,.04)]">
                   <label className="relative block">
-                    <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]">⌕</span>
+                    <Search className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]" size={17} />
                     <input
                       value={userSearch}
                       onChange={(event) => setUserSearch(event.target.value)}
@@ -870,7 +905,7 @@ export default function AdminClient() {
                           onClick={() => deleteUser(user)}
                           className="absolute bottom-4 left-4 grid h-9 w-9 place-items-center rounded-xl border border-red-100 bg-red-50 text-xs font-bold text-red-600 opacity-0 transition hover:bg-red-100 group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          {deletingId === user.id ? '...' : '×'}
+                          {deletingId === user.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                         </button>
                       </article>
                     ))}

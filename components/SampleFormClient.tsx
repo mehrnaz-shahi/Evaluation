@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import AdminShell from '@/components/AdminShell';
+import SelectInput from '@/components/SelectInput';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 import { storeAudio } from '@/lib/admin-audio-client';
 
@@ -146,15 +147,12 @@ export default function SampleFormClient({
           </div>
 
           <div>
-            <label className="text-xs font-bold text-[#344054]" htmlFor="genreId">
-              ژانر
-            </label>
-            <select
+            <SelectInput
               id="genreId"
+              label="ژانر"
               value={genreId}
               onChange={(e) => setGenreId(e.target.value)}
               required
-              className="mt-2 w-full rounded-xl border border-[#E2E5EB] bg-[#FAFBFC] px-4 py-3 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
             >
               {genres.length === 0 && <option value="">ابتدا ژانر بسازید</option>}
               {genres.map((item) => (
@@ -162,7 +160,7 @@ export default function SampleFormClient({
                   {item.name}
                 </option>
               ))}
-            </select>
+            </SelectInput>
             {genres.length === 0 && (
               <Link href="/admin/genres/new" className="mt-2 inline-flex text-xs font-bold text-[#3949AB]">
                 افزودن ژانر
@@ -171,18 +169,15 @@ export default function SampleFormClient({
           </div>
 
           <div>
-            <label className="text-xs font-bold text-[#344054]" htmlFor="stage">
-              مرحله استفاده
-            </label>
-            <select
+            <SelectInput
               id="stage"
+              label="مرحله استفاده"
               value={stage}
               onChange={(e) => setStage(Number(e.target.value) === 2 ? 2 : 1)}
-              className="mt-2 w-full rounded-xl border border-[#E2E5EB] bg-[#FAFBFC] px-4 py-3 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
             >
               <option value={1}>مرحله اول · ارزیابی</option>
               <option value={2}>مرحله دوم · نسخه شخصی</option>
-            </select>
+            </SelectInput>
             <p className="mt-2 text-[11px] leading-5 text-[#98A2B3]">
               فایل‌های مرحله اول فقط در ارزیابی اولیه پخش می‌شوند و فایل‌های مرحله دوم فقط در نسخه شخصی.
             </p>

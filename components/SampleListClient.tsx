@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import AdminShell from '@/components/AdminShell';
 import SampleModal, { type EditableSample, type SampleGenre } from '@/components/SampleModal';
+import SelectInput from '@/components/SelectInput';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 import { sampleStageLabel } from '@/lib/sample-stage';
 
@@ -257,23 +258,25 @@ export default function SampleListClient() {
               />
             </label>
             <div className="grid grid-cols-2 gap-2 sm:flex">
-              <select
+              <SelectInput
                 value={genreFilter}
                 onChange={(event) => setGenreFilter(event.target.value)}
-                className="h-12 min-w-36 rounded-xl border border-transparent bg-[#F7F8FA] px-4 text-xs font-bold text-[#475467] outline-none focus:border-[#3949AB]/30"
+                containerClassName="min-w-36"
+                className="text-xs"
               >
                 <option value="all">همه ژانرها</option>
                 {genres.map((genre) => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
-              </select>
-              <select
+              </SelectInput>
+              <SelectInput
                 value={stageFilter}
                 onChange={(event) => setStageFilter(event.target.value)}
-                className="h-12 min-w-32 rounded-xl border border-transparent bg-[#F7F8FA] px-4 text-xs font-bold text-[#475467] outline-none focus:border-[#3949AB]/30"
+                containerClassName="min-w-32"
+                className="text-xs"
               >
                 <option value="all">همه مراحل</option>
                 <option value="1">مرحله اول</option>
                 <option value="2">مرحله دوم</option>
-              </select>
+              </SelectInput>
             </div>
           </div>
           {!loading && (

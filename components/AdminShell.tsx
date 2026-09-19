@@ -143,7 +143,7 @@ export default function AdminShell({
   return (
     <main dir="rtl" className="min-h-screen bg-[#F6F7FB] text-[#111827]">
       <div className="flex min-h-screen">
-        <aside className="sticky top-0 hidden h-screen w-70 shrink-0 flex-col overflow-hidden bg-[#171D48] lg:flex">
+        <aside className="rounded-l-2xl sticky top-0 hidden h-screen w-70 shrink-0 flex-col overflow-hidden bg-[#171D48] lg:flex">
           <SidebarContent active={active} onLogout={logout} />
         </aside>
 
@@ -189,7 +189,7 @@ export default function AdminShell({
           if (event.target === event.currentTarget) setDrawerOpen(false);
         }}
       >
-        <aside className={`flex h-full w-[min(86vw,19rem)] flex-col bg-[#171D48] shadow-2xl transition-transform duration-300 ${
+        <aside className={`rounded-l-2xl flex h-full w-[min(86vw,19rem)] flex-col bg-[#171D48] shadow-2xl transition-transform duration-300 ${
           drawerOpen ? 'translate-x-0' : 'translate-x-full'
         }`}>
           <button

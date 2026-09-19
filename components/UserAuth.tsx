@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ByeLottie from "./ByeLottie";
+import SelectInput from "@/components/SelectInput";
 import { toastError, toastSuccess } from "@/components/ToastHost";
 
 export default function UserAuth() {
@@ -119,7 +120,7 @@ export default function UserAuth() {
 
   return (
     <main dir="rtl" className="min-h-screen bg-[#F7F8FA] p-3 sm:p-5 lg:p-8">
-      <div className="mx-auto flex min-h-[calc(100vh-1.5rem)] max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-[0_20px_70px_rgba(31,41,55,0.08)] sm:min-h-[calc(100vh-2.5rem)] sm:rounded-[2.5rem] lg:min-h-[calc(100vh-4rem)]">
+      <div className="mx-auto flex min-h-[calc(100vh-1.5rem)] max-w-6xl overflow-hidden rounded-4xl bg-white shadow-[0_20px_70px_rgba(31,41,55,0.08)] sm:min-h-[calc(100vh-2.5rem)] sm:rounded-[2.5rem] lg:min-h-[calc(100vh-4rem)]">
         {/* =========================
             BRAND / HERO
         ========================== */}
@@ -130,14 +131,14 @@ export default function UserAuth() {
 
           {/* Audio wave */}
           <div className="absolute bottom-24 left-0 right-0 opacity-70">
-            <div className="flex h-40 items-center justify-center gap-[3px]">
+            <div className="flex h-40 items-center justify-center gap-0.75">
               {Array.from({ length: 70 }).map((_, index) => {
                 const height = 18 + Math.abs(Math.sin(index * 0.45)) * 65;
 
                 return (
                   <span
                     key={index}
-                    className="w-[2px] rounded-full bg-indigo-300/40"
+                    className="w-0.5 rounded-full bg-indigo-300/40"
                     style={{
                       height: `${height.toFixed(0)}px`,
                     }}
@@ -182,7 +183,7 @@ export default function UserAuth() {
             <div className="relative h-36">
               <div className="absolute right-0 top-3 h-40 w-36 rotate-[9deg] rounded-xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-sm" />
 
-              <div className="absolute z-10 right-16 -top-6 h-40 w-36 rotate-[5deg] rounded-xl border border-indigo-300/20 bg-gradient-to-br from-indigo-400/30 to-indigo-900/40 p-3 shadow-2xl">
+              <div className="absolute z-10 right-16 -top-6 h-40 w-36 rotate-[5deg] rounded-xl border border-indigo-300/20 bg-linear-to-br from-indigo-400/30 to-indigo-900/40 p-3 shadow-2xl">
                 <div className="mt-4 h-1 w-1/2 rounded-full bg-indigo-300/70" />
                 <div className="mt-2 h-1 w-full rounded-full bg-white/20" />
                 <div className="mt-8 text-[7px] tracking-[0.2em] text-indigo-200">
@@ -190,7 +191,7 @@ export default function UserAuth() {
                 </div>
               </div>
 
-              <div className="absolute z-20 right-44 top-7 h-40 w-36 rotate-[-10deg] rounded-xl border border-orange-300/20 bg-gradient-to-br from-orange-300/30 to-orange-900/30 p-3 shadow-2xl">
+              <div className="absolute z-20 right-44 top-7 h-40 w-36 rotate-[-10deg] rounded-xl border border-orange-300/20 bg-linear-to-br from-orange-300/30 to-orange-900/30 p-3 shadow-2xl">
                 <div className="mt-5 h-1 w-full rounded-full bg-orange-200/80" />
                 <div className="mt-2 h-1 w-1/2 rounded-full bg-white/20" />
                 <div className="mt-7 text-[7px] tracking-[0.2em] text-orange-100">
@@ -338,32 +339,17 @@ export default function UserAuth() {
                         ارتباطی را تغییر دهید)
                       </span>
                     </label>
-                    <div className="relative">
-                      <select
+                    <div>
+                      <SelectInput
                         id="contactType"
                         value={contactType}
                         onChange={(e) => setContactType(e.target.value)}
-                        className="h-13 w-full appearance-none rounded-xl border border-[#E3E6EC] bg-white px-4 pl-11 text-[#1F2937] outline-none transition focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/8"
                       >
                         <option value="telegram">تلگرام</option>
                         <option value="email">ایمیل</option>
                         <option value="phone">تلفن</option>
                         <option value="other">سایر</option>
-                      </select>
-
-                      <svg
-                        className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
-                        viewBox="0 0 20 20"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                      >
-                        <path
-                          d="M5 7.5L10 12.5L15 7.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
+                      </SelectInput>
                     </div>
                   </div>
                   <Field

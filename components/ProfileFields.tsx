@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import SelectInput from '@/components/SelectInput';
 import { FALLBACK_GENRES, GENDER_OPTIONS } from '@/lib/profile';
 
 export type ProfileFormValues = {
@@ -10,7 +11,7 @@ export type ProfileFormValues = {
   gender: string;
 };
 
-const selectClass =
+const inputClass =
   'h-13 w-full rounded-xl border border-[#E3E6EC] bg-white px-4 text-[#1F2937] outline-none transition focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/8';
 
 export default function ProfileFields({
@@ -60,7 +61,7 @@ export default function ProfileFields({
           value={values.age}
           onChange={(e) => update('age', e.target.value)}
           placeholder="مثلاً ۲۸"
-          className={selectClass}
+          className={inputClass}
         />
       </div>
 
@@ -78,20 +79,17 @@ export default function ProfileFields({
           value={values.audiobooksListened}
           onChange={(e) => update('audiobooksListened', e.target.value)}
           placeholder="مثلاً ۱۲"
-          className={selectClass}
+          className={inputClass}
         />
       </div>
 
       <div>
-        <label htmlFor="favoriteGenre" className="mb-2 block text-sm font-bold text-[#263044]">
-          ژانر مورد علاقه
-        </label>
-        <select
+        <SelectInput
           id="favoriteGenre"
+          label="ژانر مورد علاقه"
           required={required}
           value={values.favoriteGenre}
           onChange={(e) => update('favoriteGenre', e.target.value)}
-          className={selectClass}
         >
           <option value="">انتخاب کنید</option>
           {genres.map((name) => (
@@ -99,19 +97,16 @@ export default function ProfileFields({
               {name}
             </option>
           ))}
-        </select>
+        </SelectInput>
       </div>
 
       <div>
-        <label htmlFor="gender" className="mb-2 block text-sm font-bold text-[#263044]">
-          جنسیت
-        </label>
-        <select
+        <SelectInput
           id="gender"
+          label="جنسیت"
           required={required}
           value={values.gender}
           onChange={(e) => update('gender', e.target.value)}
-          className={selectClass}
         >
           <option value="">انتخاب کنید</option>
           {GENDER_OPTIONS.map((item) => (
@@ -119,7 +114,7 @@ export default function ProfileFields({
               {item.label}
             </option>
           ))}
-        </select>
+        </SelectInput>
       </div>
     </div>
   );

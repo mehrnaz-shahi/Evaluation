@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { FileAudio, Loader2, Upload, X } from 'lucide-react';
+import SelectInput from '@/components/SelectInput';
 import { storeAudio } from '@/lib/admin-audio-client';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 
@@ -172,32 +173,26 @@ export default function SampleModal({
               />
             </label>
 
-            <label className={labelClass}>
-              ژانر
-              <select
-                value={genreId}
-                onChange={(event) => setGenreId(event.target.value)}
-                required
-                className={fieldClass}
-              >
-                {genres.length === 0 && <option value="">ابتدا ژانر بسازید</option>}
-                {genres.map((genre) => (
-                  <option key={genre.id} value={genre.id}>{genre.name}</option>
-                ))}
-              </select>
-            </label>
+            <SelectInput
+              label="ژانر"
+              value={genreId}
+              onChange={(event) => setGenreId(event.target.value)}
+              required
+            >
+              {genres.length === 0 && <option value="">ابتدا ژانر بسازید</option>}
+              {genres.map((genre) => (
+                <option key={genre.id} value={genre.id}>{genre.name}</option>
+              ))}
+            </SelectInput>
 
-            <label className={labelClass}>
-              مرحله استفاده
-              <select
-                value={stage}
-                onChange={(event) => setStage(Number(event.target.value) === 2 ? 2 : 1)}
-                className={fieldClass}
-              >
-                <option value={1}>مرحله اول · ارزیابی</option>
-                <option value={2}>مرحله دوم · نسخه شخصی</option>
-              </select>
-            </label>
+            <SelectInput
+              label="مرحله استفاده"
+              value={stage}
+              onChange={(event) => setStage(Number(event.target.value) === 2 ? 2 : 1)}
+            >
+              <option value={1}>مرحله اول · ارزیابی</option>
+              <option value={2}>مرحله دوم · نسخه شخصی</option>
+            </SelectInput>
 
             <label className={labelClass}>
               نویسنده
