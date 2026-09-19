@@ -34,19 +34,12 @@ export default function CompleteClient() {
 
         </p>
         <p className="mt-4 leading-8 text-[#6B7280]">
-          داده‌های شما در این مرحله برای مدل‌سازی سلیقه صوتی شما استفاده شده است.
-          حالا می‌توانید مرحله دوم را شروع کنید و نمونه‌های شخصی‌سازی‌شده را ارزیابی کنید.
+          داده‌های شما در این مرحله برای مدل‌سازی سلیقه صوتی شما استفاده شده و در مرحله دوم به شما نمونه‌های شخصی‌سازی‌شده خودتان را ارائه خواهیم کرد و می‌توانید شخصیت صوتی خود را ببینید.
         </p>
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
-          <Link
-            href="/evaluate/stage-2"
-            className="inline-flex justify-center rounded-2xl bg-[#3949AB] px-7 py-3 font-bold text-white"
-          >
-            شروع مرحله دوم
-          </Link>
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Link
             href="/evaluate?start=0"
-            className="inline-flex justify-center rounded-2xl border border-[#E5E7EB] px-7 py-3 font-bold text-[#1F2937]"
+            className="inline-flex justify-center rounded-2xl bg-[#3949AB] px-7 py-3 font-bold text-white"
           >
             بازگشت به ارزیابی
           </Link>
