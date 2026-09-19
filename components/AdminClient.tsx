@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { genderLabel } from '@/lib/profile';
 import AdminShell from '@/components/AdminShell';
+import ConfirmModal from '@/components/ConfirmModal';
 import SelectInput from '@/components/SelectInput';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 
@@ -177,6 +178,7 @@ export default function AdminClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deletingId, setDeletingId] = useState('');
+  const [pendingDeleteUser, setPendingDeleteUser] = useState<ParticipantRow | null>(null);
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
 
@@ -295,14 +297,9 @@ export default function AdminClient() {
     return { totalEvaluations: items.length, uniqueParticipants, averageRating };
   }
 
-  async function deleteUser(user: ParticipantRow) {
-    const label = user.username || user.name || user.publicId;
-    const confirmed = window.confirm(
-      user._count.evaluations > 0
-        ? `کاربر «${label}» و ${user._count.evaluations} نظر او حذف می‌شود. ادامه می‌دهید؟`
-        : `کاربر «${label}» حذف شود؟`,
-    );
-    if (!confirmed) return;
+  async function confirmDeleteUser() {
+    if (!pendingDeleteUser) return;
+    const user = pendingDeleteUser;
 
     setDeletingId(user.id);
     try {
@@ -324,6 +321,7 @@ export default function AdminClient() {
           : sample
       )));
       if (selectedUserId === user.publicId) setSelectedUserId('');
+      setPendingDeleteUser(null);
       toastSuccess('کاربر و نظرات او حذف شد.');
     } catch (e) {
       toastError(e instanceof Error ? e.message : 'خطای ناشناخته');
@@ -720,8 +718,8 @@ export default function AdminClient() {
                         ['کتاب شنیده', selectedUser.audiobooksListened ?? '—'],
                       ].map(([label, value]) => (
                         <div key={label} className="rounded-2xl bg-[#F7F8FC] p-3">
-                          <p className="text-[10px] text-[#98A2B3]">{label}</p>
-                          <p className="mt-1 font-bold text-[#344054]">{value}</p>
+                          <p className="min-w-24 text-[10px] text-[#98A2B3]">{label}</p>
+                          <p className="mt-1 font-bold text-[#344054] min-w-32">{value}</p>
                         </div>
                       ))}
                     </div>
@@ -750,7 +748,7 @@ export default function AdminClient() {
                     <button
                       type="button"
                       disabled={deletingId === selectedUser.id}
-                      onClick={() => deleteUser(selectedUser)}
+                      onClick={() => setPendingDeleteUser(selectedUser)}
                       className="rounded-xl border border-red-100 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {deletingId === selectedUser.id ? 'در حال حذف...' : 'حذف کاربر و نظرات'}
@@ -902,7 +900,7 @@ export default function AdminClient() {
                           type="button"
                           aria-label={`حذف ${user.username || user.name}`}
                           disabled={deletingId === user.id}
-                          onClick={() => deleteUser(user)}
+                          onClick={() => setPendingDeleteUser(user)}
                           className="absolute bottom-4 left-4 grid h-9 w-9 place-items-center rounded-xl border border-red-100 bg-red-50 text-xs font-bold text-red-600 opacity-0 transition hover:bg-red-100 group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           {deletingId === user.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
@@ -917,6 +915,24 @@ export default function AdminClient() {
           </section>
 
         ) : null}
+
+      <ConfirmModal
+        open={Boolean(pendingDeleteUser)}
+        title="حذف کاربر"
+        description={
+          pendingDeleteUser
+            ? pendingDeleteUser._count.evaluations > 0
+              ? `کاربر «${pendingDeleteUser.username || pendingDeleteUser.name || pendingDeleteUser.publicId}» و ${pendingDeleteUser._count.evaluations} نظر او حذف می‌شود. این عمل قابل بازگشت نیست.`
+              : `کاربر «${pendingDeleteUser.username || pendingDeleteUser.name || pendingDeleteUser.publicId}» حذف شود؟ این عمل قابل بازگشت نیست.`
+            : ''
+        }
+        confirmLabel="حذف کاربر"
+        loading={Boolean(pendingDeleteUser && deletingId === pendingDeleteUser.id)}
+        onConfirm={() => void confirmDeleteUser()}
+        onCancel={() => {
+          if (!deletingId) setPendingDeleteUser(null);
+        }}
+      />
     </AdminShell>
   );
 }

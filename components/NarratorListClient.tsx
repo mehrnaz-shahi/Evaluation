@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AdminShell from "@/components/AdminShell";
+import ConfirmModal from "@/components/ConfirmModal";
 import FileUploader from "@/components/FileUploader";
 import HorizontalCarousel from "@/components/HorizontalCarousel";
 import { toastError, toastSuccess } from "@/components/ToastHost";
@@ -27,6 +28,7 @@ export default function NarratorListClient() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<Narrator | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -153,8 +155,9 @@ export default function NarratorListClient() {
     }
   }
 
-  async function deleteNarrator(narrator: Narrator) {
-    if (!window.confirm(`راوی «${narrator.name}» و فایل‌های او حذف شوند؟`)) return;
+  async function confirmDeleteNarrator() {
+    if (!pendingDelete) return;
+    const narrator = pendingDelete;
     setBusyId(narrator.id);
     try {
       const response = await fetch(`/api/admin/narrators/${narrator.id}`, {
@@ -164,6 +167,7 @@ export default function NarratorListClient() {
       if (!response.ok) throw new Error(data.error || "حذف راوی انجام نشد.");
       setNarrators((current) => current.filter((item) => item.id !== narrator.id));
       setActiveIndex((current) => Math.max(0, Math.min(current, narrators.length - 2)));
+      setPendingDelete(null);
       toastSuccess("راوی حذف شد.");
     } catch (caught) {
       toastError(caught instanceof Error ? caught.message : "حذف راوی انجام نشد.");
@@ -233,7 +237,7 @@ export default function NarratorListClient() {
                 }}
                 onDelete={(item) => {
                   const narrator = narrators.find((entry) => entry.id === item.id);
-                  if (narrator) void deleteNarrator(narrator);
+                  if (narrator) setPendingDelete(narrator);
                 }}
                 gap={138}
                 zStep={145}
@@ -379,6 +383,22 @@ export default function NarratorListClient() {
           </form>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(pendingDelete)}
+        title="حذف راوی"
+        description={
+          pendingDelete
+            ? `راوی «${pendingDelete.name}» و فایل‌های او حذف شوند؟ این عمل قابل بازگشت نیست.`
+            : ""
+        }
+        confirmLabel="حذف راوی"
+        loading={Boolean(pendingDelete && busyId === pendingDelete.id)}
+        onConfirm={() => void confirmDeleteNarrator()}
+        onCancel={() => {
+          if (!busyId) setPendingDelete(null);
+        }}
+      />
     </AdminShell>
   );
 }

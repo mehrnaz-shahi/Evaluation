@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AudioLines,
-  BarChart3,
+  BarChart4,
   BookOpen,
   ChevronLeft,
   Headphones,
@@ -20,6 +20,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import AdminShell from '@/components/AdminShell';
+import ConfirmModal from '@/components/ConfirmModal';
 import SampleModal, { type EditableSample, type SampleGenre } from '@/components/SampleModal';
 import SelectInput from '@/components/SelectInput';
 import { toastError, toastSuccess } from '@/components/ToastHost';
@@ -101,6 +102,7 @@ export default function SampleListClient() {
   const [genreFilter, setGenreFilter] = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<EditableSample | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<EditableSample | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -155,19 +157,16 @@ export default function SampleListClient() {
     });
   }
 
-  async function deleteSample(sample: EditableSample) {
-    const confirmed = window.confirm(
-      sample._count.evaluations > 0
-        ? `نمونه «${sample.title}» و ${sample._count.evaluations} نظر مرتبط با آن حذف می‌شود. ادامه می‌دهید؟`
-        : `نمونه «${sample.title}» از پایگاه داده حذف شود؟`,
-    );
-    if (!confirmed) return;
+  async function confirmDeleteSample() {
+    if (!pendingDelete) return;
+    const sample = pendingDelete;
     setBusyId(sample.id);
     try {
       const response = await fetch(`/api/admin/samples/${sample.id}`, { method: 'DELETE' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'حذف نمونه انجام نشد.');
       setSamples((current) => current.filter((item) => item.id !== sample.id));
+      setPendingDelete(null);
       toastSuccess('نمونه صوتی حذف شد.');
     } catch (error) {
       toastError(error instanceof Error ? error.message : 'حذف نمونه انجام نشد.');
@@ -213,7 +212,7 @@ export default function SampleListClient() {
                   <Plus size={18} />
                   نمونه صوتی جدید
                 </button>
-                <span className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/6 px-4 py-3 text-xs font-bold text-indigo-100/65 backdrop-blur">
+                <span className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/6 px-4 py-4.5 text-xs font-bold text-indigo-100/65 backdrop-blur">
                   <Headphones size={16} />
                   {samples.length} فایل در کتابخانه
                 </span>
@@ -228,7 +227,7 @@ export default function SampleListClient() {
               { label: 'کل نمونه‌ها', value: samples.length, icon: Headphones, color: 'bg-indigo-50 text-indigo-600', accent: 'bg-indigo-500' },
               { label: 'بازخوردها', value: totalEvaluations, icon: MessageSquareText, color: 'bg-emerald-50 text-emerald-600', accent: 'bg-emerald-500' },
               { label: 'ژانرهای فعال', value: genresCount, icon: BookOpen, color: 'bg-amber-50 text-amber-600', accent: 'bg-amber-500' },
-              { label: 'مرحله دوم', value: samples.filter((item) => item.stage === 2).length, icon: BarChart3, color: 'bg-rose-50 text-rose-600', accent: 'bg-rose-500' },
+              { label: 'مرحله دوم', value: samples.filter((item) => item.stage === 2).length, icon: BarChart4, color: 'bg-rose-50 text-rose-600', accent: 'bg-rose-500' },
             ].map(({ label, value, icon: Icon, color, accent }) => (
               <article key={label} className="group relative overflow-hidden rounded-2xl border border-[#E8EAF0] bg-white p-4 shadow-[0_8px_26px_rgba(16,24,40,.035)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(16,24,40,.07)] sm:p-5">
                 <span className={`absolute inset-x-0 top-0 h-0.5 ${accent}`} />
@@ -401,7 +400,7 @@ export default function SampleListClient() {
                           type="button"
                           aria-label={`حذف ${sample.title}`}
                           disabled={busyId === sample.id}
-                          onClick={() => deleteSample(sample)}
+                          onClick={() => setPendingDelete(sample)}
                           className="grid h-9 w-9 place-items-center rounded-xl text-red-500 transition hover:bg-red-50 disabled:opacity-40"
                         >
                           {busyId === sample.id ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
@@ -422,6 +421,24 @@ export default function SampleListClient() {
         genres={genres}
         onClose={() => setModalOpen(false)}
         onSaved={saveSample}
+      />
+
+      <ConfirmModal
+        open={Boolean(pendingDelete)}
+        title="حذف نمونه صوتی"
+        description={
+          pendingDelete
+            ? pendingDelete._count.evaluations > 0
+              ? `نمونه «${pendingDelete.title}» و ${pendingDelete._count.evaluations} نظر مرتبط با آن حذف می‌شود. این عمل قابل بازگشت نیست.`
+              : `نمونه «${pendingDelete.title}» از پایگاه داده حذف شود؟ این عمل قابل بازگشت نیست.`
+            : ''
+        }
+        confirmLabel="حذف نمونه"
+        loading={Boolean(pendingDelete && busyId === pendingDelete.id)}
+        onConfirm={() => void confirmDeleteSample()}
+        onCancel={() => {
+          if (!busyId) setPendingDelete(null);
+        }}
       />
     </AdminShell>
   );

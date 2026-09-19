@@ -4,7 +4,9 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AdminShell from '@/components/AdminShell';
+import ConfirmModal from '@/components/ConfirmModal';
 import { toastError, toastSuccess } from '@/components/ToastHost';
+import { Edit3, Search, Trash, XIcon } from 'lucide-react';
 
 type Genre = {
   id: string;
@@ -25,6 +27,7 @@ export default function GenreListClient() {
   const [busyId, setBusyId] = useState('');
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState<GenreModal | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Genre | null>(null);
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -115,19 +118,25 @@ export default function GenreListClient() {
     }
   }
 
-  async function deleteGenre(genre: Genre) {
+  async function requestDeleteGenre(genre: Genre) {
     const sampleCount = genre._count?.samples ?? 0;
     if (sampleCount > 0) {
       toastError('ابتدا نمونه‌های این ژانر را حذف کنید.');
       return;
     }
-    if (!window.confirm(`ژانر «${genre.name}» حذف شود؟`)) return;
+    setPendingDelete(genre);
+  }
+
+  async function confirmDeleteGenre() {
+    if (!pendingDelete) return;
+    const genre = pendingDelete;
     setBusyId(genre.id);
     try {
       const res = await fetch(`/api/admin/genres/${genre.id}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'حذف ژانر انجام نشد.');
       setGenres((prev) => prev.filter((item) => item.id !== genre.id));
+      setPendingDelete(null);
       toastSuccess('ژانر حذف شد.');
     } catch (e) {
       toastError(e instanceof Error ? e.message : 'حذف ژانر انجام نشد.');
@@ -152,6 +161,7 @@ export default function GenreListClient() {
       <section className="relative mb-6 overflow-hidden rounded-3xl bg-linear-to-l from-[#20275F] via-[#3949AB] to-[#6574D8] p-6 text-white shadow-[0_20px_50px_rgba(57,73,171,.18)] md:p-8">
         <span className="absolute -top-20 -left-10 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <button onClick={() => toastSuccess('test')} className='bg-white p-4 text-black'>TOast</button>
           <div>
             <p className="text-[10px] font-bold tracking-[.2em] text-white/50">CONTENT TAXONOMY</p>
             <h2 className="mt-2 text-2xl font-black">کتابخانه ژانرها</h2>
@@ -184,14 +194,14 @@ export default function GenreListClient() {
         </div>
       ) : (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+          <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_auto_auto] items-center">
             <label className="relative">
-              <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]">⌕</span>
+            <Search className="absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]" size={17} />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="جست‌وجوی ژانر..."
-                className="w-full rounded-2xl border border-[#E2E5EB] bg-white py-3 pr-11 pl-4 text-sm outline-none shadow-[0_6px_22px_rgba(31,41,55,.035)] transition focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/10"
+                className="w-full rounded-2xl border border-[#E2E5EB] bg-white py-4.5 pr-11 pl-4 text-sm outline-none shadow-[0_6px_22px_rgba(31,41,55,.035)] transition focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/10"
               />
             </label>
             <div className="rounded-2xl border border-[#E7E9EF] bg-white px-5 py-3 text-center">
@@ -253,16 +263,16 @@ export default function GenreListClient() {
                         onClick={() => openEdit(genre)}
                         className="grid h-9 w-9 place-items-center rounded-xl border border-[#E2E5EB] text-xs font-bold text-[#344054] hover:bg-[#F8F9FC]"
                       >
-                        ✎
+                        <Edit3 size={17} />
                       </button>
                       <button
                         type="button"
                         aria-label={`حذف ${genre.name}`}
                         disabled={busyId === genre.id}
-                        onClick={() => deleteGenre(genre)}
+                        onClick={() => void requestDeleteGenre(genre)}
                         className="grid h-9 w-9 place-items-center rounded-xl border border-red-100 bg-red-50 text-sm font-bold text-red-600 hover:bg-red-100 disabled:opacity-40"
                       >
-                        {busyId === genre.id ? '…' : '×'}
+                        {busyId === genre.id ? '…' : <Trash size={17} />}
                       </button>
                     </div>
                   </article>
@@ -296,7 +306,7 @@ export default function GenreListClient() {
                 disabled={submitting}
                 className="grid h-9 w-9 place-items-center rounded-full bg-[#F3F4F7] text-[#667085] disabled:opacity-40"
               >
-                ×
+               <XIcon size={16} />
               </button>
             </div>
 
@@ -343,6 +353,22 @@ export default function GenreListClient() {
           </form>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(pendingDelete)}
+        title="حذف ژانر"
+        description={
+          pendingDelete
+            ? `ژانر «${pendingDelete.name}» حذف شود؟ این عمل قابل بازگشت نیست.`
+            : ''
+        }
+        confirmLabel="حذف ژانر"
+        loading={Boolean(pendingDelete && busyId === pendingDelete.id)}
+        onConfirm={() => void confirmDeleteGenre()}
+        onCancel={() => {
+          if (!busyId) setPendingDelete(null);
+        }}
+      />
     </AdminShell>
   );
 }

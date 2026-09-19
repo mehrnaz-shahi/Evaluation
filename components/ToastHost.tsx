@@ -1,5 +1,6 @@
 'use client';
 
+import { XIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export type ToastKind = 'success' | 'error' | 'info';
@@ -63,7 +64,7 @@ export default function ToastHost() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-4 z-[100] flex flex-col items-center gap-2 px-4"
+      className="pointer-events-none fixed top-4 left-4 z-100 flex max-w-[min(24rem,calc(100vw-2rem))] flex-col items-stretch gap-2"
     >
       {items.map((item) => (
         <div
@@ -79,7 +80,7 @@ export default function ToastHost() {
             onClick={() => setItems((prev) => prev.filter((entry) => entry.id !== item.id))}
             className="mr-1 grid h-6 w-6 shrink-0 place-items-center rounded-full opacity-50 transition hover:opacity-100"
           >
-            ×
+            <XIcon size={16} />
           </button>
         </div>
       ))}

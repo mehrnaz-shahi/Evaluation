@@ -17,6 +17,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import AdminShell from '@/components/AdminShell';
+import ConfirmModal from '@/components/ConfirmModal';
 import SampleModal, { type EditableSample, type SampleGenre } from '@/components/SampleModal';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 import { sampleStageLabel } from '@/lib/sample-stage';
@@ -58,6 +59,7 @@ export default function SampleDetailClient({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [genres, setGenres] = useState<SampleGenre[]>([]);
   const [editOpen, setEditOpen] = useState(false);
 
@@ -87,19 +89,14 @@ export default function SampleDetailClient({ id }: { id: string }) {
     })();
   }, [id, router]);
 
-  async function deleteSample() {
+  async function confirmDeleteSample() {
     if (!sample) return;
-    const confirmed = window.confirm(
-      sample._count.evaluations > 0
-        ? `نمونه «${sample.title}» و ${sample._count.evaluations} نظر مرتبط با آن حذف می‌شود. ادامه می‌دهید؟`
-        : `نمونه «${sample.title}» از پایگاه داده حذف شود؟`,
-    );
-    if (!confirmed) return;
     setDeleting(true);
     try {
       const res = await fetch(`/api/admin/samples/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'حذف نمونه انجام نشد.');
+      setConfirmOpen(false);
       toastSuccess('نمونه صوتی حذف شد.');
       router.push('/admin/samples');
       router.refresh();
@@ -174,7 +171,7 @@ export default function SampleDetailClient({ id }: { id: string }) {
                 <button
                   type="button"
                   disabled={deleting}
-                  onClick={deleteSample}
+                  onClick={() => setConfirmOpen(true)}
                   className="inline-flex items-center gap-2 rounded-xl border border-red-200/20 bg-red-500/75 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-red-500 disabled:opacity-40"
                 >
                   {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
@@ -297,6 +294,24 @@ export default function SampleDetailClient({ id }: { id: string }) {
           }}
         />
       )}
+
+      <ConfirmModal
+        open={confirmOpen}
+        title="حذف نمونه صوتی"
+        description={
+          sample
+            ? sample._count.evaluations > 0
+              ? `نمونه «${sample.title}» و ${sample._count.evaluations} نظر مرتبط با آن حذف می‌شود. این عمل قابل بازگشت نیست.`
+              : `نمونه «${sample.title}» از پایگاه داده حذف شود؟ این عمل قابل بازگشت نیست.`
+            : ''
+        }
+        confirmLabel="حذف نمونه"
+        loading={deleting}
+        onConfirm={() => void confirmDeleteSample()}
+        onCancel={() => {
+          if (!deleting) setConfirmOpen(false);
+        }}
+      />
     </AdminShell>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft, ArrowRight, Edit3, Pause, Play, Trash } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type HorizontalCarouselItem = {
@@ -52,55 +53,6 @@ function wrapDelta(index: number, position: number, count: number) {
   while (delta > half) delta -= count;
   while (delta < -half) delta += count;
   return delta;
-}
-
-function ArrowIcon({ flipped = false }: { flipped?: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className={`h-4 w-4 ${flipped ? "rotate-180" : ""}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <path d="M5 12h14M14 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function PlayIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-8 w-8" fill="currentColor">
-      <path d="M8.5 6.8v10.4c0 .7.8 1.1 1.4.7l8-5.2c.5-.4.5-1.1 0-1.4l-8-5.2c-.6-.4-1.4 0-1.4.7Z" />
-    </svg>
-  );
-}
-
-function PauseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-8 w-8" fill="currentColor">
-      <rect x="7" y="6" width="3.5" height="12" rx="1" />
-      <rect x="13.5" y="6" width="3.5" height="12" rx="1" />
-    </svg>
-  );
-}
-
-function EditIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" strokeLinejoin="round" />
-      <path d="M13 6.5 17.5 11" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function DeleteIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <path d="M5 7h14M10 7V5h4v2M8 7l.8 12h6.4L16 7" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
 }
 
 /**
@@ -353,9 +305,9 @@ export default function HorizontalCarousel({
                           data-capsule-action="edit"
                           aria-label={`ویرایش ${item.title}`}
                           onClick={() => onEdit(item)}
-                          className="grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur transition hover:scale-105 hover:bg-white hover:text-[#101322]"
+                          className="grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur transition hover:scale-105 hover:bg-white hover:text-[#101322]"
                         >
-                          <EditIcon />
+                          <Edit3 size={20} />
                         </button>
                       )}
 
@@ -365,9 +317,9 @@ export default function HorizontalCarousel({
                           data-capsule-action="play"
                           aria-label={isPlaying ? `توقف صدای ${item.title}` : `پخش صدای ${item.title}`}
                           onClick={() => togglePlay(item)}
-                          className="grid h-12 w-12 place-items-center rounded-full border border-white/30 bg-white text-[#101322] shadow-[0_10px_30px_rgba(0,0,0,.35)] transition hover:scale-105"
+                          className="grid h-14 w-14 place-items-center rounded-full border border-white/30 bg-white text-[#101322] shadow-[0_10px_30px_rgba(0,0,0,.35)] transition hover:scale-105"
                         >
-                          {isPlaying ? <PauseIcon /> : <PlayIcon />}
+                          {isPlaying ? <Pause size={17} /> : <Play size={17} />}
                         </button>
                       )}
 
@@ -377,9 +329,9 @@ export default function HorizontalCarousel({
                           data-capsule-action="delete"
                           aria-label={`حذف ${item.title}`}
                           onClick={() => onDelete(item)}
-                          className="grid h-9 w-9 place-items-center rounded-full border border-red-200/40 bg-red-500/80 text-white backdrop-blur transition hover:scale-105 hover:bg-red-500"
+                          className="grid h-10 w-10 place-items-center rounded-full border border-red-200/40 bg-red-500/80 text-white backdrop-blur transition hover:scale-105 hover:bg-red-500"
                         >
-                          <DeleteIcon />
+                          <Trash size={20} />
                         </button>
                       )}
                     </div>
@@ -408,7 +360,7 @@ export default function HorizontalCarousel({
             onClick={() => goTo(activeIndex - 1)}
             className="grid h-11 w-11 place-items-center rounded-full border border-white/20 text-white/75 transition hover:bg-white hover:text-[#101322]"
           >
-            <ArrowIcon flipped />
+            <ArrowLeft size={17} />
           </button>
           <div className="flex items-center gap-1.5">
             {items.map((item, index) => {
@@ -432,7 +384,7 @@ export default function HorizontalCarousel({
             onClick={() => goTo(activeIndex + 1)}
             className="grid h-11 w-11 place-items-center rounded-full border border-white/20 text-white/75 transition hover:bg-white hover:text-[#101322]"
           >
-            <ArrowIcon />
+            <ArrowRight size={17} />
           </button>
         </div>
       )}

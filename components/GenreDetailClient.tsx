@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AdminShell from '@/components/AdminShell';
+import ConfirmModal from '@/components/ConfirmModal';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 
 type GenreDetail = {
@@ -36,6 +37,7 @@ export default function GenreDetailClient({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -104,18 +106,23 @@ export default function GenreDetailClient({ id }: { id: string }) {
     }
   }
 
-  async function deleteGenre() {
+  function requestDeleteGenre() {
     if (!genre) return;
     if (genre.samples.length > 0) {
       toastError('ابتدا نمونه‌های این ژانر را حذف کنید.');
       return;
     }
-    if (!window.confirm(`ژانر «${genre.name}» حذف شود؟`)) return;
+    setConfirmOpen(true);
+  }
+
+  async function confirmDeleteGenre() {
+    if (!genre) return;
     setDeleting(true);
     try {
       const res = await fetch(`/api/admin/genres/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'حذف ژانر انجام نشد.');
+      setConfirmOpen(false);
       toastSuccess('ژانر حذف شد.');
       router.push('/admin/genres');
       router.refresh();
@@ -164,7 +171,7 @@ export default function GenreDetailClient({ id }: { id: string }) {
                 <button
                   type="button"
                   disabled={deleting}
-                  onClick={deleteGenre}
+                  onClick={requestDeleteGenre}
                   className="rounded-xl border border-red-200/30 bg-red-500/80 px-4 py-2.5 text-xs font-bold text-white hover:bg-red-500 disabled:opacity-40"
                 >
                   {deleting ? 'در حال حذف...' : 'حذف'}
@@ -269,6 +276,22 @@ export default function GenreDetailClient({ id }: { id: string }) {
           </form>
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmOpen}
+        title="حذف ژانر"
+        description={
+          genre
+            ? `ژانر «${genre.name}» حذف شود؟ این عمل قابل بازگشت نیست.`
+            : ''
+        }
+        confirmLabel="حذف ژانر"
+        loading={deleting}
+        onConfirm={() => void confirmDeleteGenre()}
+        onCancel={() => {
+          if (!deleting) setConfirmOpen(false);
+        }}
+      />
     </AdminShell>
   );
 }
