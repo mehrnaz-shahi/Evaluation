@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { genderLabel } from '@/lib/profile';
+import AdminShell from '@/components/AdminShell';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 
 type EvaluationRow = {
@@ -206,7 +207,12 @@ export default function AdminClient() {
       router.replace('/admin/genres');
       return;
     }
-    if (requestedTab === 'users') setTab('users');
+    if (requestedTab === 'users') {
+      setTab('users');
+      return;
+    }
+    setTab('submissions');
+    setSelectedUserId('');
   }, [requestedTab, router]);
 
   const filteredEvaluations = useMemo(() => {
@@ -265,12 +271,6 @@ export default function AdminClient() {
     );
   }, [participants, userSearch]);
 
-  async function logout() {
-    await fetch('/api/admin/logout', { method: 'POST' });
-    router.replace('/admin/login');
-    router.refresh();
-  }
-
   function computeStats(items: EvaluationRow[]) {
     const uniqueParticipants = new Set(items.map((item) => item.participant.publicId)).size;
     const averageRating = items.length
@@ -318,278 +318,25 @@ export default function AdminClient() {
 
   if (loading) {
     return (
-      <main className="min-h-screen grid place-items-center p-6">
-        <p className="text-[#6B7280]">در حال بارگذاری پنل مدیریت...</p>
-      </main>
+      <AdminShell active={tab} title={tab === 'submissions' ? 'مرور ارزیابی‌ها' : 'کاربران'}>
+        <p className="py-20 text-center text-[#6B7280]">در حال بارگذاری پنل مدیریت...</p>
+      </AdminShell>
     );
   }
 
   if (error) {
     return (
-      <main className="min-h-screen grid place-items-center p-6">
+      <AdminShell active={tab} title={tab === 'submissions' ? 'مرور ارزیابی‌ها' : 'کاربران'}>
         <div className="rounded-3xl bg-white p-8 text-center soft-shadow">
           <p className="text-[#1F2937]">{error}</p>
           <button onClick={() => location.reload()} className="mt-5 rounded-2xl bg-[#3949AB] px-6 py-3 font-bold text-white">تلاش دوباره</button>
         </div>
-      </main>
+      </AdminShell>
     );
   }
 
   return (
-<main
-  dir="rtl"
-  className="min-h-screen bg-[#F6F7FB] text-[#111827]"
->
-  <div className="flex min-h-screen">
-
-    {/* Sidebar */}
-    <aside className="sticky top-0 hidden h-screen w-62.5 shrink-0 border-l border-[#E8EAF0] bg-white lg:flex lg:flex-col">
-
-      {/* Brand */}
-      <div className="flex h-19 items-center border-b border-[#F0F1F5] px-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3949AB] text-lg font-black text-white shadow-sm">
-            A
-          </div>
-
-          <div>
-            <p className="text-sm font-extrabold tracking-tight text-[#111827]">
-              Audiobook
-            </p>
-            <p className="text-[11px] font-medium text-[#9CA3AF]">
-              Evaluation Panel
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Navigation */}
-      <nav className="flex-1 px-3 py-6">
-
-        <p className="mb-3 px-3 text-[10px] font-bold tracking-widest text-[#9CA3AF]">
-          مدیریت
-        </p>
-
-        <div className="space-y-1">
-
-          <button
-            type="button"
-            onClick={() => {
-              setTab('submissions');
-              setSelectedUserId('');
-            }}
-            className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-bold transition ${
-              tab === 'submissions'
-                ? 'bg-[#3949AB]/10 text-[#3949AB]'
-                : 'text-[#667085] hover:bg-[#F7F8FC] hover:text-[#1F2937]'
-            }`}
-          >
-            <span
-              className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs ${
-                tab === 'submissions'
-                  ? 'bg-[#3949AB] text-white'
-                  : 'bg-[#F3F4F7] text-[#667085]'
-              }`}
-            >
-              ✓
-            </span>
-
-            <span>نظرات کاربران</span>
-
-            {tab === 'submissions' && (
-              <span className="mr-auto h-1.5 w-1.5 rounded-full bg-[#3949AB]" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setTab('users');
-              setSelectedUserId('');
-            }}
-            className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-bold transition ${
-              tab === 'users'
-                ? 'bg-[#3949AB]/10 text-[#3949AB]'
-                : 'text-[#667085] hover:bg-[#F7F8FC] hover:text-[#1F2937]'
-            }`}
-          >
-            <span
-              className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs ${
-                tab === 'users'
-                  ? 'bg-[#3949AB] text-white'
-                  : 'bg-[#F3F4F7] text-[#667085]'
-              }`}
-            >
-              ☺
-            </span>
-
-            <span>کاربران</span>
-
-            {tab === 'users' && (
-              <span className="mr-auto h-1.5 w-1.5 rounded-full bg-[#3949AB]" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => router.push('/admin/samples')}
-            className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-bold text-[#667085] transition hover:bg-[#F7F8FC] hover:text-[#1F2937]"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F7] text-xs text-[#667085]">
-              ♪
-            </span>
-            <span>نمونه‌های صوتی</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => router.push('/admin/narrators')}
-            className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-bold text-[#667085] transition hover:bg-[#F7F8FC] hover:text-[#1F2937]"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F7] text-xs text-[#667085]">
-              ◉
-            </span>
-            <span>راوی‌ها</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => router.push('/admin/genres')}
-            className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-sm font-bold text-[#667085] transition hover:bg-[#F7F8FC] hover:text-[#1F2937]"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F7] text-xs text-[#667085]">
-              ◈
-            </span>
-            <span>ژانرها</span>
-          </button>
-
-        </div>
-
-        <div className="my-7 h-px bg-[#F0F1F5]" />
-
-        <p className="mb-3 px-3 text-[10px] font-bold tracking-widest text-[#9CA3AF]">
-          وضعیت
-        </p>
-
-        <div className="rounded-2xl bg-[#F8F9FC] p-3">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span className="text-xs font-semibold text-[#667085]">
-              سیستم فعال است
-            </span>
-          </div>
-
-          <p className="mt-2 text-[11px] leading-5 text-[#98A2B3]">
-            پنل ارزیابی نمونه‌های کتاب صوتی
-          </p>
-        </div>
-      </nav>
-
-      {/* Sidebar footer */}
-      <div className="border-t border-[#F0F1F5] p-4">
-        <button
-          type="button"
-          onClick={logout}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-[#667085] transition hover:bg-red-50 hover:text-red-600"
-        >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F5F6F8] text-xs">
-            ↪
-          </span>
-
-          خروج از حساب
-        </button>
-      </div>
-    </aside>
-
-    {/* Main */}
-    <div className="min-w-0 flex-1">
-
-      {/* Top bar */}
-      <header className="sticky top-0 z-20 border-b border-[#E8EAF0] bg-[#F6F7FB]/90 backdrop-blur-xl">
-        <div className="flex h-19 items-center justify-between px-5 md:px-8">
-
-          <div>
-            <p className="text-[11px] font-bold tracking-wide text-[#9CA3AF]">
-              AUDIOBOOK EVALUATION
-            </p>
-
-            <h1 className="mt-1 text-xl font-extrabold tracking-tight text-[#111827] md:text-2xl">
-              {tab === 'submissions' ? 'مرور ارزیابی‌ها' : 'کاربران'}
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-3">
-
-            <div className="hidden items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 md:flex">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span className="text-xs font-semibold text-[#667085]">
-                پنل فعال
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={logout}
-              className="rounded-xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm font-bold text-[#475467] transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-            >
-              خروج
-            </button>
-
-          </div>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-350 px-5 py-7 md:px-8 md:py-9">
-
-        {/* Mobile navigation */}
-        <div className="mb-6 flex gap-1 overflow-x-auto rounded-2xl border border-[#E8EAF0] bg-white p-1.5 lg:hidden">
-          {[
-            ['submissions', 'نظرات'],
-            ['users', 'کاربران'],
-          ].map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setTab(id as typeof tab);
-                if (id !== 'users') setSelectedUserId('');
-              }}
-              className={`min-w-fit flex-1 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
-                tab === id
-                  ? 'bg-[#3949AB] text-white shadow-sm'
-                  : 'text-[#667085] hover:bg-[#F7F8FC]'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => router.push('/admin/samples')}
-            className="min-w-fit flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-[#667085] transition hover:bg-[#F7F8FC]"
-          >
-            نمونه‌ها
-          </button>
-          <button
-            type="button"
-            onClick={() => router.push('/admin/narrators')}
-            className="min-w-fit flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-[#667085] transition hover:bg-[#F7F8FC]"
-          >
-            راوی‌ها
-          </button>
-          <button
-            type="button"
-            onClick={() => router.push('/admin/genres')}
-            className="min-w-fit flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-[#667085] transition hover:bg-[#F7F8FC]"
-          >
-            ژانرها
-          </button>
-        </div>
-
-        {/* ========================================================= */}
-        {/* SUBMISSIONS */}
-        {/* ========================================================= */}
-
+    <AdminShell active={tab} title={tab === 'submissions' ? 'مرور ارزیابی‌ها' : 'کاربران'}>
         {tab === 'submissions' ? (
           <section className="space-y-6">
 
@@ -1135,10 +882,6 @@ export default function AdminClient() {
           </section>
 
         ) : null}
-
-      </div>
-    </div>
-  </div>
-</main>
+    </AdminShell>
   );
 }
