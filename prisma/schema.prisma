@@ -28,6 +28,8 @@ model Participant {
   updatedAt            DateTime                 @updatedAt
   evaluations          Evaluation[]
   assignments          ParticipantAssignment[]
+  stage2Evaluations    Stage2Evaluation[]
+  voiceCharacter       String?
 }
 
 model Genre {
@@ -57,6 +59,7 @@ model AudiobookSample {
   genre       Genre                    @relation(fields: [genreId], references: [id], onDelete: Restrict)
   evaluations Evaluation[]
   assignments ParticipantAssignment[]
+  stage2Evaluations Stage2Evaluation[]
 
   @@index([genreId, order])
   @@index([isActive, order])
@@ -94,4 +97,24 @@ model Evaluation {
   @@unique([participantId, sampleId])
   @@index([participantId, createdAt])
   @@index([sampleId, createdAt])
+}
+
+model Stage2Evaluation {
+  id            String          @id @default(cuid())
+  participantId String
+  sampleId      String
+  rating        Int
+  comment       String          @default("")
+  tone          Int
+  pace          Int
+  energy        Int
+  mood          Int
+  music         Int
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  participant   Participant     @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  sample        AudiobookSample @relation(fields: [sampleId], references: [id], onDelete: Cascade)
+
+  @@unique([participantId, sampleId])
+  @@index([participantId, createdAt])
 }
