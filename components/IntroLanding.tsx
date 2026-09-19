@@ -20,6 +20,11 @@ const characters = [
     desc: "نمایشی و سینمایی",
     tint: "bg-fuchsia-50 text-fuchsia-800",
   },
+  {
+    name: "Unknown",
+    desc: "هنوز کشف نشده",
+    tint: "bg-slate-100 text-slate-700",
+  },
 ];
 
 export default function IntroLanding() {
@@ -33,12 +38,12 @@ export default function IntroLanding() {
             </span>
             <span className="text-sm font-semibold">شخصیت صوتی تو</span>
           </div>
-          <Link
-            href="/login"
-            className="text-sm font-medium text-[#3949AB] hover:underline"
-          >
-            ورود / ثبت‌نام
-          </Link>
+            <Link
+              href="/login"
+              className="text-sm font-medium text-[#3949AB] hover:underline"
+            >
+              ورود / ثبت‌نام
+            </Link>
         </div>
       </header>
 

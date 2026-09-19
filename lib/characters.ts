@@ -55,6 +55,19 @@ export const VOICE_CHARACTERS: VoiceCharacter[] = [
   },
 ];
 
+export const UNKNOWN_CHARACTER: VoiceCharacter = {
+  name: 'Unknown',
+  src: '/images/characters/UNKNOWN.png?v=2',
+  desc: 'هنوز کشف نشده',
+  tint: 'bg-slate-100 text-slate-700',
+  ideal: { tone: 50, pace: 50, energy: 50, mood: 50, music: 50 },
+};
+
+export const DISPLAY_CHARACTERS: VoiceCharacter[] = [
+  ...VOICE_CHARACTERS,
+  UNKNOWN_CHARACTER,
+];
+
 export const AUDIO_ASPECTS: {
   key: AspectKey;
   label: string;
@@ -145,7 +158,16 @@ function aspectDistance(a: AspectValues, b: AspectValues) {
 }
 
 export function getVoiceCharacter(name?: string | null) {
+  if (!name || name === UNKNOWN_CHARACTER.name) return null;
   return VOICE_CHARACTERS.find((item) => item.name === name) ?? null;
+}
+
+export function getDisplayCharacter(name?: string | null) {
+  return getVoiceCharacter(name) ?? UNKNOWN_CHARACTER;
+}
+
+export function isUnknownCharacter(character?: Pick<VoiceCharacter, 'name'> | null) {
+  return !character || character.name === UNKNOWN_CHARACTER.name;
 }
 
 export function preferenceSummary(preference: AspectValues) {

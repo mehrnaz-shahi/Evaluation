@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { genderLabel } from "@/lib/profile";
 import {
   AUDIO_ASPECTS,
+  UNKNOWN_CHARACTER,
   type AspectKey,
   type AspectValues,
   emptyAspects,
+  isUnknownCharacter,
 } from "@/lib/characters";
 
 type Sample = {
@@ -197,6 +199,8 @@ export default function Stage2Client() {
   }
 
   if (showResult && result) {
+    const character = result.character ?? UNKNOWN_CHARACTER;
+    const mystery = isUnknownCharacter(character);
     return (
       <main dir="rtl" className="min-h-screen bg-[#F7F8FA] text-[#1F2937]">
         <header className="border-b border-[#EEF0F4] bg-white/80">
@@ -209,23 +213,25 @@ export default function Stage2Client() {
         </header>
 
         <article className="mx-auto max-w-2xl space-y-5 px-5 py-8">
-          {result.character && (
-            <section className="overflow-hidden rounded-3xl border border-[#E8EAF0] bg-white p-6 text-center shadow-sm">
-              <p className="text-[11px] font-bold tracking-wide text-[#3949AB]">شخصیت صوتی شما</p>
-              <img
-                src={result.character.src}
-                alt={result.character.name}
-                className="mx-auto mt-4 h-56 w-40 object-contain object-bottom"
-              />
-              <h1 className="mt-4 text-2xl font-black">{result.character.name}</h1>
-              <span className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-bold ${result.character.tint}`}>
-                {result.character.desc}
-              </span>
-              <p className="mt-4 text-sm leading-7 text-[#6B7280]">
-                بر اساس امتیاز و انتخاب ویژگی‌های صوتی شما، این شخصیت به سلیقه شنیداری‌تان نزدیک‌تر است.
-              </p>
-            </section>
-          )}
+          <section className="overflow-hidden rounded-3xl border border-[#E8EAF0] bg-white p-6 text-center shadow-sm">
+            <p className="text-[11px] font-bold tracking-wide text-[#3949AB]">
+              {mystery ? "شخصیت صوتی هنوز مشخص نیست" : "شخصیت صوتی شما"}
+            </p>
+            <img
+              src={character.src}
+              alt={character.name}
+              className="mx-auto mt-4 h-56 w-40 object-contain object-bottom"
+            />
+            <h1 className="mt-4 text-2xl font-black">{character.name}</h1>
+            <span className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-bold ${character.tint}`}>
+              {character.desc}
+            </span>
+            <p className="mt-4 text-sm leading-7 text-[#6B7280]">
+              {mystery
+                ? "تا وقتی ارزیابی مرحله دوم کامل شود، شخصیت صوتی‌ات همین علامت سؤال می‌ماند."
+                : "بر اساس امتیاز و انتخاب ویژگی‌های صوتی شما، این شخصیت به سلیقه شنیداری‌تان نزدیک‌تر است."}
+            </p>
+          </section>
 
           <section className="rounded-3xl border border-[#E8EAF0] bg-white p-6 shadow-sm">
             <h2 className="text-base font-extrabold">پروفایل شما</h2>
