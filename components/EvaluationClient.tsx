@@ -3,6 +3,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import {
+  ArrowLeft,
+  ArrowRight,
+  AudioLines,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  Headphones,
+  LogOut,
+  MessageSquareText,
+  Mic2,
+  RotateCcw,
+  Send,
+  Sparkles,
+  Star,
+} from "lucide-react";
 
 import bookIcon from "@/assets/books.svg";
 import VoiceComment from "@/components/VoiceComment";
@@ -311,23 +327,26 @@ export default function EvaluationClient({
   }
 
   return (
-    <main dir="rtl" className="min-h-screen bg-[#F7F8FA] text-[#1F2937]">
+    <main
+      dir="rtl"
+      className="min-h-screen bg-[radial-gradient(circle_at_top_right,#EEF0FF_0,transparent_28%),#F6F7FB] text-[#1F2937]"
+    >
       {/* Top study bar */}
-      <div className="border-b border-[#E8EAF0] bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-[68px] max-w-5xl items-center justify-between px-5 md:px-8">
+      <div className="border-b border-[#E8EAF0]/80 bg-white/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-4 sm:px-6 md:px-8">
           <div className="flex items-center gap-3">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#3949AB]">
+            <div className="grid h-10 w-10 place-items-center rounded-2xl bg-linear-to-br from-[#6574D8] to-[#303A8C] shadow-lg shadow-indigo-500/15">
               <Image
                 src={bookIcon.src}
                 alt=""
-                width={22}
-                height={22}
+                width={23}
+                height={23}
                 className="invert"
               />
             </div>
 
             <div>
-              <p className="text-sm font-bold text-[#1F2937]">
+              <p className="text-sm font-black text-[#1F2937]">
                 ارزیابی کتاب صوتی
               </p>
               <p className="hidden text-xs text-[#9CA3AF] sm:block">
@@ -338,23 +357,30 @@ export default function EvaluationClient({
 
           <button
             onClick={logout}
-            className="text-xs font-semibold text-neutral-600 transition hover:text-[#3949AB] bg-neutral-100 rounded-lg w-fit px-4 py-2"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-xs font-bold text-[#667085] shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
           >
+            <LogOut size={14} />
             خروج
           </button>
         </div>
       </div>
 
       {/* Progress */}
-      <div className="sticky top-0 z-20 border-b border-[#E8EAF0] bg-[#F7F8FA]/95 backdrop-blur">
-        <div className="mx-auto max-w-5xl px-5 py-4 md:px-8">
+      <div className="sticky top-0 z-20 border-b border-[#E8EAF0]/80 bg-white/88 shadow-[0_5px_20px_rgba(31,41,55,.035)] backdrop-blur-xl">
+        <div className="mx-auto max-w-6xl px-4 py-3.5 sm:px-6 md:px-8">
           <div className="mb-3 flex items-center justify-between text-xs">
-            <span className="font-bold text-[#3949AB]">
+            <span className="font-black text-[#3949AB]">
               نمونه {i + 1} از {samples.length}
             </span>
-            <span className="text-[#6B7280]">
-              {completedCount} از {requiredCount} پاسخ لازم ثبت شده
-              {canFinish ? " · می‌توانید تمام کنید" : ""}
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold ${
+                canFinish
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-[#F3F4F7] text-[#667085]"
+              }`}
+            >
+              {canFinish && <CheckCircle2 size={13} />}
+              {completedCount} از {requiredCount} پاسخ لازم
             </span>
           </div>
 
@@ -375,18 +401,22 @@ export default function EvaluationClient({
                     aria-current={current ? "step" : undefined}
                     aria-label={`نمونه ${index + 1}${done ? "، تکمیل‌شده" : ""}`}
                     className={`
-                      relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full
+                      relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full
                       text-xs font-black transition-all duration-200
                       ${
                         current
-                          ? "bg-[#3949AB] text-white shadow-[0_0_0_4px_rgba(57,73,171,0.16)]"
+                          ? "bg-[#3949AB] text-white shadow-[0_0_0_4px_rgba(57,73,171,0.13)]"
                           : done
-                            ? "bg-green-300 text-green-800"
+                            ? "bg-emerald-100 text-emerald-700"
                             : "border-2 border-[#D5D8E0] bg-white text-[#9CA3AF] hover:border-[#3949AB]/40 hover:text-[#3949AB]"
                       }
                     `}
                   >
-                    {done && !current ? "✓" : index + 1}
+                    {done && !current ? (
+                      <Check size={14} strokeWidth={3} />
+                    ) : (
+                      index + 1
+                    )}
                   </button>
 
                   {index < samples.length - 1 && (
@@ -405,31 +435,40 @@ export default function EvaluationClient({
       </div>
 
       {/* Main */}
-      <div className="mx-auto max-w-4xl px-5 py-8 md:px-8 md:py-14">
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 md:px-8 md:py-10">
         {/* Intro */}
-        <div className="mb-8">
-          <p className="mb-2 text-sm font-semibold text-[#3949AB]">
-            تجربه شنیداری
-          </p>
-
-          <h1 className="text-2xl font-black tracking-tight md:text-3xl">
-            این نمونه را گوش دهید و تجربه‌تان را ثبت کنید
-          </h1>
-
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-[#6B7280]">
-            بعد از شنیدن نمونه، امتیاز و نظر خود را ثبت کنید. .پاسخ به ۴ نمونه
-            کافی است و ۲ نمونه دیگر اختیاری است. اما داده‌های بیشتر به بهبود
-            مدل‌های ما کمک می‌کند.
-          </p>
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[#DEE2FF] bg-[#F3F4FF]/80 p-4 sm:items-center">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[#3949AB] shadow-sm">
+            <Sparkles size={18} />
+          </span>
+          <div>
+            <h1 className="text-sm font-black text-[#273273] sm:text-base">
+              گوش دهید و تجربه واقعی‌تان را ثبت کنید
+            </h1>
+            <p className="mt-1 text-xs leading-6 text-[#69719A]">
+              پاسخ به {requiredCount} نمونه کافی است؛ نمونه‌های بیشتر
+              اختیاری‌اند و به دقیق‌تر شدن پژوهش کمک می‌کنند.
+            </p>
+          </div>
         </div>
 
         {/* Sample */}
-        <section className="overflow-hidden rounded-[32px] bg-white shadow-[0_16px_50px_rgba(31,41,55,0.07)]">
+        <section className="overflow-hidden rounded-4xl border border-white bg-white shadow-[0_20px_60px_rgba(31,41,55,0.08)]">
           {/* Book header */}
-          <div className="p-5 md:p-7">
-            <div className="flex gap-5">
+          <div className="relative overflow-hidden bg-linear-to-l from-[#1D2458] via-[#3949AB] to-[#6977DB] p-5 text-white md:p-8">
+            <div className="absolute -top-20 -left-10 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
+            <div className="absolute inset-x-0 bottom-0 flex h-16 items-end gap-1 px-8 opacity-10">
+              {Array.from({ length: 54 }).map((_, index) => (
+                <span
+                  key={index}
+                  className="flex-1 rounded-t-full bg-white"
+                  style={{ height: 7 + ((index * 13) % 42) }}
+                />
+              ))}
+            </div>
+            <div className="relative flex gap-4 sm:gap-6">
               {/* Cover */}
-              <div className="relative shrink-0 overflow-hidden rounded-full bg-[#EEF0FF] shadow-sm h-20 w-20">
+              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-3xl border border-white/20 bg-white/10 shadow-xl sm:h-24 sm:w-24">
                 {sample.coverImage ? (
                   <Image
                     src={sample.coverImage}
@@ -439,7 +478,7 @@ export default function EvaluationClient({
                     className="object-cover"
                   />
                 ) : (
-                  <div className="grid h-full place-items-center bg-[#3949AB]">
+                  <div className="grid h-full place-items-center">
                     <Image
                       src={bookIcon.src}
                       alt=""
@@ -452,42 +491,43 @@ export default function EvaluationClient({
               </div>
 
               {/* Metadata */}
-              <div className="min-w-0 pt-1">
+              <div className="min-w-0 flex-1 pt-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex rounded-full bg-[#3949AB]/10 px-3 py-1 text-xs font-bold text-[#3949AB]">
+                  <span className="inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-bold text-white/80 backdrop-blur">
                     {sample.genre.name}
                   </span>
                   {alreadySaved && (
-                    <span className="inline-flex rounded-full bg-[#ECFDF3] px-3 py-1 text-xs font-bold text-[#067647]">
-                      قابل ویرایش
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-3 py-1 text-[10px] font-bold text-emerald-100">
+                      <Check size={11} />
+                      قبلاً ثبت شده
                     </span>
                   )}
                 </div>
 
-                <h2 className="mt-3 text-xl font-extrabold leading-8 md:text-2xl">
+                <h2 className="mt-3 text-xl font-black leading-8 sm:text-2xl md:text-3xl">
                   {sample.title}
                 </h2>
 
-                <dl className="mt-3 space-y-1 text-sm text-[#4B5563]">
+                <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/65">
                   {sample.author && (
-                    <div className="flex gap-2">
-                      <dt className="shrink-0 font-bold text-[#6B7280]">
+                    <div className="flex gap-1">
+                      <dt className="shrink-0 font-bold text-white/45">
                         نویسنده:
                       </dt>
                       <dd>{sample.author}</dd>
                     </div>
                   )}
                   {sample.translator && (
-                    <div className="flex gap-2">
-                      <dt className="shrink-0 font-bold text-[#6B7280]">
+                    <div className="flex gap-1">
+                      <dt className="shrink-0 font-bold text-white/45">
                         مترجم:
                       </dt>
                       <dd>{sample.translator}</dd>
                     </div>
                   )}
                   {sample.narrator && (
-                    <div className="flex gap-2">
-                      <dt className="shrink-0 font-bold text-[#6B7280]">
+                    <div className="flex gap-1">
+                      <dt className="shrink-0 font-bold text-white/45">
                         راوی:
                       </dt>
                       <dd>{sample.narrator}</dd>
@@ -496,7 +536,7 @@ export default function EvaluationClient({
                 </dl>
 
                 {sample.description && (
-                  <p className="mt-2 line-clamp-2 text-sm leading-7 text-[#6B7280]">
+                  <p className="mt-3 line-clamp-2 max-w-2xl text-xs leading-6 text-white/55">
                     {sample.description}
                   </p>
                 )}
@@ -505,46 +545,66 @@ export default function EvaluationClient({
           </div>
 
           {/* Audio */}
-          <div className="border-y border-[#EEF0F4] bg-[#FAFAFC] p-5 md:p-7">
+          <div className="border-b border-[#EEF0F4] bg-[#F8F9FC] p-5 md:p-7">
             <div className="mb-4 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-bold text-[#1F2937]">نمونه صوتی</p>
-
-                <p className="mt-1 text-xs text-[#9CA3AF]">
-                  {playing ? "در حال پخش..." : "برای شروع، دکمه پخش را بزنید"}
-                </p>
+              <div className="flex items-center gap-3">
+                <span
+                  className={`grid h-10 w-10 place-items-center rounded-xl ${
+                    playing
+                      ? "bg-[#3949AB] text-white shadow-lg shadow-indigo-500/20"
+                      : "bg-[#EEF0FF] text-[#3949AB]"
+                  }`}
+                >
+                  <AudioLines
+                    size={18}
+                    className={playing ? "animate-pulse" : ""}
+                  />
+                </span>
+                <div>
+                  <p className="text-sm font-black text-[#1F2937]">
+                    نمونه صوتی
+                  </p>
+                  <p className="mt-1 text-xs text-[#9CA3AF]">
+                    {playing ? "در حال پخش..." : "برای شروع، دکمه پخش را بزنید"}
+                  </p>
+                </div>
               </div>
-
-              <div
-                className={`grid h-10 w-10 place-items-center rounded-full bg-[#3949AB]/10 text-[#3949AB]`}
-              >
-                <span className="text-sm">♪</span>
-              </div>
+              {playing && (
+                <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-700">
+                  در حال شنیدن
+                </span>
+              )}
             </div>
 
-            <audio
-              controls
-              className="h-12 w-full"
-              src={sample.audioUrl}
-              onPlay={() => setPlaying(true)}
-              onPause={() => setPlaying(false)}
-              onEnded={() => setPlaying(false)}
-            />
+            <div className="rounded-2xl border border-[#E4E7ED] bg-white p-3 shadow-sm">
+              <audio
+                controls
+                className="h-11 w-full"
+                src={sample.audioUrl}
+                onPlay={() => setPlaying(true)}
+                onPause={() => setPlaying(false)}
+                onEnded={() => setPlaying(false)}
+              />
+            </div>
           </div>
 
           {/* Rating */}
           <div className="p-5 md:p-8">
-            <div className="mb-5">
-              <p className="text-lg font-extrabold">
-                تجربه شنیداری این نمونه چطور بود؟
-              </p>
-
-              <p className="mt-1 text-sm text-[#9CA3AF]">
-                امتیاز خود را بر اساس تجربه‌ی شنیدن انتخاب کنید.
-              </p>
+            <div className="mb-5 flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-500">
+                <Star size={19} />
+              </span>
+              <div>
+                <p className="text-base font-black sm:text-lg">
+                  تجربه شنیداری این نمونه چطور بود؟
+                </p>
+                <p className="mt-1 text-sm text-[#9CA3AF]">
+                  نزدیک‌ترین گزینه به احساس واقعی‌تان را انتخاب کنید.
+                </p>
+              </div>
             </div>
 
-            <div className="grid grid-cols-5 gap-2 md:gap-3" dir="ltr">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-3" dir="ltr">
               {[1, 2, 3, 4, 5].map((n) => {
                 const active = n === rating;
 
@@ -555,34 +615,32 @@ export default function EvaluationClient({
                     onClick={() => setRating(n)}
                     aria-label={`${n} ستاره`}
                     className={`
-                      group flex min-h-[78px] flex-col
+                      group flex min-h-20 flex-col
                       items-center justify-center rounded-2xl
                       border transition-all duration-200
                       ${
                         active
-                          ? "border-[#3949AB] bg-[#3949AB]/7 shadow-[0_5px_20px_rgba(57,73,171,0.12)]"
+                          ? "border-[#3949AB] bg-[#EEF0FF] shadow-[0_7px_22px_rgba(57,73,171,0.14)]"
                           : "border-[#E7E9EF] bg-white hover:border-[#C7CBE0] hover:bg-[#FAFAFC]"
                       }
                     `}
                   >
-                    <span
-                      className={`
-                        text-2xl transition-transform
-                        ${
-                          active
-                            ? "scale-110 text-[#F5B942]"
-                            : "text-[#D4D7DF] group-hover:text-[#B8BCC8]"
-                        }
-                      `}
-                    >
-                      ★
-                    </span>
+                    <Star
+                      size={22}
+                      fill={active ? "currentColor" : "none"}
+                      className={`transition-transform ${active ? "scale-110 text-[#F5B942]" : "text-[#C9CDD6] group-hover:text-[#F5B942]"}`}
+                    />
 
                     <span
                       className={`
-                        mt-1 text-[11px] font-semibold
+                        mt-1.5 hidden text-[10px] font-bold sm:block
                         ${active ? "text-[#3949AB]" : "text-[#9CA3AF]"}
                       `}
+                    >
+                      {ratingLabels[n]}
+                    </span>
+                    <span
+                      className={`mt-1 text-[10px] font-bold sm:hidden ${active ? "text-[#3949AB]" : "text-[#9CA3AF]"}`}
                     >
                       {n}
                     </span>
@@ -591,10 +649,11 @@ export default function EvaluationClient({
               })}
             </div>
 
-            <div className="mt-4 flex h-6 items-center justify-center">
+            <div className="mt-4 flex h-7 items-center justify-center">
               {rating > 0 && (
-                <span className="rounded-full bg-[#F5B942]/10 px-3 py-1 text-xs font-bold text-[#A16D00]">
-                  {ratingLabels[rating]}
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5B942]/10 px-3 py-1.5 text-xs font-bold text-[#A16D00]">
+                  <Check size={13} />
+                  امتیاز شما: {ratingLabels[rating]}
                 </span>
               )}
             </div>
@@ -602,14 +661,17 @@ export default function EvaluationClient({
 
           {/* Comment */}
           <div className="px-5 pb-5 md:px-8 md:pb-8">
-            <div className="rounded-[24px] bg-[#F7F8FA] p-5 md:p-6">
-              <label htmlFor="comment" className="block text-lg font-extrabold">
+            <div className="rounded-3xl border border-[#ECEEF3] bg-[#F8F9FC] p-4 sm:p-5 md:p-6">
+              <label
+                htmlFor="comment"
+                className="block text-base font-black sm:text-lg"
+              >
                 درباره تجربه‌تان بنویسید یا بگویید
               </label>
 
               <p className="mt-1 text-sm leading-6 text-[#8B919D]">
-                روی صدا، نحوه‌ی خواندن، لحن، سرعت، مکث‌ها، موسیقی متن یا
-                ویژگی‌های صوتی دیگر تمرکز کنید.
+                می‌توانید درباره لحن، سرعت، مکث‌ها، موسیقی متن یا حس کلی صدا
+                صحبت کنید.
               </p>
 
               <div
@@ -622,7 +684,7 @@ export default function EvaluationClient({
                   role="tab"
                   aria-selected={commentMode === "text"}
                   onClick={() => setCommentMode("text")}
-                  className={`flex items-start gap-3 rounded-2xl border p-3.5 text-right transition ${
+                  className={`flex items-center gap-3 rounded-2xl border p-3.5 text-right transition ${
                     commentMode === "text"
                       ? "border-[#3949AB] bg-[#EEF0FF] shadow-[0_0_0_3px_rgba(57,73,171,0.12)]"
                       : "border-[#E4E7ED] bg-white hover:border-[#C7CBE0]"
@@ -635,20 +697,7 @@ export default function EvaluationClient({
                         : "bg-[#F3F4F8] text-[#6B7280]"
                     }`}
                   >
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M12 20h9" strokeLinecap="round" />
-                      <path
-                        d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    <MessageSquareText size={18} />
                   </span>
                   <span className="min-w-0">
                     <span className="flex items-center gap-2">
@@ -672,7 +721,7 @@ export default function EvaluationClient({
                   role="tab"
                   aria-selected={commentMode === "voice"}
                   onClick={() => setCommentMode("voice")}
-                  className={`flex items-start gap-3 rounded-2xl border p-3.5 text-right transition ${
+                  className={`flex items-center gap-3 rounded-2xl border p-3.5 text-right transition ${
                     commentMode === "voice"
                       ? "border-[#3949AB] bg-[#EEF0FF] shadow-[0_0_0_3px_rgba(57,73,171,0.12)]"
                       : "border-[#E4E7ED] bg-white hover:border-[#C7CBE0]"
@@ -685,18 +734,7 @@ export default function EvaluationClient({
                         : "bg-[#F3F4F8] text-[#6B7280]"
                     }`}
                   >
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <rect x="9" y="3" width="6" height="11" rx="3" />
-                      <path d="M5 11a7 7 0 0 0 14 0" strokeLinecap="round" />
-                      <path d="M12 18v3" strokeLinecap="round" />
-                    </svg>
+                    <Mic2 size={18} />
                   </span>
                   <span className="min-w-0">
                     <span className="flex items-center gap-2">
@@ -724,7 +762,7 @@ export default function EvaluationClient({
                     maxLength={3000}
                     onChange={(e) => setComment(e.target.value)}
                     rows={6}
-                    placeholder="چه چیزی در این نمونه برای شما خوشایند یا ناخوشایند بود؟ لطفا از عبارات کلی مثل خوب بود یا بد بود استفاده نکنید."
+                    placeholder="مثلاً: لحن راوی آرامش‌بخش بود، اما سرعت خواندن در بعضی بخش‌ها کمی زیاد به نظر می‌رسید..."
                     className="
                       mt-4 w-full resize-none rounded-2xl
                       border border-[#E4E7ED] bg-white
@@ -736,7 +774,15 @@ export default function EvaluationClient({
                     "
                   />
                   <div className="mt-2 flex items-center justify-between text-[11px] text-[#9CA3AF]">
-                    <span>حداقل ۵ کاراکتر، یا به‌جای آن صدا ضبط کنید</span>
+                    <span
+                      className={
+                        hasTextComment ? "font-bold text-emerald-600" : ""
+                      }
+                    >
+                      {hasTextComment
+                        ? "نظر متنی آماده ثبت است"
+                        : "حداقل ۵ کاراکتر، یا به‌جای آن صدا ضبط کنید"}
+                    </span>
                     <span dir="ltr">{comment.length}/3000</span>
                   </div>
                 </>
@@ -756,10 +802,43 @@ export default function EvaluationClient({
                 />
               </div>
             </div>
+
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              <div
+                className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold ${
+                  rating > 0
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-[#F7F8FA] text-[#98A2B3]"
+                }`}
+              >
+                <span
+                  className={`grid h-5 w-5 place-items-center rounded-full ${rating > 0 ? "bg-emerald-500 text-white" : "border border-[#CDD2DA]"}`}
+                >
+                  {rating > 0 && <Check size={12} strokeWidth={3} />}
+                </span>
+                انتخاب امتیاز
+              </div>
+              <div
+                className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold ${
+                  hasTextComment || hasVoiceComment
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-[#F7F8FA] text-[#98A2B3]"
+                }`}
+              >
+                <span
+                  className={`grid h-5 w-5 place-items-center rounded-full ${hasTextComment || hasVoiceComment ? "bg-emerald-500 text-white" : "border border-[#CDD2DA]"}`}
+                >
+                  {(hasTextComment || hasVoiceComment) && (
+                    <Check size={12} strokeWidth={3} />
+                  )}
+                </span>
+                ثبت نظر متنی یا صوتی
+              </div>
+            </div>
           </div>
 
           {/* CTA */}
-          <div className="border-t border-[#EEF0F4] bg-white p-5 md:p-8">
+          <div className="border-t border-[#EEF0F4] bg-[#FCFCFD] p-5 md:p-8">
             <div className="flex flex-col gap-3 sm:flex-row">
               <button
                 disabled={!canSubmit}
@@ -767,13 +846,13 @@ export default function EvaluationClient({
                 className="
                   flex flex-1 items-center justify-center
                   gap-2 rounded-2xl
-                  bg-[#FF6B5E] px-6 py-4
+                  bg-[#3949AB] px-6 py-4
                   text-sm font-extrabold text-white
-                  shadow-[0_8px_24px_rgba(255,107,94,0.18)]
+                  shadow-[0_10px_28px_rgba(57,73,171,0.2)]
                   transition-all duration-200
                   hover:-translate-y-0.5
-                  hover:bg-[#F45F53]
-                  hover:shadow-[0_10px_28px_rgba(255,107,94,0.24)]
+                  hover:bg-[#303F9F]
+                  hover:shadow-[0_14px_32px_rgba(57,73,171,0.26)]
                   disabled:cursor-not-allowed
                   disabled:translate-y-0
                   disabled:opacity-35
@@ -787,79 +866,91 @@ export default function EvaluationClient({
                   </>
                 ) : alreadySaved ? (
                   i === samples.length - 1 && canFinish ? (
-                    "ذخیره و پایان"
+                    <>
+                      <CheckCircle2 size={17} />
+                      ذخیره و پایان
+                    </>
                   ) : (
-                    "ذخیره و ادامه"
+                    <>
+                      <RotateCcw size={17} />
+                      به‌روزرسانی و ادامه
+                    </>
                   )
                 ) : i === samples.length - 1 && canFinish ? (
                   <>
+                    <Send size={17} />
                     ثبت نظر و پایان
-                    <span>←</span>
                   </>
                 ) : (
                   <>
+                    <Send size={17} />
                     ثبت نظر و ادامه
-                    <span>←</span>
                   </>
                 )}
               </button>
             </div>
 
             <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-              <div className="flex items-center gap-4 w-full">
-                {i < samples.length - 1 && (
-                  <button
-                    type="button"
-                    onClick={() => goTo(i + 1)}
-                    className="w-full min-w-fit rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC]"
-                  >
-                    نمونه بعدی
-                  </button>
-                )}
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex">
                 <button
                   type="button"
                   disabled={i === 0}
                   onClick={() => goTo(i - 1)}
-                  className="rounded-2xl w-full min-w-fit border border-[#E5E7EB] px-5 py-3.5 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC] disabled:cursor-not-allowed disabled:opacity-35"
+                  className="inline-flex w-full min-w-fit items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-5 py-3 text-xs font-bold text-[#475467] transition hover:border-[#C9CCDC] hover:bg-[#F8F9FC] disabled:cursor-not-allowed disabled:opacity-35"
                 >
+                  <ArrowRight size={15} />
                   نمونه قبلی
                 </button>
+                {i < samples.length - 1 && (
+                  <button
+                    type="button"
+                    onClick={() => goTo(i + 1)}
+                    className="inline-flex w-full min-w-fit items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-5 py-3 text-xs font-bold text-[#475467] transition hover:border-[#C9CCDC] hover:bg-[#F8F9FC]"
+                  >
+                    نمونه بعدی
+                    <ArrowLeft size={15} />
+                  </button>
+                )}
                 {!alreadySaved && (
                   <button
                     type="button"
                     onClick={skipSample}
-                    className="md:block hidden w-full min-w-fit rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC]"
+                    className="hidden w-full min-w-fit items-center justify-center gap-2 rounded-xl border border-transparent px-5 py-3 text-xs font-bold text-[#667085] transition hover:bg-[#F0F1F5] md:inline-flex"
                   >
                     رد کردن این نمونه
+                    <ChevronLeft size={14} />
                   </button>
                 )}
               </div>
               {!alreadySaved && (
-                  <button
-                    type="button"
-                    onClick={skipSample}
-                    className="block md:hidden w-full min-w-fit rounded-2xl border border-[#E5E7EB] px-5 py-3 text-sm font-bold text-[#374151] transition hover:bg-[#F8F9FC]"
-                  >
-                    رد کردن این نمونه
-                  </button>
-                )}
-            </div>
-              {canFinish && (
                 <button
                   type="button"
-                  onClick={finishEvaluation}
-                  className="w-full mt-4 flex-1 rounded-2xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#303F9F]"
+                  onClick={skipSample}
+                  className="inline-flex w-full min-w-fit items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-5 py-3 text-xs font-bold text-[#667085] transition hover:bg-[#F8F9FC] md:hidden"
                 >
-                  پایان ارزیابی
+                  رد کردن این نمونه
+                  <ChevronLeft size={14} />
                 </button>
               )}
+            </div>
+            {canFinish && (
+              <button
+                type="button"
+                onClick={finishEvaluation}
+                className="mt-4 inline-flex w-full flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/15 transition hover:bg-emerald-700"
+              >
+                <CheckCircle2 size={17} />
+                پایان ارزیابی
+              </button>
+            )}
           </div>
         </section>
 
         {/* Footer context */}
-        <div className="mt-6 flex items-center justify-center gap-2 text-xs text-[#A0A5AE]">
+        <div className="mt-6 flex items-center justify-center gap-2 text-[11px] font-medium text-[#A0A5AE]">
+          <Headphones size={13} />
           <span>
-            نمونه {i + 1} از {samples.length}
+            اطلاعات شما محرمانه و فقط برای تحلیل پژوهش استفاده می‌شود.
           </span>
         </div>
       </div>
