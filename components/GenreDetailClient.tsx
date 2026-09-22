@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AdminShell from '@/components/AdminShell';
 import ConfirmModal from '@/components/ConfirmModal';
+import ModalShell from '@/components/ModalShell';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 
 type GenreDetail = {
@@ -217,16 +218,14 @@ export default function GenreDetailClient({ id }: { id: string }) {
         </div>
       ) : null}
 
-      {editOpen && genre && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#101322]/55 p-4 backdrop-blur-sm"
-          onClick={closeEdit}
-        >
-          <form
-            onSubmit={submitEdit}
-            onClick={(event) => event.stopPropagation()}
-            className="my-6 w-full max-w-md rounded-3xl border border-white/60 bg-white p-6 shadow-2xl"
-          >
+      <ModalShell
+        open={Boolean(editOpen && genre)}
+        onClose={closeEdit}
+        closeDisabled={submitting}
+        panelClassName="max-w-md"
+      >
+        <form onSubmit={submitEdit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[10px] font-bold tracking-[.18em] text-[#98A2B3]">GENRE</p>
@@ -249,33 +248,32 @@ export default function GenreDetailClient({ id }: { id: string }) {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 required
-                autoFocus
                 minLength={2}
                 maxLength={80}
-                className="mt-2 w-full rounded-xl border border-[#E2E5EB] bg-[#FAFBFC] px-4 py-3 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
+                className="mt-2 w-full rounded-xl border border-[#E2E5EB] bg-[#FAFBFC] px-4 py-3 text-base outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
               />
             </label>
+          </div>
 
-            <div className="mt-6 flex gap-3">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="flex-1 rounded-xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#303F9F] disabled:opacity-40"
-              >
-                {submitting ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
-              </button>
-              <button
-                type="button"
-                onClick={closeEdit}
-                disabled={submitting}
-                className="rounded-xl border border-[#DDE1E8] px-5 py-3 text-sm font-bold text-[#667085] disabled:opacity-40"
-              >
-                انصراف
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          <div className="flex shrink-0 gap-3 border-t border-[#EEF0F4] bg-[#FAFBFC] px-6 py-4">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="flex-1 rounded-xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#303F9F] disabled:opacity-40"
+            >
+              {submitting ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
+            </button>
+            <button
+              type="button"
+              onClick={closeEdit}
+              disabled={submitting}
+              className="rounded-xl border border-[#DDE1E8] px-5 py-3 text-sm font-bold text-[#667085] disabled:opacity-40"
+            >
+              انصراف
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       <ConfirmModal
         open={confirmOpen}

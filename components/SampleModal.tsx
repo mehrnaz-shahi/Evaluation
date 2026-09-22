@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { FileAudio, Loader2, X } from 'lucide-react';
 import FileUploader from '@/components/FileUploader';
+import ModalShell from '@/components/ModalShell';
 import SelectInput from '@/components/SelectInput';
 import { storeAudio } from '@/lib/admin-audio-client';
 import { toastError, toastSuccess } from '@/components/ToastHost';
@@ -58,15 +59,6 @@ export default function SampleModal({
     setAudioFile(null);
   }, [genres, open, sample]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !submitting) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, open, submitting]);
-
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!sample && !audioFile) {
@@ -118,47 +110,45 @@ export default function SampleModal({
     }
   }
 
-  if (!open) return null;
-
   const fieldClass =
-    'mt-2 w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] px-4 py-3 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10';
+    'mt-2 w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] px-4 py-3 text-base outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10';
   const labelClass = 'text-xs font-extrabold text-[#344054]';
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#101322]/60 p-3 backdrop-blur-sm sm:p-6"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !submitting) onClose();
-      }}
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      closeDisabled={submitting}
+      panelClassName="max-w-3xl"
     >
-      <div className="mx-auto my-3 w-full max-w-3xl overflow-hidden rounded-3xl border border-white/60 bg-white shadow-[0_30px_90px_rgba(16,19,34,.28)] sm:my-8">
-        <div className="relative overflow-hidden bg-linear-to-l from-[#20275F] via-[#3949AB] to-[#6674D7] px-5 py-6 text-white sm:px-7">
-          <div className="absolute -top-16 -left-10 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
-          <div className="relative flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 place-items-center rounded-2xl border border-white/20 bg-white/10">
-                <FileAudio size={21} />
-              </span>
-              <div>
-                <p className="text-[10px] font-bold tracking-[.2em] text-white/55">AUDIO SAMPLE</p>
-                <h2 className="mt-1 text-xl font-black">
-                  {sample ? 'ویرایش نمونه صوتی' : 'افزودن نمونه صوتی'}
-                </h2>
-              </div>
+      <div className="relative shrink-0 overflow-hidden bg-linear-to-l from-[#20275F] via-[#3949AB] to-[#6674D7] px-5 py-6 text-white sm:px-7">
+        <div className="absolute -top-16 -left-10 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
+        <div className="relative flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl border border-white/20 bg-white/10">
+              <FileAudio size={21} />
+            </span>
+            <div>
+              <p className="text-[10px] font-bold tracking-[.2em] text-white/55">AUDIO SAMPLE</p>
+              <h2 className="mt-1 text-xl font-black">
+                {sample ? 'ویرایش نمونه صوتی' : 'افزودن نمونه صوتی'}
+              </h2>
             </div>
-            <button
-              type="button"
-              aria-label="بستن"
-              disabled={submitting}
-              onClick={onClose}
-              className="grid h-9 w-9 place-items-center rounded-full bg-white/10 transition hover:bg-white/20 disabled:opacity-40"
-            >
-              <X size={18} />
-            </button>
           </div>
+          <button
+            type="button"
+            aria-label="بستن"
+            disabled={submitting}
+            onClick={onClose}
+            className="grid h-9 w-9 place-items-center rounded-full bg-white/10 transition hover:bg-white/20 disabled:opacity-40"
+          >
+            <X size={18} />
+          </button>
         </div>
+      </div>
 
-        <form onSubmit={submit}>
+      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-7">
             <label className={`${labelClass} sm:col-span-2`}>
               عنوان نمونه
@@ -168,7 +158,6 @@ export default function SampleModal({
                 required
                 minLength={2}
                 maxLength={200}
-                autoFocus
                 placeholder="مثلاً بخشی از کتاب شازده کوچولو"
                 className={fieldClass}
               />
@@ -239,27 +228,27 @@ export default function SampleModal({
               hint={sample && !audioFile ? 'در صورت انتخاب نکردن فایل جدید، فایل فعلی حفظ می‌شود.' : undefined}
             />
           </div>
+        </div>
 
-          <div className="flex flex-col-reverse gap-3 border-t border-[#EEF0F4] bg-[#FAFBFC] px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              className="rounded-xl border border-[#DDE1E8] bg-white px-6 py-3 text-sm font-bold text-[#667085] disabled:opacity-40"
-            >
-              انصراف
-            </button>
-            <button
-              type="submit"
-              disabled={submitting || genres.length === 0}
-              className="inline-flex min-w-40 items-center justify-center gap-2 rounded-xl bg-[#3949AB] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#3949AB]/15 transition hover:bg-[#303F9F] disabled:opacity-40"
-            >
-              {submitting && <Loader2 size={16} className="animate-spin" />}
-              {submitting ? submitLabel || 'در حال ذخیره...' : sample ? 'ذخیره تغییرات' : 'افزودن نمونه'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-[#EEF0F4] bg-[#FAFBFC] px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className="rounded-xl border border-[#DDE1E8] bg-white px-6 py-3 text-sm font-bold text-[#667085] disabled:opacity-40"
+          >
+            انصراف
+          </button>
+          <button
+            type="submit"
+            disabled={submitting || genres.length === 0}
+            className="inline-flex min-w-40 items-center justify-center gap-2 rounded-xl bg-[#3949AB] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#3949AB]/15 transition hover:bg-[#303F9F] disabled:opacity-40"
+          >
+            {submitting && <Loader2 size={16} className="animate-spin" />}
+            {submitting ? submitLabel || 'در حال ذخیره...' : sample ? 'ذخیره تغییرات' : 'افزودن نمونه'}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
   );
 }

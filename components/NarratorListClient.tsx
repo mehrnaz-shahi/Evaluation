@@ -6,6 +6,7 @@ import AdminShell from "@/components/AdminShell";
 import ConfirmModal from "@/components/ConfirmModal";
 import FileUploader from "@/components/FileUploader";
 import HorizontalCarousel from "@/components/HorizontalCarousel";
+import ModalShell from "@/components/ModalShell";
 import { toastError, toastSuccess } from "@/components/ToastHost";
 import { storeAudio } from "@/lib/admin-audio-client";
 import { storeNarratorImage } from "@/lib/admin-image-client";
@@ -270,12 +271,14 @@ export default function NarratorListClient() {
         </>
       )}
 
-      {formOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#101322]/55 p-3 backdrop-blur-sm sm:p-4">
-          <form
-            onSubmit={submit}
-            className="my-4 w-full max-w-2xl rounded-3xl border border-white/60 bg-white p-4 shadow-2xl sm:my-6 sm:p-6"
-          >
+      <ModalShell
+        open={formOpen}
+        onClose={closeForm}
+        closeDisabled={saving}
+        panelClassName="max-w-2xl"
+      >
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[10px] font-bold tracking-[.18em] text-[#98A2B3]">NARRATOR</p>
@@ -286,7 +289,8 @@ export default function NarratorListClient() {
               <button
                 type="button"
                 onClick={closeForm}
-                className="grid h-9 w-9 place-items-center rounded-full bg-[#F3F4F7] text-[#667085]"
+                disabled={saving}
+                className="grid h-9 w-9 place-items-center rounded-full bg-[#F3F4F7] text-[#667085] disabled:opacity-40"
               >
                 ×
               </button>
@@ -301,7 +305,7 @@ export default function NarratorListClient() {
                   required
                   minLength={2}
                   maxLength={120}
-                  className="mt-2 w-full rounded-xl border border-[#DDE1E8] bg-[#FAFBFC] px-4 py-3 text-sm outline-none focus:border-[#3949AB]"
+                  className="mt-2 w-full rounded-xl border border-[#DDE1E8] bg-[#FAFBFC] px-4 py-3 text-base outline-none focus:border-[#3949AB]"
                 />
               </label>
 
@@ -349,7 +353,7 @@ export default function NarratorListClient() {
                     min={0}
                     value={order}
                     onChange={(event) => setOrder(event.target.value)}
-                    className="mt-2 w-full rounded-xl border border-[#DDE1E8] bg-[#FAFBFC] px-4 py-3 text-sm outline-none focus:border-[#3949AB]"
+                    className="mt-2 w-full rounded-xl border border-[#DDE1E8] bg-[#FAFBFC] px-4 py-3 text-base outline-none focus:border-[#3949AB]"
                   />
                 </label>
                 <label className="flex min-h-12 items-center gap-3 rounded-xl border border-[#DDE1E8] bg-[#FAFBFC] px-4 py-3 text-xs font-bold text-[#344054]">
@@ -363,26 +367,27 @@ export default function NarratorListClient() {
                 </label>
               </div>
             </div>
+          </div>
 
-            <div className="mt-7 flex gap-3">
-              <button
-                type="submit"
-                disabled={saving}
-                className="flex-1 rounded-xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
-              >
-                {saving ? "در حال بارگذاری و ذخیره..." : "ذخیره راوی"}
-              </button>
-              <button
-                type="button"
-                onClick={closeForm}
-                className="rounded-xl border border-[#DDE1E8] px-5 py-3 text-sm font-bold text-[#667085]"
-              >
-                انصراف
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          <div className="flex shrink-0 gap-3 border-t border-[#EEF0F4] bg-[#FAFBFC] px-4 py-4 sm:px-6">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex-1 rounded-xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
+            >
+              {saving ? "در حال بارگذاری و ذخیره..." : "ذخیره راوی"}
+            </button>
+            <button
+              type="button"
+              onClick={closeForm}
+              disabled={saving}
+              className="rounded-xl border border-[#DDE1E8] px-5 py-3 text-sm font-bold text-[#667085] disabled:opacity-40"
+            >
+              انصراف
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       <ConfirmModal
         open={Boolean(pendingDelete)}

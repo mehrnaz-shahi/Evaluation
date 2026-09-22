@@ -22,7 +22,7 @@ const SelectInput = forwardRef<HTMLSelectElement, SelectInputProps>(
           ref={ref}
           id={id}
           disabled={disabled}
-          className={`h-12 w-full appearance-none rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] py-2.5 pr-4 pl-11 text-sm font-bold text-[#344054] outline-none transition hover:border-[#C9CED8] hover:bg-white focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+          className={`h-12 w-full appearance-none rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] py-2.5 pr-4 pl-11 text-base font-bold text-[#344054] outline-none transition hover:border-[#C9CED8] hover:bg-white focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
           {...props}
         >
           {children}

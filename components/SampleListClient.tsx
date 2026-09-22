@@ -79,12 +79,28 @@ function WaveBars({
   );
 }
 
+let activePreviewAudio: HTMLAudioElement | null = null;
+
+function claimPreviewAudio(audio: HTMLAudioElement) {
+  if (activePreviewAudio && activePreviewAudio !== audio && !activePreviewAudio.paused) {
+    activePreviewAudio.pause();
+  }
+  activePreviewAudio = audio;
+}
+
 function AudioPreview({ src }: { src: string }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+
+  useEffect(() => {
+    return () => {
+      const audio = audioRef.current;
+      if (audio && activePreviewAudio === audio) activePreviewAudio = null;
+    };
+  }, []);
 
   function blobHint(url: string) {
     return url.includes('blob.vercel-storage.com') || url.includes('/api/audio/play');
@@ -125,7 +141,9 @@ function AudioPreview({ src }: { src: string }) {
       return;
     }
     try {
+      claimPreviewAudio(audio);
       await ensureSrc(audio);
+      claimPreviewAudio(audio);
       await audio.play();
     } catch {
       const message = !src
@@ -155,7 +173,10 @@ function AudioPreview({ src }: { src: string }) {
       <audio
         ref={audioRef}
         preload="none"
-        onPlay={() => setPlaying(true)}
+        onPlay={(event) => {
+          claimPreviewAudio(event.currentTarget);
+          setPlaying(true);
+        }}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
         onError={() => {
