@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -26,67 +26,187 @@ import SelectInput from '@/components/SelectInput';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 import { sampleStageLabel } from '@/lib/sample-stage';
 
+const WAVEFORM = [
+  34, 52, 28, 68, 41, 58, 22, 74, 46, 63, 31, 79,
+  38, 55, 25, 71, 44, 60, 29, 76, 49, 66, 35, 72,
+  40, 57, 27, 69, 43, 61, 33, 77, 47, 64, 30, 73,
+  36, 54, 24, 70, 45, 59, 32, 75, 48, 65, 37, 78,
+];
+
+const HERO_WAVE = [
+  18, 34, 52, 28, 66, 41, 78, 55, 32, 70, 46, 84,
+  38, 62, 24, 74, 49, 88, 35, 68, 44, 80, 29, 72,
+  51, 86, 40, 64, 33, 76, 47, 82, 36, 69, 42, 79,
+];
+
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds)) return '0:00';
   const minutes = Math.floor(seconds / 60);
   return `${minutes}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`;
 }
 
+function WaveBars({
+  bars,
+  progress = 0,
+  activeClassName,
+  idleClassName,
+  align = 'center',
+  className = '',
+}: {
+  bars: number[];
+  progress?: number;
+  activeClassName: string;
+  idleClassName: string;
+  align?: 'center' | 'end';
+  className?: string;
+}) {
+  return (
+    <div
+      className={`flex h-full w-full gap-px ${align === 'end' ? 'items-end' : 'items-center'} ${className}`}
+      dir="ltr"
+    >
+      {bars.map((height, index) => {
+        const active = progress > 0 && index / Math.max(bars.length - 1, 1) <= progress;
+        return (
+          <span
+            key={index}
+            className={`min-w-0 flex-1 rounded-full transition-colors ${active ? activeClassName : idleClassName}`}
+            style={{ height: `${height}%` }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 function AudioPreview({ src }: { src: string }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
-  function toggle() {
+  function blobHint(url: string) {
+    return url.includes('blob.vercel-storage.com') || url.includes('/api/audio/play');
+  }
+
+  async function ensureSrc(audio: HTMLAudioElement) {
+    if (!src) throw new Error('missing');
+    const absolute = new URL(src, window.location.href).href;
+    if (audio.src === absolute) return;
+    setLoading(true);
+    setCurrentTime(0);
+    setDuration(0);
+    audio.src = src;
+    audio.load();
+    await new Promise<void>((resolve, reject) => {
+      const onReady = () => {
+        cleanup();
+        resolve();
+      };
+      const onFail = () => {
+        cleanup();
+        reject(new Error('load'));
+      };
+      const cleanup = () => {
+        audio.removeEventListener('canplay', onReady);
+        audio.removeEventListener('error', onFail);
+      };
+      audio.addEventListener('canplay', onReady, { once: true });
+      audio.addEventListener('error', onFail, { once: true });
+    });
+  }
+
+  async function toggle() {
     const audio = audioRef.current;
     if (!audio) return;
-    if (audio.paused) {
-      void audio.play();
-    } else {
+    if (!audio.paused) {
       audio.pause();
+      return;
+    }
+    try {
+      await ensureSrc(audio);
+      await audio.play();
+    } catch {
+      const message = !src
+        ? 'آدرس فایل صوتی موجود نیست.'
+        : blobHint(src)
+          ? 'پخش فایل Blob ممکن نیست. BLOB_READ_WRITE_TOKEN را در .env.local بگذارید (vercel env pull) و سرور را ری‌استارت کنید.'
+          : 'پخش این فایل صوتی ممکن نیست. مسیر فایل را بررسی کنید.';
+      toastError(message);
+    } finally {
+      setLoading(false);
     }
   }
+
+  function seek(event: MouseEvent<HTMLDivElement>) {
+    const audio = audioRef.current;
+    if (!audio || !duration || !audio.src) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    audio.currentTime = ratio * duration;
+    setCurrentTime(audio.currentTime);
+  }
+
+  const progress = duration > 0 ? currentTime / duration : 0;
 
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-[#EEF0F4] bg-[#F8F9FC] p-3">
       <audio
         ref={audioRef}
-        src={src}
-        preload="metadata"
+        preload="none"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
+        onError={() => {
+          if (!audioRef.current?.src) return;
+          toastError(
+            blobHint(src)
+              ? 'فایل صوتی بارگذاری نشد. توکن Blob را در .env.local تنظیم کنید.'
+              : 'فایل صوتی پیدا نشد یا فرمت آن پشتیبانی نمی‌شود.',
+          );
+        }}
         onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
         onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
       />
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={playing ? 'توقف پخش' : 'پخش نمونه'}
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#3949AB] text-white shadow-lg shadow-indigo-500/20 transition hover:scale-105"
-      >
-        {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="-translate-x-px" />}
-      </button>
       <div className="min-w-0 flex-1">
-        <div className="flex h-6 items-center gap-0.75 overflow-hidden">
-          {Array.from({ length: 24 }).map((_, index) => {
-            const active = duration > 0 && index / 24 <= currentTime / duration;
-            const height = 7 + ((index * 11) % 15);
-            return (
-              <span
-                key={index}
-                className={`w-0.5 shrink-0 rounded-full transition-colors ${active ? 'bg-[#3949AB]' : 'bg-[#D8DCE6]'}`}
-                style={{ height }}
-              />
-            );
-          })}
+        <div
+          role="slider"
+          aria-label="موقعیت پخش"
+          aria-valuemin={0}
+          aria-valuemax={Math.round(duration || 0)}
+          aria-valuenow={Math.round(currentTime)}
+          tabIndex={0}
+          onClick={seek}
+          className="h-7 w-full cursor-pointer"
+        >
+          <WaveBars
+            bars={WAVEFORM}
+            progress={progress}
+            activeClassName="bg-[#3949AB]"
+            idleClassName="bg-[#D8DCE6]"
+          />
         </div>
         <div className="mt-1 flex justify-between text-[9px] font-bold text-[#98A2B3]">
           <span>{formatTime(currentTime)}</span>
           <span>{formatTime(duration)}</span>
         </div>
       </div>
+      <button
+        type="button"
+        onClick={() => void toggle()}
+        disabled={loading}
+        aria-label={playing ? 'توقف پخش' : 'پخش نمونه'}
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#3949AB] text-white shadow-lg shadow-indigo-500/20 transition hover:scale-105 disabled:opacity-60"
+      >
+        {loading ? (
+          <Loader2 size={16} className="animate-spin" />
+        ) : playing ? (
+          <Pause size={16} fill="currentColor" />
+        ) : (
+          <Play size={16} fill="currentColor" className="-translate-x-px" />
+        )}
+      </button>
     </div>
   );
 }
@@ -180,15 +300,14 @@ export default function SampleListClient() {
       <div className="space-y-5 sm:space-y-6">
         <section className="relative isolate overflow-hidden rounded-4xl bg-[#171D48] text-white shadow-[0_24px_70px_rgba(23,29,72,.22)]">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(118,132,255,.35),transparent_28%),radial-gradient(circle_at_80%_100%,rgba(93,76,210,.3),transparent_35%)]" />
-          <div className="absolute inset-y-0 left-0 hidden w-[42%] items-center justify-center opacity-35 lg:flex">
-            <div className="flex h-36 items-center gap-1">
-              {Array.from({ length: 34 }).map((_, index) => (
-                <span
-                  key={index}
-                  className="w-1 rounded-full bg-white"
-                  style={{ height: 15 + Math.abs(Math.sin(index * 0.62)) * 82 }}
-                />
-              ))}
+          <div className="absolute inset-y-0 left-0 hidden w-[42%] items-center justify-center opacity-30 lg:flex">
+            <div className="h-40 w-full max-w-sm px-8">
+              <WaveBars
+                bars={HERO_WAVE}
+                progress={1}
+                activeClassName="bg-white"
+                idleClassName="bg-white"
+              />
             </div>
           </div>
           <div className="relative grid min-h-66 gap-7 p-6 sm:p-8 lg:grid-cols-[1.15fr_.85fr] lg:p-10">
@@ -338,14 +457,14 @@ export default function SampleListClient() {
                 >
                   <div className={`relative h-32 overflow-hidden bg-linear-to-l ${gradients[index % gradients.length]}`}>
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(255,255,255,.38),transparent_42%)]" />
-                    <div className="absolute inset-x-5 bottom-0 flex h-16 items-end gap-1 opacity-25">
-                      {Array.from({ length: 34 }).map((_, barIndex) => (
-                        <span
-                          key={barIndex}
-                          className="flex-1 rounded-t-full bg-white"
-                          style={{ height: 8 + ((barIndex * 13) % 43) }}
-                        />
-                      ))}
+                    <div className="absolute inset-x-5 bottom-0 h-16 opacity-25">
+                      <WaveBars
+                        bars={WAVEFORM.slice(0, 36)}
+                        progress={1}
+                        align="end"
+                        activeClassName="bg-white"
+                        idleClassName="bg-white"
+                      />
                     </div>
                     <span className="absolute top-4 right-4 text-4xl font-black tracking-tighter text-white/15">
                       {(index + 1).toString().padStart(2, '0')}
