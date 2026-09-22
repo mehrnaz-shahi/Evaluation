@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   AudioLines,
   BookOpen,
+  ChartColumnIncreasing,
   ChevronLeft,
   Headphones,
   LayoutDashboard,
@@ -18,11 +19,12 @@ import {
 } from 'lucide-react';
 import { toastError } from '@/components/ToastHost';
 
-type AdminSection = 'submissions' | 'users' | 'samples' | 'genres' | 'narrators';
+type AdminSection = 'submissions' | 'users' | 'samples' | 'genres' | 'narrators' | 'analytics';
 
 const navItems: { id: AdminSection; href: string; label: string; hint: string; icon: LucideIcon }[] = [
   { id: 'submissions', href: '/admin', label: 'نظرات کاربران', hint: 'بازخوردها و آمار', icon: LayoutDashboard },
   { id: 'users', href: '/admin?tab=users', label: 'کاربران', hint: 'شرکت‌کنندگان', icon: Users },
+  { id: 'analytics', href: '/admin/analytics', label: 'تحلیل داده‌ها', hint: 'نمودارها و آمار کلی', icon: ChartColumnIncreasing },
   { id: 'samples', href: '/admin/samples', label: 'نمونه‌های صوتی', hint: 'کتابخانه فایل‌ها', icon: Headphones },
   { id: 'narrators', href: '/admin/narrators', label: 'راوی‌ها', hint: 'صداها و گویندگان', icon: Mic2 },
   { id: 'genres', href: '/admin/genres', label: 'ژانرها', hint: 'دسته‌بندی محتوا', icon: BookOpen },
@@ -51,7 +53,7 @@ function SidebarContent({
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-6">
+      <nav className="flex-1 overflow-y-auto px-3 py-6 scrollbar-none">
         <p className="mb-3 px-3 text-[10px] font-bold tracking-[.18em] text-indigo-200/35">مدیریت</p>
         <div className="space-y-1.5">
           {navItems.map((item) => {
@@ -87,10 +89,6 @@ function SidebarContent({
       </nav>
 
       <div className="border-t border-white/8 p-4">
-        <div className="mb-3 rounded-2xl border border-white/8 bg-white/5 p-3">
-          <p className="text-xs font-bold text-white/80">مدیریت محتوا</p>
-          <p className="mt-1 text-[10px] leading-5 text-indigo-100/35">کتابخانه و نتایج ارزیابی را مدیریت کنید.</p>
-        </div>
         <button
           type="button"
           onClick={onLogout}

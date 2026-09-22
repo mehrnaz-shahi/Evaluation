@@ -225,6 +225,10 @@ export default function AdminClient() {
       router.replace('/admin/genres');
       return;
     }
+    if (requestedTab === 'analytics') {
+      router.replace('/admin/analytics');
+      return;
+    }
     if (requestedTab === 'users') {
       setTab('users');
       return;
