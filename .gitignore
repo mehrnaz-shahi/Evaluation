@@ -11,3 +11,6 @@ prisma/dev.db
 .env.example
 .vercel
 .env*
+backup-db-*.dump
+backup-blobs-*/
+evaluation-backup-*.json

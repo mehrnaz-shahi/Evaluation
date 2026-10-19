@@ -65,7 +65,7 @@ export default function ConfirmModal({
 
         <p
           id="confirm-modal-description"
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 text-base leading-7 text-[#475467] sm:px-6"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain whitespace-pre-line px-5 pt-4 text-base leading-7 text-[#475467] sm:px-6"
         >
           {description}
         </p>

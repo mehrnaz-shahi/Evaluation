@@ -8,6 +8,7 @@ import {
   BookOpen,
   ChartColumnIncreasing,
   ChevronLeft,
+  DatabaseBackup,
   Headphones,
   LayoutDashboard,
   LogOut,
@@ -19,7 +20,7 @@ import {
 } from 'lucide-react';
 import { toastError } from '@/components/ToastHost';
 
-type AdminSection = 'submissions' | 'users' | 'samples' | 'genres' | 'narrators' | 'analytics';
+type AdminSection = 'submissions' | 'users' | 'samples' | 'genres' | 'narrators' | 'analytics' | 'backup';
 
 const navItems: { id: AdminSection; href: string; label: string; hint: string; icon: LucideIcon }[] = [
   { id: 'submissions', href: '/admin', label: 'نظرات کاربران', hint: 'بازخوردها و آمار', icon: LayoutDashboard },
@@ -28,6 +29,7 @@ const navItems: { id: AdminSection; href: string; label: string; hint: string; i
   { id: 'samples', href: '/admin/samples', label: 'نمونه‌های صوتی', hint: 'کتابخانه فایل‌ها', icon: Headphones },
   { id: 'narrators', href: '/admin/narrators', label: 'راوی‌ها', hint: 'صداها و گویندگان', icon: Mic2 },
   { id: 'genres', href: '/admin/genres', label: 'ژانرها', hint: 'دسته‌بندی محتوا', icon: BookOpen },
+  { id: 'backup', href: '/admin/backup', label: 'پشتیبان‌گیری', hint: 'خروجی و بازگردانی دیتابیس', icon: DatabaseBackup },
 ];
 
 function SidebarContent({
