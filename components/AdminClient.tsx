@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   BarChart3,
   CheckCircle2,
@@ -17,14 +17,14 @@ import {
   UserRound,
   Users,
   X,
-} from 'lucide-react';
-import { genderLabel } from '@/lib/profile';
-import { PERSONAL_STAGE, STAGE2_SAMPLE_COUNT } from '@/lib/sample-stage';
-import AdminShell from '@/components/AdminShell';
-import ConfirmModal from '@/components/ConfirmModal';
-import ModalShell from '@/components/ModalShell';
-import SelectInput from '@/components/SelectInput';
-import { toastError, toastSuccess } from '@/components/ToastHost';
+} from "lucide-react";
+import { genderLabel } from "@/lib/profile";
+import { PERSONAL_STAGE, STAGE2_SAMPLE_COUNT } from "@/lib/sample-stage";
+import AdminShell from "@/components/AdminShell";
+import ConfirmModal from "@/components/ConfirmModal";
+import ModalShell from "@/components/ModalShell";
+import SelectInput from "@/components/SelectInput";
+import { toastError, toastSuccess } from "@/components/ToastHost";
 
 type EvaluationRow = {
   id: string;
@@ -32,8 +32,19 @@ type EvaluationRow = {
   comment: string;
   voiceUrl?: string | null;
   createdAt: string;
-  participant: { publicId: string; name: string; username?: string; contactType?: string | null; contactValue?: string | null };
-  sample: { id: string; title: string; audioUrl: string; genre: { name: string } };
+  participant: {
+    publicId: string;
+    name: string;
+    username?: string;
+    contactType?: string | null;
+    contactValue?: string | null;
+  };
+  sample: {
+    id: string;
+    title: string;
+    audioUrl: string;
+    genre: { name: string };
+  };
 };
 
 type SampleRow = {
@@ -76,26 +87,26 @@ type ParticipantRow = {
   _count: { evaluations: number };
 };
 
-const ratingLabels = ['', 'خیلی ضعیف', 'ضعیف', 'متوسط', 'خوب', 'عالی'];
+const ratingLabels = ["", "خیلی ضعیف", "ضعیف", "متوسط", "خوب", "عالی"];
 
 const contactLabels: Record<string, string> = {
-  phone: 'تلفن',
-  email: 'ایمیل',
-  telegram: 'تلگرام',
+  phone: "تلفن",
+  email: "ایمیل",
+  telegram: "تلگرام",
   // whatsapp: 'واتساپ',
-  other: 'سایر',
+  other: "سایر",
 };
 
 function commentExportText(item: EvaluationRow) {
   const parts = [item.comment.trim()];
   if (item.voiceUrl) parts.push(item.voiceUrl);
-  return parts.filter(Boolean).join('\n') || 'نظر صوتی';
+  return parts.filter(Boolean).join("\n") || "نظر صوتی";
 }
 
 function downloadBlob(content: string, filename: string, type: string) {
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
+  const link = document.createElement("a");
   link.href = url;
   link.download = filename;
   link.click();
@@ -103,97 +114,125 @@ function downloadBlob(content: string, filename: string, type: string) {
 }
 
 function escapeCsv(value: string) {
-  const text = value.replace(/\r\n/g, '\n');
+  const text = value.replace(/\r\n/g, "\n");
   if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
   return text;
 }
 
 function escapeXml(value: string) {
   return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
-function exportResults(header: string[], data: string[][], filename: string, format: 'csv' | 'xls') {
-  if (format === 'csv') {
-    const csv = ['\uFEFF' + header.map(escapeCsv).join(','), ...data.map((line) => line.map(escapeCsv).join(','))].join('\n');
-    downloadBlob(csv, `${filename}.csv`, 'text/csv;charset=utf-8');
+function exportResults(
+  header: string[],
+  data: string[][],
+  filename: string,
+  format: "csv" | "xls",
+) {
+  if (format === "csv") {
+    const csv = [
+      "\uFEFF" + header.map(escapeCsv).join(","),
+      ...data.map((line) => line.map(escapeCsv).join(",")),
+    ].join("\n");
+    downloadBlob(csv, `${filename}.csv`, "text/csv;charset=utf-8");
     return;
   }
 
   const xmlRows = [header, ...data]
-    .map((line) => `<Row>${line.map((cell) => `<Cell><Data ss:Type="String">${escapeXml(cell)}</Data></Cell>`).join('')}</Row>`)
-    .join('');
+    .map(
+      (line) =>
+        `<Row>${line.map((cell) => `<Cell><Data ss:Type="String">${escapeXml(cell)}</Data></Cell>`).join("")}</Row>`,
+    )
+    .join("");
   const workbook = `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
 <Worksheet ss:Name="نتایج"><Table>${xmlRows}</Table></Worksheet>
 </Workbook>`;
-  downloadBlob(workbook, `${filename}.xls`, 'application/vnd.ms-excel');
+  downloadBlob(workbook, `${filename}.xls`, "application/vnd.ms-excel");
 }
 
-function exportUserResults(rows: EvaluationRow[], username: string, format: 'csv' | 'xls') {
-  const safeName = (username || 'user').replace(/[^\w\u0600-\u06FF-]+/g, '-').slice(0, 40) || 'user';
+function exportUserResults(
+  rows: EvaluationRow[],
+  username: string,
+  format: "csv" | "xls",
+) {
+  const safeName =
+    (username || "user").replace(/[^\w\u0600-\u06FF-]+/g, "-").slice(0, 40) ||
+    "user";
   exportResults(
-    ['عنوان نمونه', 'نظر', 'امتیاز'],
-    rows.map((item) => [item.sample.title, commentExportText(item), String(item.rating)]),
+    ["عنوان نمونه", "نظر", "امتیاز"],
+    rows.map((item) => [
+      item.sample.title,
+      commentExportText(item),
+      String(item.rating),
+    ]),
     `${safeName}-evaluations`,
     format,
   );
 }
 
-function exportAllResults(rows: EvaluationRow[], format: 'csv' | 'xls') {
+function exportAllResults(rows: EvaluationRow[], format: "csv" | "xls") {
   exportResults(
-    ['نام کاربری', 'راه ارتباطی', 'عنوان نمونه', 'نظر', 'امتیاز'],
+    ["نام کاربری", "راه ارتباطی", "عنوان نمونه", "نظر", "امتیاز"],
     rows.map((item) => [
-      item.participant.username || item.participant.name || item.participant.publicId,
+      item.participant.username ||
+        item.participant.name ||
+        item.participant.publicId,
       item.participant.contactValue
-        ? `${contactLabels[item.participant.contactType || ''] || 'سایر'} · ${item.participant.contactValue}`
-        : '',
+        ? `${contactLabels[item.participant.contactType || ""] || "سایر"} · ${item.participant.contactValue}`
+        : "",
       item.sample.title,
       commentExportText(item),
       String(item.rating),
     ]),
-    'all-evaluations',
+    "all-evaluations",
     format,
   );
 }
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat('fa-IR', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-    numberingSystem: 'latn',
+  return new Intl.DateTimeFormat("fa-IR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+    numberingSystem: "latn",
   }).format(new Date(value));
 }
 
 function initial(value?: string | null) {
-  return (value?.trim().charAt(0) || 'ک').toLocaleUpperCase('fa');
+  return (value?.trim().charAt(0) || "ک").toLocaleUpperCase("fa");
 }
 
 export default function AdminClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const requestedTab = searchParams.get('tab');
-  const [tab, setTab] = useState<'submissions' | 'users'>(
-    requestedTab === 'users' ? 'users' : 'submissions',
+  const requestedTab = searchParams.get("tab");
+  const [tab, setTab] = useState<"submissions" | "users">(
+    requestedTab === "users" ? "users" : "submissions",
   );
   const [evaluations, setEvaluations] = useState<EvaluationRow[]>([]);
-  const [stats, setStats] = useState({ totalEvaluations: 0, uniqueParticipants: 0, averageRating: 0 });
+  const [stats, setStats] = useState({
+    totalEvaluations: 0,
+    uniqueParticipants: 0,
+    averageRating: 0,
+  });
   const [samples, setSamples] = useState<SampleRow[]>([]);
-  const [sampleFilter, setSampleFilter] = useState('all');
-  const [evaluationSearch, setEvaluationSearch] = useState('');
-  const [ratingFilter, setRatingFilter] = useState('all');
-  const [userSearch, setUserSearch] = useState('');
+  const [sampleFilter, setSampleFilter] = useState("all");
+  const [evaluationSearch, setEvaluationSearch] = useState("");
+  const [ratingFilter, setRatingFilter] = useState("all");
+  const [userSearch, setUserSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [deletingId, setDeletingId] = useState('');
-  const [pendingDeleteUser, setPendingDeleteUser] = useState<ParticipantRow | null>(null);
+  const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState("");
+  const [pendingDeleteUser, setPendingDeleteUser] =
+    useState<ParticipantRow | null>(null);
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
-  const [selectedUserId, setSelectedUserId] = useState('');
+  const [selectedUserId, setSelectedUserId] = useState("");
   const [stage2ModalOpen, setStage2ModalOpen] = useState(false);
   const [stage2Options, setStage2Options] = useState<Stage2Option[]>([]);
   const [stage2SelectedIds, setStage2SelectedIds] = useState<string[]>([]);
@@ -204,16 +243,23 @@ export default function AdminClient() {
   useEffect(() => {
     (async () => {
       try {
-        const [evaluationsRes, samplesRes, participantsRes] = await Promise.all([
-          fetch('/api/admin/evaluations'),
-          fetch('/api/admin/samples'),
-          fetch('/api/admin/participants'),
-        ]);
-        if (evaluationsRes.status === 401 || samplesRes.status === 401 || participantsRes.status === 401) {
-          router.replace('/admin/login');
+        const [evaluationsRes, samplesRes, participantsRes] = await Promise.all(
+          [
+            fetch("/api/admin/evaluations"),
+            fetch("/api/admin/samples"),
+            fetch("/api/admin/participants"),
+          ],
+        );
+        if (
+          evaluationsRes.status === 401 ||
+          samplesRes.status === 401 ||
+          participantsRes.status === 401
+        ) {
+          router.replace("/admin/login");
           return;
         }
-        if (!evaluationsRes.ok || !samplesRes.ok || !participantsRes.ok) throw new Error('خطا در دریافت اطلاعات پنل.');
+        if (!evaluationsRes.ok || !samplesRes.ok || !participantsRes.ok)
+          throw new Error("خطا در دریافت اطلاعات پنل.");
         const evaluationData = await evaluationsRes.json();
         const sampleData = await samplesRes.json();
         const participantData = await participantsRes.json();
@@ -222,7 +268,7 @@ export default function AdminClient() {
         setSamples(sampleData.samples);
         setParticipants(participantData.participants);
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'خطای ناشناخته';
+        const message = e instanceof Error ? e.message : "خطای ناشناخته";
         setError(message);
         toastError(message);
       } finally {
@@ -243,9 +289,11 @@ export default function AdminClient() {
     let cancelled = false;
     (async () => {
       try {
-        const response = await fetch(`/api/admin/participants/${selectedUserId}/stage2`);
+        const response = await fetch(
+          `/api/admin/participants/${selectedUserId}/stage2`,
+        );
         if (response.status === 401) {
-          router.replace('/admin/login');
+          router.replace("/admin/login");
           return;
         }
         if (!response.ok) return;
@@ -263,35 +311,37 @@ export default function AdminClient() {
   }, [router, selectedUserId]);
 
   useEffect(() => {
-    if (requestedTab === 'samples') {
-      router.replace('/admin/samples');
+    if (requestedTab === "samples") {
+      router.replace("/admin/samples");
       return;
     }
-    if (requestedTab === 'narrators') {
-      router.replace('/admin/narrators');
+    if (requestedTab === "narrators") {
+      router.replace("/admin/narrators");
       return;
     }
-    if (requestedTab === 'genres') {
-      router.replace('/admin/genres');
+    if (requestedTab === "genres") {
+      router.replace("/admin/genres");
       return;
     }
-    if (requestedTab === 'analytics') {
-      router.replace('/admin/analytics');
+    if (requestedTab === "analytics") {
+      router.replace("/admin/analytics");
       return;
     }
-    if (requestedTab === 'users') {
-      setTab('users');
+    if (requestedTab === "users") {
+      setTab("users");
       return;
     }
-    setTab('submissions');
-    setSelectedUserId('');
+    setTab("submissions");
+    setSelectedUserId("");
   }, [requestedTab, router]);
 
   const filteredEvaluations = useMemo(() => {
-    const query = evaluationSearch.trim().toLocaleLowerCase('fa');
+    const query = evaluationSearch.trim().toLocaleLowerCase("fa");
     return evaluations.filter((item) => {
-      if (sampleFilter !== 'all' && item.sample.id !== sampleFilter) return false;
-      if (ratingFilter !== 'all' && item.rating !== Number(ratingFilter)) return false;
+      if (sampleFilter !== "all" && item.sample.id !== sampleFilter)
+        return false;
+      if (ratingFilter !== "all" && item.rating !== Number(ratingFilter))
+        return false;
       if (!query) return true;
       return [
         item.comment,
@@ -300,21 +350,35 @@ export default function AdminClient() {
         item.participant.name,
         item.participant.username,
         item.participant.publicId,
-      ].some((value) => value?.toLocaleLowerCase('fa').includes(query));
+      ].some((value) => value?.toLocaleLowerCase("fa").includes(query));
     });
   }, [evaluations, evaluationSearch, ratingFilter, sampleFilter]);
 
   const sampleResponseStats = useMemo(() => {
-    const maxCount = Math.max(1, ...samples.map((sample) => sample._count.evaluations));
+    const maxCount = Math.max(
+      1,
+      ...samples.map((sample) => sample._count.evaluations),
+    );
     return [...samples]
       .map((sample) => {
-        const sampleEvals = evaluations.filter((item) => item.sample.id === sample.id);
+        const sampleEvals = evaluations.filter(
+          (item) => item.sample.id === sample.id,
+        );
         const average = sampleEvals.length
-          ? Number((sampleEvals.reduce((sum, item) => sum + item.rating, 0) / sampleEvals.length).toFixed(1))
+          ? Number(
+              (
+                sampleEvals.reduce((sum, item) => sum + item.rating, 0) /
+                sampleEvals.length
+              ).toFixed(1),
+            )
           : 0;
         return { sample, count: sample._count.evaluations, average, maxCount };
       })
-      .sort((a, b) => b.count - a.count || a.sample.title.localeCompare(b.sample.title, 'fa'));
+      .sort(
+        (a, b) =>
+          b.count - a.count ||
+          a.sample.title.localeCompare(b.sample.title, "fa"),
+      );
   }, [samples, evaluations]);
 
   const selectedUser = useMemo(
@@ -323,14 +387,17 @@ export default function AdminClient() {
   );
 
   const userEvaluations = useMemo(
-    () => (selectedUser
-      ? evaluations.filter((item) => item.participant.publicId === selectedUser.publicId)
-      : []),
+    () =>
+      selectedUser
+        ? evaluations.filter(
+            (item) => item.participant.publicId === selectedUser.publicId,
+          )
+        : [],
     [evaluations, selectedUser],
   );
 
   const filteredParticipants = useMemo(() => {
-    const query = userSearch.trim().toLocaleLowerCase('fa');
+    const query = userSearch.trim().toLocaleLowerCase("fa");
     if (!query) return participants;
     return participants.filter((user) =>
       [
@@ -339,22 +406,34 @@ export default function AdminClient() {
         user.publicId,
         user.contactValue,
         user.favoriteGenre,
-      ].some((value) => value?.toLocaleLowerCase('fa').includes(query)),
+      ].some((value) => value?.toLocaleLowerCase("fa").includes(query)),
     );
   }, [participants, userSearch]);
 
   function computeStats(items: EvaluationRow[]) {
-    const uniqueParticipants = new Set(items.map((item) => item.participant.publicId)).size;
+    const uniqueParticipants = new Set(
+      items.map((item) => item.participant.publicId),
+    ).size;
     const averageRating = items.length
-      ? Number((items.reduce((sum, item) => sum + item.rating, 0) / items.length).toFixed(2))
+      ? Number(
+          (
+            items.reduce((sum, item) => sum + item.rating, 0) / items.length
+          ).toFixed(2),
+        )
       : 0;
-    return { totalEvaluations: items.length, uniqueParticipants, averageRating };
+    return {
+      totalEvaluations: items.length,
+      uniqueParticipants,
+      averageRating,
+    };
   }
 
   const stage2Pool = useMemo(() => {
     if (stage2Options.length > 0) return stage2Options;
     return samples
-      .filter((sample) => sample.isActive && (sample.stage ?? 1) === PERSONAL_STAGE)
+      .filter(
+        (sample) => sample.isActive && (sample.stage ?? 1) === PERSONAL_STAGE,
+      )
       .map((sample) => ({
         id: sample.id,
         title: sample.title,
@@ -366,11 +445,11 @@ export default function AdminClient() {
   }, [samples, stage2Options]);
 
   function toggleStage2Sample(sampleId: string) {
-    setStage2SelectedIds((current) => (
+    setStage2SelectedIds((current) =>
       current.includes(sampleId)
         ? current.filter((id) => id !== sampleId)
-        : [...current, sampleId]
-    ));
+        : [...current, sampleId],
+    );
   }
 
   async function openStage2Modal() {
@@ -378,18 +457,22 @@ export default function AdminClient() {
     setStage2ModalOpen(true);
     setStage2Loading(true);
     try {
-      const response = await fetch(`/api/admin/participants/${selectedUser.publicId}/stage2`);
+      const response = await fetch(
+        `/api/admin/participants/${selectedUser.publicId}/stage2`,
+      );
       if (response.status === 401) {
-        router.replace('/admin/login');
+        router.replace("/admin/login");
         return;
       }
-      if (!response.ok) throw new Error('خطا در دریافت نمونه‌های مرحله دوم.');
+      if (!response.ok) throw new Error("خطا در دریافت نمونه‌های مرحله دوم.");
       const data = await response.json();
       setStage2Options(data.options || []);
       setStage2SelectedIds(data.assignedSampleIds || []);
       setStage2AssignedCount((data.assignedSampleIds || []).length);
     } catch (e) {
-      toastError(e instanceof Error ? e.message : 'خطا در دریافت نمونه‌های مرحله دوم.');
+      toastError(
+        e instanceof Error ? e.message : "خطا در دریافت نمونه‌های مرحله دوم.",
+      );
       setStage2ModalOpen(false);
     } finally {
       setStage2Loading(false);
@@ -405,24 +488,30 @@ export default function AdminClient() {
     if (!selectedUser) return;
     setStage2Saving(true);
     try {
-      const response = await fetch(`/api/admin/participants/${selectedUser.publicId}/stage2`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sampleIds: stage2SelectedIds }),
-      });
-      const data = await response.json().catch(() => ({ error: '' }));
+      const response = await fetch(
+        `/api/admin/participants/${selectedUser.publicId}/stage2`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sampleIds: stage2SelectedIds }),
+        },
+      );
+      const data = await response.json().catch(() => ({ error: "" }));
       if (response.status === 401) {
-        router.replace('/admin/login');
+        router.replace("/admin/login");
         return;
       }
-      if (!response.ok) throw new Error(data.error || 'ذخیره تخصیص مرحله دوم انجام نشد.');
+      if (!response.ok)
+        throw new Error(data.error || "ذخیره تخصیص مرحله دوم انجام نشد.");
       const savedIds = data.assignedSampleIds || stage2SelectedIds;
       setStage2SelectedIds(savedIds);
       setStage2AssignedCount(savedIds.length);
       setStage2ModalOpen(false);
-      toastSuccess(data.message || 'تخصیص مرحله دوم ذخیره شد.');
+      toastSuccess(data.message || "تخصیص مرحله دوم ذخیره شد.");
     } catch (e) {
-      toastError(e instanceof Error ? e.message : 'ذخیره تخصیص مرحله دوم انجام نشد.');
+      toastError(
+        e instanceof Error ? e.message : "ذخیره تخصیص مرحله دوم انجام نشد.",
+      );
     } finally {
       setStage2Saving(false);
     }
@@ -434,40 +523,71 @@ export default function AdminClient() {
 
     setDeletingId(user.id);
     try {
-      const res = await fetch(`/api/admin/participants/${user.publicId}`, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({ error: '' }));
-      if (!res.ok) throw new Error(typeof data.error === 'string' && data.error ? data.error : 'حذف کاربر انجام نشد.');
+      const res = await fetch(`/api/admin/participants/${user.publicId}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({ error: "" }));
+      if (!res.ok)
+        throw new Error(
+          typeof data.error === "string" && data.error
+            ? data.error
+            : "حذف کاربر انجام نشد.",
+        );
       const removedCounts = new Map<string, number>();
       for (const item of evaluations) {
         if (item.participant.publicId !== user.publicId) continue;
-        removedCounts.set(item.sample.id, (removedCounts.get(item.sample.id) ?? 0) + 1);
+        removedCounts.set(
+          item.sample.id,
+          (removedCounts.get(item.sample.id) ?? 0) + 1,
+        );
       }
-      const remainingEvaluations = evaluations.filter((item) => item.participant.publicId !== user.publicId);
+      const remainingEvaluations = evaluations.filter(
+        (item) => item.participant.publicId !== user.publicId,
+      );
       setParticipants((prev) => prev.filter((item) => item.id !== user.id));
       setEvaluations(remainingEvaluations);
       setStats(computeStats(remainingEvaluations));
-      setSamples((prev) => prev.map((sample) => (
-        removedCounts.has(sample.id)
-          ? { ...sample, _count: { evaluations: Math.max(0, sample._count.evaluations - (removedCounts.get(sample.id) ?? 0)) } }
-          : sample
-      )));
-      if (selectedUserId === user.publicId) setSelectedUserId('');
+      setSamples((prev) =>
+        prev.map((sample) =>
+          removedCounts.has(sample.id)
+            ? {
+                ...sample,
+                _count: {
+                  evaluations: Math.max(
+                    0,
+                    sample._count.evaluations -
+                      (removedCounts.get(sample.id) ?? 0),
+                  ),
+                },
+              }
+            : sample,
+        ),
+      );
+      if (selectedUserId === user.publicId) setSelectedUserId("");
       setPendingDeleteUser(null);
-      toastSuccess('کاربر و نظرات او حذف شد.');
+      toastSuccess("کاربر و نظرات او حذف شد.");
     } catch (e) {
-      toastError(e instanceof Error ? e.message : 'خطای ناشناخته');
+      toastError(e instanceof Error ? e.message : "خطای ناشناخته");
     } finally {
-      setDeletingId('');
+      setDeletingId("");
     }
   }
 
   if (loading) {
     return (
-      <AdminShell active={tab} title={tab === 'submissions' ? 'مرور ارزیابی‌ها' : 'کاربران'}>
+      <AdminShell
+        active={tab}
+        title={tab === "submissions" ? "مرور ارزیابی‌ها" : "کاربران"}
+      >
         <div className="grid min-h-80 place-items-center rounded-3xl border border-[#E8EAF0] bg-white">
           <div className="text-center text-[#667085]">
-            <Loader2 className="mx-auto animate-spin text-[#3949AB]" size={30} />
-            <p className="mt-3 text-sm font-bold">در حال آماده‌سازی داشبورد...</p>
+            <Loader2
+              className="mx-auto animate-spin text-[#3949AB]"
+              size={30}
+            />
+            <p className="mt-3 text-sm font-bold">
+              در حال آماده‌سازی داشبورد...
+            </p>
           </div>
         </div>
       </AdminShell>
@@ -476,381 +596,462 @@ export default function AdminClient() {
 
   if (error) {
     return (
-      <AdminShell active={tab} title={tab === 'submissions' ? 'مرور ارزیابی‌ها' : 'کاربران'}>
+      <AdminShell
+        active={tab}
+        title={tab === "submissions" ? "مرور ارزیابی‌ها" : "کاربران"}
+      >
         <div className="rounded-3xl bg-white p-8 text-center soft-shadow">
           <p className="text-[#1F2937]">{error}</p>
-          <button onClick={() => location.reload()} className="mt-5 rounded-2xl bg-[#3949AB] px-6 py-3 font-bold text-white">تلاش دوباره</button>
+          <button
+            onClick={() => location.reload()}
+            className="mt-5 rounded-2xl bg-[#3949AB] px-6 py-3 font-bold text-white"
+          >
+            تلاش دوباره
+          </button>
         </div>
       </AdminShell>
     );
   }
 
   return (
-    <AdminShell active={tab} title={tab === 'submissions' ? 'مرور ارزیابی‌ها' : 'کاربران'}>
-        {tab === 'submissions' ? (
-          <section className="space-y-6">
-
-            <div className="relative isolate overflow-hidden rounded-4xl bg-[#171D48] p-6 text-white shadow-[0_24px_70px_rgba(23,29,72,.22)] sm:p-8">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_10%,rgba(118,132,255,.38),transparent_28%),radial-gradient(circle_at_85%_100%,rgba(93,76,210,.3),transparent_35%)]" />
-              {/* <div className="absolute inset-y-0 left-0 hidden w-[38%] items-center justify-center opacity-20 lg:flex">
+    <AdminShell
+      active={tab}
+      title={tab === "submissions" ? "مرور ارزیابی‌ها" : "کاربران"}
+    >
+      {tab === "submissions" ? (
+        <section className="space-y-6">
+          <div className="relative isolate overflow-hidden rounded-4xl bg-[#171D48] p-6 text-white shadow-[0_24px_70px_rgba(23,29,72,.22)] sm:p-8">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_10%,rgba(118,132,255,.38),transparent_28%),radial-gradient(circle_at_85%_100%,rgba(93,76,210,.3),transparent_35%)]" />
+            {/* <div className="absolute inset-y-0 left-0 hidden w-[38%] items-center justify-center opacity-20 lg:flex">
                 <BarChart3 size={190} strokeWidth={1} />
               </div> */}
-              <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                <div>
-                  <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.22em] text-indigo-200/55">
-                    <Sparkles size={14} />
-                    RESEARCH OVERVIEW
-                  </div>
-                  <h2 className="mt-4 text-2xl font-black sm:text-3xl">مرکز تحلیل ارزیابی‌ها</h2>
-                  <p className="mt-3 max-w-xl text-sm leading-7 text-indigo-100/55">
-                    بازخورد شنوندگان، عملکرد نمونه‌ها و روند مشارکت کاربران را یکجا مرور و تحلیل کنید.
-                  </p>
+            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.22em] text-indigo-200/55">
+                  <Sparkles size={14} />
+                  RESEARCH OVERVIEW
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={evaluations.length === 0}
-                    onClick={() => exportAllResults(evaluations, 'csv')}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/15 disabled:opacity-40"
-                  >
-                    <Download size={15} />
-                    خروجی CSV
-                  </button>
-                  <button
-                    type="button"
-                    disabled={evaluations.length === 0}
-                    onClick={() => exportAllResults(evaluations, 'xls')}
-                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-black text-[#273273] shadow-lg transition hover:-translate-y-0.5 disabled:opacity-40"
-                  >
-                    <FileSpreadsheet size={15} />
-                    خروجی Excel
-                  </button>
-                </div>
+                <h2 className="mt-4 text-2xl font-black sm:text-3xl">
+                  مرکز تحلیل ارزیابی‌ها
+                </h2>
+                <p className="mt-3 max-w-xl text-sm leading-7 text-indigo-100/55">
+                  بازخورد شنوندگان، عملکرد نمونه‌ها و روند مشارکت کاربران را
+                  یکجا مرور و تحلیل کنید.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={evaluations.length === 0}
+                  onClick={() => exportAllResults(evaluations, "csv")}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/15 disabled:opacity-40"
+                >
+                  <Download size={15} />
+                  خروجی CSV
+                </button>
+                <button
+                  type="button"
+                  disabled={evaluations.length === 0}
+                  onClick={() => exportAllResults(evaluations, "xls")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-black text-[#273273] shadow-lg transition hover:-translate-y-0.5 disabled:opacity-40"
+                >
+                  <FileSpreadsheet size={15} />
+                  خروجی Excel
+                </button>
               </div>
             </div>
+          </div>
 
-            {/* KPI */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              {[
-                { label: 'کل ارزیابی‌ها', value: stats.totalEvaluations, hint: 'پاسخ ثبت‌شده', icon: CheckCircle2, color: 'bg-indigo-50 text-indigo-600', accent: 'bg-indigo-500' },
-                { label: 'شرکت‌کنندگان', value: stats.uniqueParticipants, hint: 'کاربر منحصربه‌فرد', icon: Users, color: 'bg-emerald-50 text-emerald-600', accent: 'bg-emerald-500' },
-                { label: 'میانگین امتیاز', value: stats.averageRating || '—', hint: 'از ۵ امتیاز', icon: Star, color: 'bg-amber-50 text-amber-600', accent: 'bg-amber-500' },
-              ].map(({ label, value, hint, icon: Icon, color, accent }) => (
-                <article key={label} className="group relative overflow-hidden rounded-2xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_30px_rgba(31,41,55,.04)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(31,41,55,.08)]">
-                  <span className={`absolute inset-x-0 top-0 h-0.5 ${accent}`} />
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-[11px] font-bold text-[#98A2B3]">{label}</p>
-                      <p className="mt-2 text-3xl font-black tracking-tight text-[#111827]">{value}</p>
-                      <p className="mt-1 text-[10px] text-[#98A2B3]">{hint}</p>
+          {/* KPI */}
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              {
+                label: "کل ارزیابی‌ها",
+                value: stats.totalEvaluations,
+                hint: "پاسخ ثبت‌شده",
+                icon: CheckCircle2,
+                color: "bg-indigo-50 text-indigo-600",
+                accent: "bg-indigo-500",
+              },
+              {
+                label: "شرکت‌کنندگان",
+                value: stats.uniqueParticipants,
+                hint: "کاربر منحصربه‌فرد",
+                icon: Users,
+                color: "bg-emerald-50 text-emerald-600",
+                accent: "bg-emerald-500",
+              },
+              {
+                label: "میانگین امتیاز",
+                value: stats.averageRating || "—",
+                hint: "از ۵ امتیاز",
+                icon: Star,
+                color: "bg-amber-50 text-amber-600",
+                accent: "bg-amber-500",
+              },
+            ].map(({ label, value, hint, icon: Icon, color, accent }) => (
+              <article
+                key={label}
+                className="group relative overflow-hidden rounded-2xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_30px_rgba(31,41,55,.04)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(31,41,55,.08)]"
+              >
+                <span className={`absolute inset-x-0 top-0 h-0.5 ${accent}`} />
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-[11px] font-bold text-[#98A2B3]">
+                      {label}
+                    </p>
+                    <p className="mt-2 text-3xl font-black tracking-tight text-[#111827]">
+                      {value}
+                    </p>
+                    <p className="mt-1 text-[10px] text-[#98A2B3]">{hint}</p>
+                  </div>
+                  <span
+                    className={`grid h-11 w-11 place-items-center rounded-2xl transition group-hover:scale-105 ${color}`}
+                  >
+                    <Icon size={19} />
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {/* Samples overview */}
+          <div className="rounded-2xl border border-[#E7E9EF] bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F4] px-5 py-5 md:px-6">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EEF0FF] text-[#3949AB]">
+                  <Headphones size={18} />
+                </span>
+                <div>
+                  <h2 className="font-extrabold text-[#111827]">
+                    عملکرد نمونه‌های صوتی
+                  </h2>
+                  <p className="mt-1 text-xs text-[#98A2B3]">
+                    تعداد ارزیابی‌های ثبت‌شده برای هر نمونه
+                  </p>
+                </div>
+              </div>
+
+              <span className="rounded-lg bg-[#F5F6F8] px-3 py-1.5 text-xs font-bold text-[#667085]">
+                {samples.length} نمونه
+              </span>
+            </div>
+
+            <div className="p-5 md:p-6">
+              {sampleResponseStats.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#DDE1E8] bg-[#FAFBFC] px-5 py-12 text-center">
+                  <p className="text-sm font-bold text-[#667085]">
+                    هنوز نمونه صوتی‌ای ثبت نشده است.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {sampleResponseStats.map(
+                    ({ sample, count, average, maxCount }, index) => (
+                      <button
+                        key={sample.id}
+                        type="button"
+                        onClick={() => setSampleFilter(sample.id)}
+                        className={`group relative overflow-hidden rounded-3xl border p-5 text-right transition duration-300 ${
+                          sampleFilter === sample.id
+                            ? "border-[#3949AB]/35 bg-[#F5F6FF] shadow-[0_14px_35px_rgba(57,73,171,.12)]"
+                            : "border-[#E8EAF0] bg-white shadow-[0_6px_22px_rgba(31,41,55,.035)] hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_38px_rgba(31,41,55,.08)]"
+                        }`}
+                      >
+                        <span
+                          className={`absolute inset-y-0 right-0 w-1 ${
+                            sampleFilter === sample.id
+                              ? "bg-[#3949AB]"
+                              : "bg-transparent"
+                          }`}
+                        />
+                        <div className="flex items-start gap-4">
+                          <span
+                            className={`relative grid h-13 w-13 shrink-0 place-items-center rounded-2xl transition ${
+                              sampleFilter === sample.id
+                                ? "bg-[#3949AB] text-white shadow-lg shadow-indigo-500/20"
+                                : "bg-[#EEF0FF] text-[#3949AB] group-hover:bg-[#E4E7FF]"
+                            }`}
+                          >
+                            <Headphones size={20} />
+                            <span
+                              className={`absolute -top-1.5 -left-1.5 grid h-5 w-5 place-items-center rounded-full text-[9px] font-black ${
+                                sampleFilter === sample.id
+                                  ? "bg-white text-[#3949AB]"
+                                  : "bg-[#3949AB] text-white"
+                              }`}
+                            >
+                              {index + 1}
+                            </span>
+                          </span>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-black text-[#1F2937]">
+                                  {sample.title}
+                                </p>
+                                <span className="mt-1.5 inline-flex rounded-lg bg-[#F2F4F7] px-2.5 py-1 text-[10px] font-bold text-[#667085]">
+                                  {sample.genre.name}
+                                </span>
+                              </div>
+                              <div className="shrink-0 text-left">
+                                <p className="text-2xl font-black tracking-tight text-[#3949AB]">
+                                  {count}
+                                </p>
+                                <p className="mt-0.5 text-[9px] font-bold text-[#98A2B3]">
+                                  ارزیابی
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="mt-4 flex items-center gap-3">
+                              <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#EEF0F4]">
+                                <div
+                                  className="h-full rounded-full bg-linear-to-l from-[#3949AB] to-[#7A86E3] transition-all duration-500"
+                                  style={{
+                                    width: `${Math.round((count / maxCount) * 100)}%`,
+                                  }}
+                                />
+                              </div>
+                              <span
+                                className={`inline-flex min-w-12 items-center justify-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black ${
+                                  average
+                                    ? "bg-amber-50 text-amber-700"
+                                    : "bg-[#F5F6F8] text-[#98A2B3]"
+                                }`}
+                              >
+                                <Star
+                                  size={11}
+                                  fill={average ? "currentColor" : "none"}
+                                />
+                                {average || "—"}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </button>
+                    ),
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Filter */}
+          <div className="rounded-3xl border border-[#E7E9EF] bg-white p-4 shadow-[0_8px_28px_rgba(31,41,55,.04)] md:p-5">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <label className="relative min-w-0 flex-1">
+                <Search
+                  className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]"
+                  size={17}
+                />
+                <input
+                  value={evaluationSearch}
+                  onChange={(event) => setEvaluationSearch(event.target.value)}
+                  placeholder="جست‌وجو در نظر، کاربر یا عنوان نمونه..."
+                  className="w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] py-3 pr-11 pl-4 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
+                />
+              </label>
+
+              <SelectInput
+                id="sample-filter"
+                value={sampleFilter}
+                onChange={(event) => setSampleFilter(event.target.value)}
+                containerClassName="lg:w-64"
+              >
+                <option value="all">همه نمونه‌ها</option>
+                {samples.map((sample) => (
+                  <option key={sample.id} value={sample.id}>
+                    {sample.title}
+                  </option>
+                ))}
+              </SelectInput>
+
+              <SelectInput
+                value={ratingFilter}
+                onChange={(event) => setRatingFilter(event.target.value)}
+                containerClassName="lg:w-44"
+              >
+                <option value="all">همه امتیازها</option>
+                {[5, 4, 3, 2, 1].map((rating) => (
+                  <option key={rating} value={rating}>
+                    {rating} ستاره
+                  </option>
+                ))}
+              </SelectInput>
+            </div>
+            <div className="mt-3 flex items-center justify-between text-[11px] text-[#98A2B3]">
+              <span>{filteredEvaluations.length} نتیجه نمایش داده می‌شود</span>
+              {(evaluationSearch ||
+                sampleFilter !== "all" ||
+                ratingFilter !== "all") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEvaluationSearch("");
+                    setSampleFilter("all");
+                    setRatingFilter("all");
+                  }}
+                  className="font-bold text-[#3949AB]"
+                >
+                  پاک‌کردن فیلترها
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Evaluations */}
+          {filteredEvaluations.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
+              <MessageSquareText
+                className="mx-auto mb-3 text-[#B8BEC9]"
+                size={28}
+              />
+              <p className="text-sm font-bold text-[#667085]">
+                هنوز نظری ثبت نشده است.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredEvaluations.map((item) => (
+                <article
+                  key={item.id}
+                  className="group overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white shadow-[0_8px_28px_rgba(31,41,55,.035)] transition hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_40px_rgba(31,41,55,.07)]"
+                >
+                  <div className="flex flex-col gap-5 p-5 md:flex-row md:items-start md:justify-between md:p-6">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-3">
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-[#EEF0FF] to-[#E1E5FF] text-sm font-black text-[#3949AB]">
+                          {initial(
+                            item.participant.username || item.participant.name,
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-extrabold text-[#111827]">
+                            {item.participant.name ||
+                              item.participant.username ||
+                              "کاربر"}
+                          </p>
+                          <p className="mt-0.5 truncate text-[11px] text-[#98A2B3]">
+                            @
+                            {item.participant.username ||
+                              item.participant.publicId}{" "}
+                            · {formatDate(item.createdAt)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <h2 className="mt-5 text-lg font-extrabold text-[#111827]">
+                        {item.sample.title}
+                      </h2>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-[#EEF0FF] px-3 py-1 text-[10px] font-bold text-[#3949AB]">
+                          {item.sample.genre.name}
+                        </span>
+                        {item.voiceUrl && (
+                          <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-700">
+                            نظر صوتی
+                          </span>
+                        )}
+                        {item.participant.contactValue && (
+                          <span className="text-[11px] text-[#98A2B3]">
+                            {contactLabels[
+                              item.participant.contactType || ""
+                            ] || "سایر"}{" "}
+                            · {item.participant.contactValue}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <span className={`grid h-11 w-11 place-items-center rounded-2xl transition group-hover:scale-105 ${color}`}>
-                      <Icon size={19} />
-                    </span>
+
+                    <div
+                      className="shrink-0 rounded-xl bg-[#FFFBEB] px-4 py-3 text-right"
+                      dir="ltr"
+                    >
+                      <div className="text-lg tracking-widest text-[#F5B942]">
+                        {"★".repeat(item.rating)}
+                        <span className="text-[#E5E7EB]">
+                          {"★".repeat(5 - item.rating)}
+                        </span>
+                      </div>
+
+                      <p className="mt-1 text-right text-[11px] font-semibold text-[#8A6A14]">
+                        {ratingLabels[item.rating]}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-[#F0F1F5] bg-[#FBFCFE] px-5 py-5 md:px-6">
+                    {item.voiceUrl && (
+                      <audio
+                        controls
+                        src={item.voiceUrl}
+                        className="mb-3 h-10 w-full"
+                      />
+                    )}
+                    {item.comment.trim() ? (
+                      <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
+                        {item.comment}
+                      </p>
+                    ) : item.voiceUrl ? (
+                      <p className="text-xs text-[#98A2B3]">نظر صوتی</p>
+                    ) : null}
                   </div>
                 </article>
               ))}
             </div>
-
-            {/* Samples overview */}
-            <div className="rounded-2xl border border-[#E7E9EF] bg-white">
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F4] px-5 py-5 md:px-6">
-                <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EEF0FF] text-[#3949AB]">
-                    <Headphones size={18} />
-                  </span>
-                  <div>
-                    <h2 className="font-extrabold text-[#111827]">
-                      عملکرد نمونه‌های صوتی
-                    </h2>
-                    <p className="mt-1 text-xs text-[#98A2B3]">
-                      تعداد ارزیابی‌های ثبت‌شده برای هر نمونه
-                    </p>
-                  </div>
-                </div>
-
-                <span className="rounded-lg bg-[#F5F6F8] px-3 py-1.5 text-xs font-bold text-[#667085]">
-                  {samples.length} نمونه
-                </span>
-              </div>
-
-              <div className="p-5 md:p-6">
-
-                {sampleResponseStats.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#DDE1E8] bg-[#FAFBFC] px-5 py-12 text-center">
-                    <p className="text-sm font-bold text-[#667085]">
-                      هنوز نمونه صوتی‌ای ثبت نشده است.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid gap-4 md:grid-cols-2">
-
-                    {sampleResponseStats.map(
-                      ({ sample, count, average, maxCount }, index) => (
-                        <button
-                          key={sample.id}
-                          type="button"
-                          onClick={() => setSampleFilter(sample.id)}
-                          className={`group relative overflow-hidden rounded-3xl border p-5 text-right transition duration-300 ${
-                            sampleFilter === sample.id
-                              ? 'border-[#3949AB]/35 bg-[#F5F6FF] shadow-[0_14px_35px_rgba(57,73,171,.12)]'
-                              : 'border-[#E8EAF0] bg-white shadow-[0_6px_22px_rgba(31,41,55,.035)] hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_38px_rgba(31,41,55,.08)]'
-                          }`}
-                        >
-                          <span
-                            className={`absolute inset-y-0 right-0 w-1 ${
-                              sampleFilter === sample.id ? 'bg-[#3949AB]' : 'bg-transparent'
-                            }`}
-                          />
-                          <div className="flex items-start gap-4">
-                            <span
-                              className={`relative grid h-13 w-13 shrink-0 place-items-center rounded-2xl transition ${
-                                sampleFilter === sample.id
-                                  ? 'bg-[#3949AB] text-white shadow-lg shadow-indigo-500/20'
-                                  : 'bg-[#EEF0FF] text-[#3949AB] group-hover:bg-[#E4E7FF]'
-                              }`}
-                            >
-                              <Headphones size={20} />
-                              <span className={`absolute -top-1.5 -left-1.5 grid h-5 w-5 place-items-center rounded-full text-[9px] font-black ${
-                                sampleFilter === sample.id
-                                  ? 'bg-white text-[#3949AB]'
-                                  : 'bg-[#3949AB] text-white'
-                              }`}>
-                                {index + 1}
-                              </span>
-                            </span>
-
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                  <p className="truncate text-sm font-black text-[#1F2937]">
-                                    {sample.title}
-                                  </p>
-                                  <span className="mt-1.5 inline-flex rounded-lg bg-[#F2F4F7] px-2.5 py-1 text-[10px] font-bold text-[#667085]">
-                                    {sample.genre.name}
-                                  </span>
-                                </div>
-                                <div className="shrink-0 text-left">
-                                  <p className="text-2xl font-black tracking-tight text-[#3949AB]">{count}</p>
-                                  <p className="mt-0.5 text-[9px] font-bold text-[#98A2B3]">ارزیابی</p>
-                                </div>
-                              </div>
-
-                              <div className="mt-4 flex items-center gap-3">
-                                <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#EEF0F4]">
-                                  <div
-                                    className="h-full rounded-full bg-linear-to-l from-[#3949AB] to-[#7A86E3] transition-all duration-500"
-                                    style={{ width: `${Math.round((count / maxCount) * 100)}%` }}
-                                  />
-                                </div>
-                                <span className={`inline-flex min-w-12 items-center justify-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black ${
-                                  average
-                                    ? 'bg-amber-50 text-amber-700'
-                                    : 'bg-[#F5F6F8] text-[#98A2B3]'
-                                }`}>
-                                  <Star size={11} fill={average ? 'currentColor' : 'none'} />
-                                  {average || '—'}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </button>
-                      )
-                    )}
-
-                  </div>
-                )}
-
-              </div>
-            </div>
-
-            {/* Filter */}
-            <div className="rounded-3xl border border-[#E7E9EF] bg-white p-4 shadow-[0_8px_28px_rgba(31,41,55,.04)] md:p-5">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                <label className="relative min-w-0 flex-1">
-                  <Search className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]" size={17} />
-                  <input
-                    value={evaluationSearch}
-                    onChange={(event) => setEvaluationSearch(event.target.value)}
-                    placeholder="جست‌وجو در نظر، کاربر یا عنوان نمونه..."
-                    className="w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] py-3 pr-11 pl-4 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
-                  />
-                </label>
-
-                <SelectInput
-                  id="sample-filter"
-                  value={sampleFilter}
-                  onChange={(event) => setSampleFilter(event.target.value)}
-                  containerClassName="lg:w-64"
-                >
-                  <option value="all">همه نمونه‌ها</option>
-                  {samples.map((sample) => (
-                    <option key={sample.id} value={sample.id}>{sample.title}</option>
-                  ))}
-                </SelectInput>
-
-                <SelectInput
-                  value={ratingFilter}
-                  onChange={(event) => setRatingFilter(event.target.value)}
-                  containerClassName="lg:w-44"
-                >
-                  <option value="all">همه امتیازها</option>
-                  {[5, 4, 3, 2, 1].map((rating) => (
-                    <option key={rating} value={rating}>{rating} ستاره</option>
-                  ))}
-                </SelectInput>
-              </div>
-              <div className="mt-3 flex items-center justify-between text-[11px] text-[#98A2B3]">
-                <span>{filteredEvaluations.length} نتیجه نمایش داده می‌شود</span>
-                {(evaluationSearch || sampleFilter !== 'all' || ratingFilter !== 'all') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEvaluationSearch('');
-                      setSampleFilter('all');
-                      setRatingFilter('all');
-                    }}
-                    className="font-bold text-[#3949AB]"
-                  >
-                    پاک‌کردن فیلترها
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Evaluations */}
-            {filteredEvaluations.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
-                <MessageSquareText className="mx-auto mb-3 text-[#B8BEC9]" size={28} />
-                <p className="text-sm font-bold text-[#667085]">
-                  هنوز نظری ثبت نشده است.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-
-                {filteredEvaluations.map((item) => (
-                  <article
-                    key={item.id}
-                    className="group overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white shadow-[0_8px_28px_rgba(31,41,55,.035)] transition hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_40px_rgba(31,41,55,.07)]"
-                  >
-                    <div className="flex flex-col gap-5 p-5 md:flex-row md:items-start md:justify-between md:p-6">
-
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-3">
-                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-[#EEF0FF] to-[#E1E5FF] text-sm font-black text-[#3949AB]">
-                            {initial(item.participant.username || item.participant.name)}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-extrabold text-[#111827]">
-                              {item.participant.name || item.participant.username || 'کاربر'}
-                            </p>
-                            <p className="mt-0.5 truncate text-[11px] text-[#98A2B3]">
-                              @{item.participant.username || item.participant.publicId} · {formatDate(item.createdAt)}
-                            </p>
-                          </div>
-                        </div>
-
-                        <h2 className="mt-5 text-lg font-extrabold text-[#111827]">
-                          {item.sample.title}
-                        </h2>
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-[#EEF0FF] px-3 py-1 text-[10px] font-bold text-[#3949AB]">
-                            {item.sample.genre.name}
-                          </span>
-                          {item.voiceUrl && (
-                            <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-700">
-                              نظر صوتی
-                            </span>
-                          )}
-                          {item.participant.contactValue && (
-                            <span className="text-[11px] text-[#98A2B3]">
-                              {contactLabels[item.participant.contactType || ''] || 'سایر'} · {item.participant.contactValue}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div
-                        className="shrink-0 rounded-xl bg-[#FFFBEB] px-4 py-3 text-right"
-                        dir="ltr"
-                      >
-                        <div className="text-lg tracking-widest text-[#F5B942]">
-                          {'★'.repeat(item.rating)}
-                          <span className="text-[#E5E7EB]">
-                            {'★'.repeat(5 - item.rating)}
-                          </span>
-                        </div>
-
-                        <p className="mt-1 text-right text-[11px] font-semibold text-[#8A6A14]">
-                          {ratingLabels[item.rating]}
-                        </p>
-                      </div>
-
-                    </div>
-
-                    <div className="border-t border-[#F0F1F5] bg-[#FBFCFE] px-5 py-5 md:px-6">
-                      {item.voiceUrl && (
-                        <audio controls src={item.voiceUrl} className="mb-3 h-10 w-full" />
-                      )}
-                      {item.comment.trim() ? (
-                        <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
-                          {item.comment}
-                        </p>
-                      ) : item.voiceUrl ? (
-                        <p className="text-xs text-[#98A2B3]">نظر صوتی</p>
-                      ) : null}
-                    </div>
-
-                  </article>
-                ))}
-
-              </div>
-            )}
-
-          </section>
-
-        ) : tab === 'users' ? (
-
-          <section className="space-y-6">
-            {selectedUser ? (
-              <>
-                <div className="overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white shadow-[0_12px_36px_rgba(31,41,55,.05)]">
-                  <div className="h-24 bg-linear-to-l from-[#222A68] via-[#3949AB] to-[#6574D8]" />
-                  <div className="-mt-9 flex flex-col gap-5 px-6 pb-6 md:flex-row md:items-start md:justify-between">
+          )}
+        </section>
+      ) : tab === "users" ? (
+        <section className="space-y-6">
+          {selectedUser ? (
+            <>
+              <div className="overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white shadow-[0_12px_36px_rgba(31,41,55,.05)]">
+                <div className="h-24 bg-linear-to-l from-[#222A68] via-[#3949AB] to-[#6574D8]" />
+                <div className="-mt-9 flex flex-col gap-5 px-6 pb-6 md:flex-row md:items-start md:justify-between">
                   <div className="min-w-0">
                     <span className="grid h-18 w-18 place-items-center rounded-3xl border-4 border-white bg-[#EEF0FF] text-2xl font-black text-[#3949AB] shadow-lg">
                       {initial(selectedUser.username || selectedUser.name)}
                     </span>
                     <button
                       type="button"
-                      onClick={() => setSelectedUserId('')}
+                      onClick={() => setSelectedUserId("")}
                       className="mt-4 text-xs font-bold text-[#3949AB] transition hover:text-[#303F9F]"
                     >
                       ← بازگشت به فهرست کاربران
                     </button>
                     <h2 className="mt-3 text-2xl font-extrabold text-[#111827]">
-                      {selectedUser.username || selectedUser.name || 'کاربر'}
+                      {selectedUser.username || selectedUser.name || "کاربر"}
                     </h2>
                     <p className="mt-1 text-xs text-[#98A2B3]">
                       شناسه {selectedUser.publicId}
                     </p>
                     {selectedUser.contactValue && (
                       <p className="mt-2 text-sm text-[#475467]">
-                        راه ارتباطی: {contactLabels[selectedUser.contactType || ''] || 'سایر'} · {selectedUser.contactValue}
+                        راه ارتباطی:{" "}
+                        {contactLabels[selectedUser.contactType || ""] ||
+                          "سایر"}{" "}
+                        · {selectedUser.contactValue}
                       </p>
                     )}
                     <div className="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                       {[
-                        ['سن', selectedUser.age ?? '—'],
-                        ['جنسیت', genderLabel(selectedUser.gender)],
-                        ['ژانر محبوب', selectedUser.favoriteGenre || '—'],
-                        ['کتاب شنیده', selectedUser.audiobooksListened ?? '—'],
+                        ["سن", selectedUser.age ?? "—"],
+                        ["جنسیت", genderLabel(selectedUser.gender)],
+                        ["ژانر محبوب", selectedUser.favoriteGenre || "—"],
+                        ["کتاب شنیده", selectedUser.audiobooksListened ?? "—"],
                       ].map(([label, value]) => (
-                        <div key={label} className="rounded-2xl bg-[#F7F8FC] p-3">
-                          <p className="min-w-24 text-[10px] text-[#98A2B3]">{label}</p>
-                          <p className="mt-1 font-bold text-[#344054] min-w-32">{value}</p>
+                        <div
+                          key={label}
+                          className="rounded-2xl bg-[#F7F8FC] p-3"
+                        >
+                          <p className="min-w-24 text-[10px] text-[#98A2B3]">
+                            {label}
+                          </p>
+                          <p className="mt-1 font-bold text-[#344054] min-w-32">
+                            {value}
+                          </p>
                         </div>
                       ))}
                     </div>
@@ -859,118 +1060,146 @@ export default function AdminClient() {
                     </p>
                   </div>
 
-                  <div className="mt-12 flex flex-wrap gap-2">
+                  {/* <div className="mt-12 flex flex-wrap gap-2"> */}
                     <button
                       type="button"
-                      onClick={() => void openStage2Modal()}
-                      className="inline-flex items-center gap-2 rounded-xl border border-[#C9CCDC] bg-[#EEF0FF] px-4 py-2.5 text-xs font-bold text-[#3949AB] transition hover:bg-[#E4E7FF]"
+                      disabled={deletingId === selectedUser.id}
+                      onClick={() => setPendingDeleteUser(selectedUser)}
+                      className="min-w-fit rounded-xl border border-red-100 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      <Headphones size={14} />
-                      تخصیص صوت مرحله ۲
-                      {stage2AssignedCount > 0 && (
-                        <span className="rounded-full bg-[#3949AB] px-2 py-0.5 text-[10px] text-white">
-                          {stage2AssignedCount}
-                        </span>
-                      )}
+                      {deletingId === selectedUser.id
+                        ? "در حال حذف..."
+                        : "حذف کاربر و نظرات"}
                     </button>
-                    <button
+                  {/* </div> */}
+                </div>
+              </div>
+              <div className="*:max-lg:w-full flex flex-row w-full items-center gap-4 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => void openStage2Modal()}
+                  className="justify-center min-w-fit inline-flex items-center gap-2 rounded-xl border border-[#C9CCDC] bg-[#EEF0FF] px-4 py-2.5 text-xs font-bold text-[#3949AB] transition hover:bg-[#E4E7FF]"
+                >
+                  <Headphones size={14} />
+                  تخصیص صوت مرحله ۲
+                  {stage2AssignedCount > 0 && (
+                    <span className="rounded-full bg-[#3949AB] px-2 py-0.5 text-[10px] text-white">
+                      {stage2AssignedCount}
+                    </span>
+                  )}
+                </button>
+                <button
                       type="button"
                       disabled={userEvaluations.length === 0}
-                      onClick={() => exportUserResults(userEvaluations, selectedUser.username, 'csv')}
-                      className="rounded-xl border border-[#E2E5EB] px-4 py-2.5 text-xs font-bold text-[#344054] transition hover:border-[#3949AB]/30 hover:bg-[#F8F9FF] hover:text-[#3949AB] disabled:cursor-not-allowed disabled:opacity-40"
+                      onClick={() =>
+                        exportUserResults(
+                          userEvaluations,
+                          selectedUser.username,
+                          "csv",
+                        )
+                      }
+                      className="min-w-fit rounded-xl border border-[#E2E5EB] px-4 py-2.5 text-xs font-bold text-[#344054] transition hover:border-[#3949AB]/30 hover:bg-[#F8F9FF] hover:text-[#3949AB] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       خروجی CSV
                     </button>
                     <button
                       type="button"
                       disabled={userEvaluations.length === 0}
-                      onClick={() => exportUserResults(userEvaluations, selectedUser.username, 'xls')}
-                      className="rounded-xl bg-[#3949AB] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#303F9F] disabled:cursor-not-allowed disabled:opacity-40"
+                      onClick={() =>
+                        exportUserResults(
+                          userEvaluations,
+                          selectedUser.username,
+                          "xls",
+                        )
+                      }
+                      className="min-w-fit rounded-xl bg-[#3949AB] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#303F9F] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       خروجی Excel
                     </button>
-                    <button
-                      type="button"
-                      disabled={deletingId === selectedUser.id}
-                      onClick={() => setPendingDeleteUser(selectedUser)}
-                      className="rounded-xl border border-red-100 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      {deletingId === selectedUser.id ? 'در حال حذف...' : 'حذف کاربر و نظرات'}
-                    </button>
-                  </div>
-                  </div>
+              </div>
+              {userEvaluations.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
+                  <p className="text-sm font-bold text-[#667085]">
+                    این کاربر هنوز ارزیابی ثبت نکرده است.
+                  </p>
                 </div>
-
-                {userEvaluations.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
-                    <p className="text-sm font-bold text-[#667085]">
-                      این کاربر هنوز ارزیابی ثبت نکرده است.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {userEvaluations.map((item) => (
-                      <article
-                        key={item.id}
-                        className="rounded-2xl border border-[#E7E9EF] bg-white p-5 md:p-6"
-                      >
-                        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                          <div className="min-w-0">
-                            <span className="rounded-lg bg-[#3949AB]/10 px-2.5 py-1 text-[11px] font-bold text-[#3949AB]">
-                              {item.sample.genre.name}
+              ) : (
+                <div className="space-y-3">
+                  {userEvaluations.map((item) => (
+                    <article
+                      key={item.id}
+                      className="rounded-2xl border border-[#E7E9EF] bg-white p-5 md:p-6"
+                    >
+                      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                        <div className="min-w-0">
+                          <span className="rounded-lg bg-[#3949AB]/10 px-2.5 py-1 text-[11px] font-bold text-[#3949AB]">
+                            {item.sample.genre.name}
+                          </span>
+                          <h3 className="mt-3 text-base font-extrabold text-[#111827]">
+                            {item.sample.title}
+                          </h3>
+                        </div>
+                        <div
+                          className="shrink-0 rounded-xl bg-[#FFFBEB] px-4 py-3"
+                          dir="ltr"
+                        >
+                          <div className="text-lg tracking-widest text-[#F5B942]">
+                            {"★".repeat(item.rating)}
+                            <span className="text-[#E5E7EB]">
+                              {"★".repeat(5 - item.rating)}
                             </span>
-                            <h3 className="mt-3 text-base font-extrabold text-[#111827]">
-                              {item.sample.title}
-                            </h3>
                           </div>
-                          <div className="shrink-0 rounded-xl bg-[#FFFBEB] px-4 py-3" dir="ltr">
-                            <div className="text-lg tracking-widest text-[#F5B942]">
-                              {'★'.repeat(item.rating)}
-                              <span className="text-[#E5E7EB]">{'★'.repeat(5 - item.rating)}</span>
-                            </div>
-                            <p className="mt-1 text-right text-[11px] font-semibold text-[#8A6A14]">
-                              {ratingLabels[item.rating]} · {item.rating}
-                            </p>
-                          </div>
+                          <p className="mt-1 text-right text-[11px] font-semibold text-[#8A6A14]">
+                            {ratingLabels[item.rating]} · {item.rating}
+                          </p>
                         </div>
-                        <div className="mt-5 border-t border-[#F0F1F5] pt-5">
-                          {item.voiceUrl && (
-                            <audio controls src={item.voiceUrl} className="mb-3 h-10 w-full" />
-                          )}
-                          {item.comment.trim() ? (
-                            <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
-                              {item.comment}
-                            </p>
-                          ) : item.voiceUrl ? (
-                            <p className="text-xs text-[#98A2B3]">نظر صوتی</p>
-                          ) : null}
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <div className="relative overflow-hidden rounded-4xl bg-[#171D48] p-6 text-white shadow-[0_24px_70px_rgba(23,29,72,.22)] md:p-8">
-                  <span className="absolute inset-0 bg-[radial-gradient(circle_at_12%_10%,rgba(118,132,255,.38),transparent_30%),radial-gradient(circle_at_85%_100%,rgba(93,76,210,.3),transparent_38%)]" />
-                  <span className="absolute -top-20 -left-12 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-                  <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-                    <div>
-                      <p className="flex items-center gap-2 text-[10px] font-bold tracking-[.2em] text-white/55">
-                        <UserRound size={14} />
-                        USER COMMUNITY
-                      </p>
-                      <div className="mt-2 flex items-end gap-3">
-                        <p className="text-4xl font-black">{participants.length}</p>
-                        <p className="pb-1 text-xs text-white/55">{evaluations.length} پاسخ ثبت‌شده</p>
                       </div>
+                      <div className="mt-5 border-t border-[#F0F1F5] pt-5">
+                        {item.voiceUrl && (
+                          <audio
+                            controls
+                            src={item.voiceUrl}
+                            className="mb-3 h-10 w-full"
+                          />
+                        )}
+                        {item.comment.trim() ? (
+                          <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
+                            {item.comment}
+                          </p>
+                        ) : item.voiceUrl ? (
+                          <p className="text-xs text-[#98A2B3]">نظر صوتی</p>
+                        ) : null}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="relative overflow-hidden rounded-4xl bg-[#171D48] p-6 text-white shadow-[0_24px_70px_rgba(23,29,72,.22)] md:p-8">
+                <span className="absolute inset-0 bg-[radial-gradient(circle_at_12%_10%,rgba(118,132,255,.38),transparent_30%),radial-gradient(circle_at_85%_100%,rgba(93,76,210,.3),transparent_38%)]" />
+                <span className="absolute -top-20 -left-12 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+                <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                  <div>
+                    <p className="flex items-center gap-2 text-[10px] font-bold tracking-[.2em] text-white/55">
+                      <UserRound size={14} />
+                      USER COMMUNITY
+                    </p>
+                    <div className="mt-2 flex items-end gap-3">
+                      <p className="text-4xl font-black">
+                        {participants.length}
+                      </p>
+                      <p className="pb-1 text-xs text-white/55">
+                        {evaluations.length} پاسخ ثبت‌شده
+                      </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                  </div>
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={evaluations.length === 0}
-                      onClick={() => exportAllResults(evaluations, 'csv')}
+                      onClick={() => exportAllResults(evaluations, "csv")}
                       className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       خروجی CSV همه پاسخ‌ها
@@ -978,42 +1207,54 @@ export default function AdminClient() {
                     <button
                       type="button"
                       disabled={evaluations.length === 0}
-                      onClick={() => exportAllResults(evaluations, 'xls')}
+                      onClick={() => exportAllResults(evaluations, "xls")}
                       className="rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#303A8C] transition hover:bg-[#F5F6FF] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       خروجی Excel همه پاسخ‌ها
                     </button>
-                    </div>
                   </div>
                 </div>
+              </div>
 
-                <div className="rounded-2xl border border-[#E7E9EF] bg-white p-3 shadow-[0_8px_28px_rgba(31,41,55,.04)]">
-                  <label className="relative block">
-                    <Search className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]" size={17} />
-                    <input
-                      value={userSearch}
-                      onChange={(event) => setUserSearch(event.target.value)}
-                      placeholder="جست‌وجوی نام، نام کاربری، شناسه یا ژانر..."
-                      className="w-full rounded-xl border-0 bg-[#F8F9FC] py-3 pr-11 pl-4 text-sm outline-none ring-1 ring-transparent transition focus:bg-white focus:ring-[#3949AB]/25"
-                    />
-                  </label>
+              <div className="rounded-2xl border border-[#E7E9EF] bg-white p-3 shadow-[0_8px_28px_rgba(31,41,55,.04)]">
+                <label className="relative block">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]"
+                    size={17}
+                  />
+                  <input
+                    value={userSearch}
+                    onChange={(event) => setUserSearch(event.target.value)}
+                    placeholder="جست‌وجوی نام، نام کاربری، شناسه یا ژانر..."
+                    className="w-full rounded-xl border-0 bg-[#F8F9FC] py-3 pr-11 pl-4 text-sm outline-none ring-1 ring-transparent transition focus:bg-white focus:ring-[#3949AB]/25"
+                  />
+                </label>
+              </div>
+
+              {filteredParticipants.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
+                  <p className="text-sm font-bold text-[#667085]">
+                    {participants.length === 0
+                      ? "هنوز کاربری ثبت‌نام نکرده است."
+                      : "کاربری با این جست‌وجو پیدا نشد."}
+                  </p>
                 </div>
-
-                {filteredParticipants.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
-                    <p className="text-sm font-bold text-[#667085]">
-                      {participants.length === 0 ? 'هنوز کاربری ثبت‌نام نکرده است.' : 'کاربری با این جست‌وجو پیدا نشد.'}
+              ) : (
+                <div>
+                  <div className="mb-3 flex items-center justify-between">
+                    <p className="text-xs font-bold text-[#667085]">
+                      برای دیدن نتایج، کارت کاربر را انتخاب کنید.
                     </p>
+                    <span className="text-[11px] text-[#98A2B3]">
+                      {filteredParticipants.length} کاربر
+                    </span>
                   </div>
-                ) : (
-                  <div>
-                    <div className="mb-3 flex items-center justify-between">
-                      <p className="text-xs font-bold text-[#667085]">برای دیدن نتایج، کارت کاربر را انتخاب کنید.</p>
-                      <span className="text-[11px] text-[#98A2B3]">{filteredParticipants.length} کاربر</span>
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {filteredParticipants.map((user) => (
-                      <article key={user.id} className="group relative overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_28px_rgba(31,41,55,.035)] transition hover:-translate-y-1 hover:border-[#C9CCDC] hover:shadow-[0_18px_40px_rgba(31,41,55,.08)]">
+                      <article
+                        key={user.id}
+                        className="group relative overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_28px_rgba(31,41,55,.035)] transition hover:-translate-y-1 hover:border-[#C9CCDC] hover:shadow-[0_18px_40px_rgba(31,41,55,.08)]"
+                      >
                         <div className="flex items-start justify-between gap-3">
                           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-[#EEF0FF] to-[#DDE2FF] text-base font-black text-[#3949AB]">
                             {initial(user.username || user.name)}
@@ -1027,18 +1268,32 @@ export default function AdminClient() {
                           onClick={() => setSelectedUserId(user.publicId)}
                           className="mt-4 block w-full text-right"
                         >
-                          <p className="truncate text-base font-extrabold text-[#111827]">{user.username || user.name || 'کاربر'}</p>
+                          <p className="truncate text-base font-extrabold text-[#111827]">
+                            {user.username || user.name || "کاربر"}
+                          </p>
                           <p className="mt-1 truncate text-xs text-[#667085]">
                             {user.contactValue
-                              ? `${contactLabels[user.contactType || ''] || 'سایر'} · ${user.contactValue}`
-                              : 'راه ارتباطی ثبت نشده'}
+                              ? `${contactLabels[user.contactType || ""] || "سایر"} · ${user.contactValue}`
+                              : "راه ارتباطی ثبت نشده"}
                           </p>
                           <div className="mt-4 flex flex-wrap gap-2">
-                            {user.age != null && <span className="rounded-lg bg-[#F5F6F8] px-2.5 py-1 text-[10px] text-[#667085]">{user.age} سال</span>}
-                            {user.favoriteGenre && <span className="rounded-lg bg-[#F5F6F8] px-2.5 py-1 text-[10px] text-[#667085]">{user.favoriteGenre}</span>}
+                            {user.age != null && (
+                              <span className="rounded-lg bg-[#F5F6F8] px-2.5 py-1 text-[10px] text-[#667085]">
+                                {user.age} سال
+                              </span>
+                            )}
+                            {user.favoriteGenre && (
+                              <span className="rounded-lg bg-[#F5F6F8] px-2.5 py-1 text-[10px] text-[#667085]">
+                                {user.favoriteGenre}
+                              </span>
+                            )}
                           </div>
-                          <p className="mt-4 text-[10px] text-[#98A2B3]">شناسه {user.publicId}</p>
-                          <span className="mt-4 inline-flex text-xs font-bold text-[#3949AB]">مشاهده پروفایل ←</span>
+                          <p className="mt-4 text-[10px] text-[#98A2B3]">
+                            شناسه {user.publicId}
+                          </p>
+                          <span className="mt-4 inline-flex text-xs font-bold text-[#3949AB]">
+                            مشاهده پروفایل ←
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -1047,18 +1302,21 @@ export default function AdminClient() {
                           onClick={() => setPendingDeleteUser(user)}
                           className="absolute bottom-4 left-4 grid h-9 w-9 place-items-center rounded-xl border border-red-100 bg-red-50 text-xs font-bold text-red-600 opacity-0 transition hover:bg-red-100 group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          {deletingId === user.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                          {deletingId === user.id ? (
+                            <Loader2 size={14} className="animate-spin" />
+                          ) : (
+                            <Trash2 size={14} />
+                          )}
                         </button>
                       </article>
                     ))}
-                    </div>
                   </div>
-                )}
-              </>
-            )}
-          </section>
-
-        ) : null}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      ) : null}
 
       <ModalShell
         open={stage2ModalOpen}
@@ -1068,12 +1326,16 @@ export default function AdminClient() {
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#EEF0F4] px-5 py-5 sm:px-6">
           <div>
-            <p className="text-[10px] font-bold tracking-[.18em] text-[#98A2B3]">STAGE 2 AUDIO</p>
-            <h2 className="mt-1 text-lg font-black text-[#1D2939]">تخصیص صوت مرحله دوم</h2>
+            <p className="text-[10px] font-bold tracking-[.18em] text-[#98A2B3]">
+              STAGE 2 AUDIO
+            </p>
+            <h2 className="mt-1 text-lg font-black text-[#1D2939]">
+              تخصیص صوت مرحله دوم
+            </h2>
             <p className="mt-2 text-xs leading-6 text-[#667085]">
-              نمونه‌های مرحله دوم را انتخاب کنید تا فقط برای
-              «{selectedUser?.username || selectedUser?.name || 'این کاربر'}» نمایش داده شوند.
-              پیشنهاد: {STAGE2_SAMPLE_COUNT} نمونه.
+              نمونه‌های مرحله دوم را انتخاب کنید تا فقط برای «
+              {selectedUser?.username || selectedUser?.name || "این کاربر"}»
+              نمایش داده شوند. پیشنهاد: {STAGE2_SAMPLE_COUNT} نمونه.
             </p>
           </div>
           <button
@@ -1091,7 +1353,9 @@ export default function AdminClient() {
           {stage2Loading ? (
             <div className="grid place-items-center py-16 text-[#667085]">
               <Loader2 className="animate-spin text-[#3949AB]" size={24} />
-              <p className="mt-3 text-xs font-bold">در حال بارگذاری نمونه‌های مرحله دوم...</p>
+              <p className="mt-3 text-xs font-bold">
+                در حال بارگذاری نمونه‌های مرحله دوم...
+              </p>
             </div>
           ) : stage2Pool.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-[#F8F9FC] px-4 py-10 text-center">
@@ -1109,14 +1373,16 @@ export default function AdminClient() {
               </p>
               {stage2Pool.map((sample) => {
                 const selected = stage2SelectedIds.includes(sample.id);
-                const order = selected ? stage2SelectedIds.indexOf(sample.id) + 1 : null;
+                const order = selected
+                  ? stage2SelectedIds.indexOf(sample.id) + 1
+                  : null;
                 return (
                   <label
                     key={sample.id}
                     className={`block cursor-pointer rounded-2xl border p-4 transition ${
                       selected
-                        ? 'border-[#3949AB]/40 bg-[#F7F8FF]'
-                        : 'border-[#E7E9EF] bg-[#FBFCFE] hover:border-[#C9CCDC]'
+                        ? "border-[#3949AB]/40 bg-[#F7F8FF]"
+                        : "border-[#E7E9EF] bg-[#FBFCFE] hover:border-[#C9CCDC]"
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -1141,7 +1407,9 @@ export default function AdminClient() {
                           {sample.title}
                         </span>
                         <span className="mt-1 block truncate text-[11px] text-[#98A2B3]">
-                          {[sample.author, sample.narrator].filter(Boolean).join(' · ') || 'بدون اطلاعات تکمیلی'}
+                          {[sample.author, sample.narrator]
+                            .filter(Boolean)
+                            .join(" · ") || "بدون اطلاعات تکمیلی"}
                         </span>
                         {sample.audioUrl && (
                           <audio
@@ -1177,7 +1445,7 @@ export default function AdminClient() {
             className="inline-flex min-w-40 items-center justify-center gap-2 rounded-xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#303F9F] disabled:opacity-40"
           >
             {stage2Saving && <Loader2 size={15} className="animate-spin" />}
-            {stage2Saving ? 'در حال ذخیره...' : 'ثبت تخصیص'}
+            {stage2Saving ? "در حال ذخیره..." : "ثبت تخصیص"}
           </button>
         </div>
       </ModalShell>
@@ -1190,10 +1458,12 @@ export default function AdminClient() {
             ? pendingDeleteUser._count.evaluations > 0
               ? `کاربر «${pendingDeleteUser.username || pendingDeleteUser.name || pendingDeleteUser.publicId}» و ${pendingDeleteUser._count.evaluations} نظر او حذف می‌شود. این عمل قابل بازگشت نیست.`
               : `کاربر «${pendingDeleteUser.username || pendingDeleteUser.name || pendingDeleteUser.publicId}» حذف شود؟ این عمل قابل بازگشت نیست.`
-            : ''
+            : ""
         }
         confirmLabel="حذف کاربر"
-        loading={Boolean(pendingDeleteUser && deletingId === pendingDeleteUser.id)}
+        loading={Boolean(
+          pendingDeleteUser && deletingId === pendingDeleteUser.id,
+        )}
         onConfirm={() => void confirmDeleteUser()}
         onCancel={() => {
           if (!deletingId) setPendingDeleteUser(null);
