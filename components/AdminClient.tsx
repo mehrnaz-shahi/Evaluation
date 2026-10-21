@@ -16,11 +16,13 @@ import {
   Trash2,
   UserRound,
   Users,
+  X,
 } from 'lucide-react';
 import { genderLabel } from '@/lib/profile';
 import { PERSONAL_STAGE, STAGE2_SAMPLE_COUNT } from '@/lib/sample-stage';
 import AdminShell from '@/components/AdminShell';
 import ConfirmModal from '@/components/ConfirmModal';
+import ModalShell from '@/components/ModalShell';
 import SelectInput from '@/components/SelectInput';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 
@@ -192,8 +194,10 @@ export default function AdminClient() {
   const [pendingDeleteUser, setPendingDeleteUser] = useState<ParticipantRow | null>(null);
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
+  const [stage2ModalOpen, setStage2ModalOpen] = useState(false);
   const [stage2Options, setStage2Options] = useState<Stage2Option[]>([]);
   const [stage2SelectedIds, setStage2SelectedIds] = useState<string[]>([]);
+  const [stage2AssignedCount, setStage2AssignedCount] = useState(0);
   const [stage2Loading, setStage2Loading] = useState(false);
   const [stage2Saving, setStage2Saving] = useState(false);
 
@@ -229,33 +233,27 @@ export default function AdminClient() {
 
   useEffect(() => {
     if (!selectedUserId) {
+      setStage2ModalOpen(false);
       setStage2Options([]);
       setStage2SelectedIds([]);
+      setStage2AssignedCount(0);
       return;
     }
 
     let cancelled = false;
     (async () => {
-      setStage2Loading(true);
       try {
         const response = await fetch(`/api/admin/participants/${selectedUserId}/stage2`);
         if (response.status === 401) {
           router.replace('/admin/login');
           return;
         }
-        if (!response.ok) throw new Error('خطا در دریافت تخصیص مرحله دوم.');
+        if (!response.ok) return;
         const data = await response.json();
         if (cancelled) return;
-        setStage2Options(data.options || []);
-        setStage2SelectedIds(data.assignedSampleIds || []);
-      } catch (e) {
-        if (!cancelled) {
-          setStage2Options([]);
-          setStage2SelectedIds([]);
-          toastError(e instanceof Error ? e.message : 'خطا در دریافت تخصیص مرحله دوم.');
-        }
-      } finally {
-        if (!cancelled) setStage2Loading(false);
+        setStage2AssignedCount((data.assignedSampleIds || []).length);
+      } catch {
+        if (!cancelled) setStage2AssignedCount(0);
       }
     })();
 
@@ -375,16 +373,32 @@ export default function AdminClient() {
     ));
   }
 
-  function moveStage2Sample(sampleId: string, direction: -1 | 1) {
-    setStage2SelectedIds((current) => {
-      const index = current.indexOf(sampleId);
-      if (index < 0) return current;
-      const next = index + direction;
-      if (next < 0 || next >= current.length) return current;
-      const copy = [...current];
-      [copy[index], copy[next]] = [copy[next], copy[index]];
-      return copy;
-    });
+  async function openStage2Modal() {
+    if (!selectedUser) return;
+    setStage2ModalOpen(true);
+    setStage2Loading(true);
+    try {
+      const response = await fetch(`/api/admin/participants/${selectedUser.publicId}/stage2`);
+      if (response.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
+      if (!response.ok) throw new Error('خطا در دریافت نمونه‌های مرحله دوم.');
+      const data = await response.json();
+      setStage2Options(data.options || []);
+      setStage2SelectedIds(data.assignedSampleIds || []);
+      setStage2AssignedCount((data.assignedSampleIds || []).length);
+    } catch (e) {
+      toastError(e instanceof Error ? e.message : 'خطا در دریافت نمونه‌های مرحله دوم.');
+      setStage2ModalOpen(false);
+    } finally {
+      setStage2Loading(false);
+    }
+  }
+
+  function closeStage2Modal() {
+    if (stage2Saving) return;
+    setStage2ModalOpen(false);
   }
 
   async function saveStage2Assignments() {
@@ -402,7 +416,10 @@ export default function AdminClient() {
         return;
       }
       if (!response.ok) throw new Error(data.error || 'ذخیره تخصیص مرحله دوم انجام نشد.');
-      setStage2SelectedIds(data.assignedSampleIds || stage2SelectedIds);
+      const savedIds = data.assignedSampleIds || stage2SelectedIds;
+      setStage2SelectedIds(savedIds);
+      setStage2AssignedCount(savedIds.length);
+      setStage2ModalOpen(false);
       toastSuccess(data.message || 'تخصیص مرحله دوم ذخیره شد.');
     } catch (e) {
       toastError(e instanceof Error ? e.message : 'ذخیره تخصیص مرحله دوم انجام نشد.');
@@ -845,6 +862,19 @@ export default function AdminClient() {
                   <div className="mt-12 flex flex-wrap gap-2">
                     <button
                       type="button"
+                      onClick={() => void openStage2Modal()}
+                      className="inline-flex items-center gap-2 rounded-xl border border-[#C9CCDC] bg-[#EEF0FF] px-4 py-2.5 text-xs font-bold text-[#3949AB] transition hover:bg-[#E4E7FF]"
+                    >
+                      <Headphones size={14} />
+                      تخصیص صوت مرحله ۲
+                      {stage2AssignedCount > 0 && (
+                        <span className="rounded-full bg-[#3949AB] px-2 py-0.5 text-[10px] text-white">
+                          {stage2AssignedCount}
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
                       disabled={userEvaluations.length === 0}
                       onClick={() => exportUserResults(userEvaluations, selectedUser.username, 'csv')}
                       className="rounded-xl border border-[#E2E5EB] px-4 py-2.5 text-xs font-bold text-[#344054] transition hover:border-[#3949AB]/30 hover:bg-[#F8F9FF] hover:text-[#3949AB] disabled:cursor-not-allowed disabled:opacity-40"
@@ -870,120 +900,6 @@ export default function AdminClient() {
                   </div>
                   </div>
                 </div>
-
-                <section className="rounded-3xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_28px_rgba(31,41,55,.04)] sm:p-6">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#EEF0FF] text-[#3949AB]">
-                          <Headphones size={18} />
-                        </span>
-                        <div>
-                          <h3 className="text-base font-black text-[#111827]">تخصیص صوت مرحله دوم</h3>
-                          <p className="mt-1 text-xs leading-6 text-[#98A2B3]">
-                            نمونه‌های مرحله دوم انتخاب‌شده فقط برای این کاربر در مرحله ۲ نمایش داده می‌شوند.
-                            پیشنهاد: {STAGE2_SAMPLE_COUNT} نمونه.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={stage2Loading || stage2Saving}
-                      onClick={() => void saveStage2Assignments()}
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#3949AB] px-5 text-xs font-bold text-white transition hover:bg-[#303F9F] disabled:opacity-40"
-                    >
-                      {stage2Saving ? <Loader2 size={14} className="animate-spin" /> : null}
-                      {stage2Saving ? 'در حال ذخیره...' : 'ذخیره تخصیص'}
-                    </button>
-                  </div>
-
-                  {stage2Loading ? (
-                    <div className="mt-6 grid place-items-center py-10 text-[#667085]">
-                      <Loader2 className="animate-spin text-[#3949AB]" size={22} />
-                      <p className="mt-3 text-xs font-bold">در حال بارگذاری نمونه‌های مرحله دوم...</p>
-                    </div>
-                  ) : stage2Pool.length === 0 ? (
-                    <div className="mt-6 rounded-2xl border border-dashed border-[#DDE1E8] bg-[#F8F9FC] px-4 py-8 text-center">
-                      <p className="text-sm font-bold text-[#667085]">
-                        هنوز نمونه فعالی با مرحله دوم در کتابخانه نیست.
-                      </p>
-                      <p className="mt-2 text-xs text-[#98A2B3]">
-                        ابتدا در بخش نمونه‌های صوتی، فایل‌هایی با «مرحله دوم» بسازید.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="mt-5 space-y-3">
-                      <p className="text-[11px] font-bold text-[#667085]">
-                        {stage2SelectedIds.length} نمونه انتخاب شده
-                      </p>
-                      {stage2Pool.map((sample) => {
-                        const selected = stage2SelectedIds.includes(sample.id);
-                        const order = selected ? stage2SelectedIds.indexOf(sample.id) + 1 : null;
-                        return (
-                          <div
-                            key={sample.id}
-                            className={`rounded-2xl border p-4 transition ${
-                              selected
-                                ? 'border-[#3949AB]/35 bg-[#F7F8FF]'
-                                : 'border-[#E7E9EF] bg-[#FBFCFE]'
-                            }`}
-                          >
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                              <label className="flex min-w-0 cursor-pointer items-start gap-3">
-                                <input
-                                  type="checkbox"
-                                  checked={selected}
-                                  onChange={() => toggleStage2Sample(sample.id)}
-                                  className="mt-1 h-4 w-4 accent-[#3949AB]"
-                                />
-                                <span className="min-w-0">
-                                  <span className="flex flex-wrap items-center gap-2">
-                                    {order != null && (
-                                      <span className="rounded-full bg-[#3949AB] px-2 py-0.5 text-[10px] font-bold text-white">
-                                        ترتیب {order}
-                                      </span>
-                                    )}
-                                    <span className="rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[10px] font-bold text-[#3949AB]">
-                                      {sample.genre.name}
-                                    </span>
-                                  </span>
-                                  <span className="mt-1.5 block truncate text-sm font-extrabold text-[#111827]">
-                                    {sample.title}
-                                  </span>
-                                  <span className="mt-1 block truncate text-[11px] text-[#98A2B3]">
-                                    {[sample.author, sample.narrator].filter(Boolean).join(' · ') || 'بدون اطلاعات تکمیلی'}
-                                  </span>
-                                </span>
-                              </label>
-                              {selected && (
-                                <div className="flex shrink-0 gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => moveStage2Sample(sample.id, -1)}
-                                    className="rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-[11px] font-bold text-[#475467]"
-                                  >
-                                    بالاتر
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => moveStage2Sample(sample.id, 1)}
-                                    className="rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-[11px] font-bold text-[#475467]"
-                                  >
-                                    پایین‌تر
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                            {sample.audioUrl && (
-                              <audio controls preload="none" src={sample.audioUrl} className="mt-3 h-9 w-full" />
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
 
                 {userEvaluations.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
@@ -1143,6 +1059,128 @@ export default function AdminClient() {
           </section>
 
         ) : null}
+
+      <ModalShell
+        open={stage2ModalOpen}
+        onClose={closeStage2Modal}
+        closeDisabled={stage2Saving}
+        panelClassName="max-w-2xl"
+      >
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#EEF0F4] px-5 py-5 sm:px-6">
+          <div>
+            <p className="text-[10px] font-bold tracking-[.18em] text-[#98A2B3]">STAGE 2 AUDIO</p>
+            <h2 className="mt-1 text-lg font-black text-[#1D2939]">تخصیص صوت مرحله دوم</h2>
+            <p className="mt-2 text-xs leading-6 text-[#667085]">
+              نمونه‌های مرحله دوم را انتخاب کنید تا فقط برای
+              «{selectedUser?.username || selectedUser?.name || 'این کاربر'}» نمایش داده شوند.
+              پیشنهاد: {STAGE2_SAMPLE_COUNT} نمونه.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="بستن"
+            disabled={stage2Saving}
+            onClick={closeStage2Modal}
+            className="grid h-9 w-9 place-items-center rounded-xl bg-[#F3F4F7] text-[#667085] transition hover:bg-[#EBECEF] disabled:opacity-40"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
+          {stage2Loading ? (
+            <div className="grid place-items-center py-16 text-[#667085]">
+              <Loader2 className="animate-spin text-[#3949AB]" size={24} />
+              <p className="mt-3 text-xs font-bold">در حال بارگذاری نمونه‌های مرحله دوم...</p>
+            </div>
+          ) : stage2Pool.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-[#F8F9FC] px-4 py-10 text-center">
+              <p className="text-sm font-bold text-[#667085]">
+                هنوز نمونه فعالی با مرحله دوم در کتابخانه نیست.
+              </p>
+              <p className="mt-2 text-xs text-[#98A2B3]">
+                ابتدا در بخش نمونه‌های صوتی، فایل‌هایی با «مرحله دوم» بسازید.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-[11px] font-bold text-[#667085]">
+                {stage2SelectedIds.length} ترک انتخاب شده
+              </p>
+              {stage2Pool.map((sample) => {
+                const selected = stage2SelectedIds.includes(sample.id);
+                const order = selected ? stage2SelectedIds.indexOf(sample.id) + 1 : null;
+                return (
+                  <label
+                    key={sample.id}
+                    className={`block cursor-pointer rounded-2xl border p-4 transition ${
+                      selected
+                        ? 'border-[#3949AB]/40 bg-[#F7F8FF]'
+                        : 'border-[#E7E9EF] bg-[#FBFCFE] hover:border-[#C9CCDC]'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => toggleStage2Sample(sample.id)}
+                        className="mt-1 h-4 w-4 accent-[#3949AB]"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          {order != null && (
+                            <span className="rounded-full bg-[#3949AB] px-2 py-0.5 text-[10px] font-bold text-white">
+                              {order}
+                            </span>
+                          )}
+                          <span className="rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[10px] font-bold text-[#3949AB]">
+                            {sample.genre.name}
+                          </span>
+                        </span>
+                        <span className="mt-1.5 block truncate text-sm font-extrabold text-[#111827]">
+                          {sample.title}
+                        </span>
+                        <span className="mt-1 block truncate text-[11px] text-[#98A2B3]">
+                          {[sample.author, sample.narrator].filter(Boolean).join(' · ') || 'بدون اطلاعات تکمیلی'}
+                        </span>
+                        {sample.audioUrl && (
+                          <audio
+                            controls
+                            preload="none"
+                            src={sample.audioUrl}
+                            className="mt-3 h-9 w-full"
+                            onClick={(event) => event.stopPropagation()}
+                          />
+                        )}
+                      </span>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#EEF0F4] bg-[#FAFBFC] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <button
+            type="button"
+            disabled={stage2Saving}
+            onClick={closeStage2Modal}
+            className="rounded-xl border border-[#DDE1E8] bg-white px-5 py-3 text-sm font-bold text-[#667085] disabled:opacity-40"
+          >
+            انصراف
+          </button>
+          <button
+            type="button"
+            disabled={stage2Loading || stage2Saving || stage2Pool.length === 0}
+            onClick={() => void saveStage2Assignments()}
+            className="inline-flex min-w-40 items-center justify-center gap-2 rounded-xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#303F9F] disabled:opacity-40"
+          >
+            {stage2Saving && <Loader2 size={15} className="animate-spin" />}
+            {stage2Saving ? 'در حال ذخیره...' : 'ثبت تخصیص'}
+          </button>
+        </div>
+      </ModalShell>
 
       <ConfirmModal
         open={Boolean(pendingDeleteUser)}
