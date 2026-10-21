@@ -368,7 +368,9 @@ export default function Stage2Client() {
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#EEF0FF] text-[#3949AB]">
             <Headphones size={24} />
           </span>
-          <p className="mt-5 text-sm text-[#6B7280]">نمونه‌ای برای مرحله دوم آماده نشده است.</p>
+          <p className="mt-5 text-sm leading-7 text-[#6B7280]">
+            هنوز نمونه‌ای برای مرحله دوم شما تخصیص داده نشده است. پس از تخصیص توسط مدیر، اینجا نمایش داده می‌شود.
+          </p>
         </div>
       </main>
     );

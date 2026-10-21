@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireParticipant } from '@/lib/session';
-import { getOrCreateStage2Samples } from '@/lib/assignments';
+import { getStage2Samples } from '@/lib/assignments';
 import { withPlayableAudioMany } from '@/lib/audio';
 import { genderLabel } from '@/lib/profile';
 import {
@@ -31,7 +31,7 @@ const evaluationSchema = z.object({
 });
 
 async function stage2Samples(participantId: string) {
-  const samples = await getOrCreateStage2Samples(participantId);
+  const samples = await getStage2Samples(participantId);
   return withPlayableAudioMany(samples);
 }
 
@@ -47,6 +47,7 @@ function resultPayload(
     voiceCharacter: string | null;
   },
   evaluations: { rating: number; tone: number; pace: number; energy: number; mood: number; music: number }[],
+  requiredCount = STAGE2_SAMPLE_COUNT,
 ) {
   const preference = averageAspects(
     evaluations.map((item) => ({
@@ -60,9 +61,10 @@ function resultPayload(
       },
     })),
   );
+  const unlockAt = Math.max(requiredCount, 1);
   const character =
     getVoiceCharacter(participant.voiceCharacter) ??
-    (evaluations.length >= STAGE2_SAMPLE_COUNT ? pickVoiceCharacter(preference) : null);
+    (evaluations.length >= unlockAt ? pickVoiceCharacter(preference) : null);
 
   return {
     profile: {
@@ -113,7 +115,7 @@ export async function GET() {
         music: item.music,
       },
     })),
-    result: resultPayload(participant, relevant),
+    result: resultPayload(participant, relevant, samples.length || STAGE2_SAMPLE_COUNT),
   });
 }
 
@@ -188,7 +190,11 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({
     ok: true,
-    complete: evaluations.length >= samples.length,
-    result: resultPayload({ ...participant, voiceCharacter }, evaluations),
+    complete: samples.length > 0 && evaluations.length >= samples.length,
+    result: resultPayload(
+      { ...participant, voiceCharacter },
+      evaluations,
+      samples.length || STAGE2_SAMPLE_COUNT,
+    ),
   });
 }

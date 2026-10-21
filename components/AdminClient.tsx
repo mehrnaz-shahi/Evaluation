@@ -18,6 +18,7 @@ import {
   Users,
 } from 'lucide-react';
 import { genderLabel } from '@/lib/profile';
+import { PERSONAL_STAGE, STAGE2_SAMPLE_COUNT } from '@/lib/sample-stage';
 import AdminShell from '@/components/AdminShell';
 import ConfirmModal from '@/components/ConfirmModal';
 import SelectInput from '@/components/SelectInput';
@@ -43,9 +44,19 @@ type SampleRow = {
   audioUrl: string;
   order: number;
   isActive: boolean;
+  stage?: number;
   createdAt: string;
   genre: { id: string; name: string };
   _count: { evaluations: number };
+};
+
+type Stage2Option = {
+  id: string;
+  title: string;
+  author: string | null;
+  narrator: string | null;
+  audioUrl: string;
+  genre: { id: string; name: string };
 };
 
 type ParticipantRow = {
@@ -181,6 +192,10 @@ export default function AdminClient() {
   const [pendingDeleteUser, setPendingDeleteUser] = useState<ParticipantRow | null>(null);
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
+  const [stage2Options, setStage2Options] = useState<Stage2Option[]>([]);
+  const [stage2SelectedIds, setStage2SelectedIds] = useState<string[]>([]);
+  const [stage2Loading, setStage2Loading] = useState(false);
+  const [stage2Saving, setStage2Saving] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -211,6 +226,43 @@ export default function AdminClient() {
       }
     })();
   }, [router]);
+
+  useEffect(() => {
+    if (!selectedUserId) {
+      setStage2Options([]);
+      setStage2SelectedIds([]);
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      setStage2Loading(true);
+      try {
+        const response = await fetch(`/api/admin/participants/${selectedUserId}/stage2`);
+        if (response.status === 401) {
+          router.replace('/admin/login');
+          return;
+        }
+        if (!response.ok) throw new Error('خطا در دریافت تخصیص مرحله دوم.');
+        const data = await response.json();
+        if (cancelled) return;
+        setStage2Options(data.options || []);
+        setStage2SelectedIds(data.assignedSampleIds || []);
+      } catch (e) {
+        if (!cancelled) {
+          setStage2Options([]);
+          setStage2SelectedIds([]);
+          toastError(e instanceof Error ? e.message : 'خطا در دریافت تخصیص مرحله دوم.');
+        }
+      } finally {
+        if (!cancelled) setStage2Loading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router, selectedUserId]);
 
   useEffect(() => {
     if (requestedTab === 'samples') {
@@ -299,6 +351,64 @@ export default function AdminClient() {
       ? Number((items.reduce((sum, item) => sum + item.rating, 0) / items.length).toFixed(2))
       : 0;
     return { totalEvaluations: items.length, uniqueParticipants, averageRating };
+  }
+
+  const stage2Pool = useMemo(() => {
+    if (stage2Options.length > 0) return stage2Options;
+    return samples
+      .filter((sample) => sample.isActive && (sample.stage ?? 1) === PERSONAL_STAGE)
+      .map((sample) => ({
+        id: sample.id,
+        title: sample.title,
+        author: sample.author,
+        narrator: sample.narrator,
+        audioUrl: sample.audioUrl,
+        genre: sample.genre,
+      }));
+  }, [samples, stage2Options]);
+
+  function toggleStage2Sample(sampleId: string) {
+    setStage2SelectedIds((current) => (
+      current.includes(sampleId)
+        ? current.filter((id) => id !== sampleId)
+        : [...current, sampleId]
+    ));
+  }
+
+  function moveStage2Sample(sampleId: string, direction: -1 | 1) {
+    setStage2SelectedIds((current) => {
+      const index = current.indexOf(sampleId);
+      if (index < 0) return current;
+      const next = index + direction;
+      if (next < 0 || next >= current.length) return current;
+      const copy = [...current];
+      [copy[index], copy[next]] = [copy[next], copy[index]];
+      return copy;
+    });
+  }
+
+  async function saveStage2Assignments() {
+    if (!selectedUser) return;
+    setStage2Saving(true);
+    try {
+      const response = await fetch(`/api/admin/participants/${selectedUser.publicId}/stage2`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sampleIds: stage2SelectedIds }),
+      });
+      const data = await response.json().catch(() => ({ error: '' }));
+      if (response.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
+      if (!response.ok) throw new Error(data.error || 'ذخیره تخصیص مرحله دوم انجام نشد.');
+      setStage2SelectedIds(data.assignedSampleIds || stage2SelectedIds);
+      toastSuccess(data.message || 'تخصیص مرحله دوم ذخیره شد.');
+    } catch (e) {
+      toastError(e instanceof Error ? e.message : 'ذخیره تخصیص مرحله دوم انجام نشد.');
+    } finally {
+      setStage2Saving(false);
+    }
   }
 
   async function confirmDeleteUser() {
@@ -760,6 +870,120 @@ export default function AdminClient() {
                   </div>
                   </div>
                 </div>
+
+                <section className="rounded-3xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_28px_rgba(31,41,55,.04)] sm:p-6">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#EEF0FF] text-[#3949AB]">
+                          <Headphones size={18} />
+                        </span>
+                        <div>
+                          <h3 className="text-base font-black text-[#111827]">تخصیص صوت مرحله دوم</h3>
+                          <p className="mt-1 text-xs leading-6 text-[#98A2B3]">
+                            نمونه‌های مرحله دوم انتخاب‌شده فقط برای این کاربر در مرحله ۲ نمایش داده می‌شوند.
+                            پیشنهاد: {STAGE2_SAMPLE_COUNT} نمونه.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={stage2Loading || stage2Saving}
+                      onClick={() => void saveStage2Assignments()}
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#3949AB] px-5 text-xs font-bold text-white transition hover:bg-[#303F9F] disabled:opacity-40"
+                    >
+                      {stage2Saving ? <Loader2 size={14} className="animate-spin" /> : null}
+                      {stage2Saving ? 'در حال ذخیره...' : 'ذخیره تخصیص'}
+                    </button>
+                  </div>
+
+                  {stage2Loading ? (
+                    <div className="mt-6 grid place-items-center py-10 text-[#667085]">
+                      <Loader2 className="animate-spin text-[#3949AB]" size={22} />
+                      <p className="mt-3 text-xs font-bold">در حال بارگذاری نمونه‌های مرحله دوم...</p>
+                    </div>
+                  ) : stage2Pool.length === 0 ? (
+                    <div className="mt-6 rounded-2xl border border-dashed border-[#DDE1E8] bg-[#F8F9FC] px-4 py-8 text-center">
+                      <p className="text-sm font-bold text-[#667085]">
+                        هنوز نمونه فعالی با مرحله دوم در کتابخانه نیست.
+                      </p>
+                      <p className="mt-2 text-xs text-[#98A2B3]">
+                        ابتدا در بخش نمونه‌های صوتی، فایل‌هایی با «مرحله دوم» بسازید.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-5 space-y-3">
+                      <p className="text-[11px] font-bold text-[#667085]">
+                        {stage2SelectedIds.length} نمونه انتخاب شده
+                      </p>
+                      {stage2Pool.map((sample) => {
+                        const selected = stage2SelectedIds.includes(sample.id);
+                        const order = selected ? stage2SelectedIds.indexOf(sample.id) + 1 : null;
+                        return (
+                          <div
+                            key={sample.id}
+                            className={`rounded-2xl border p-4 transition ${
+                              selected
+                                ? 'border-[#3949AB]/35 bg-[#F7F8FF]'
+                                : 'border-[#E7E9EF] bg-[#FBFCFE]'
+                            }`}
+                          >
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                              <label className="flex min-w-0 cursor-pointer items-start gap-3">
+                                <input
+                                  type="checkbox"
+                                  checked={selected}
+                                  onChange={() => toggleStage2Sample(sample.id)}
+                                  className="mt-1 h-4 w-4 accent-[#3949AB]"
+                                />
+                                <span className="min-w-0">
+                                  <span className="flex flex-wrap items-center gap-2">
+                                    {order != null && (
+                                      <span className="rounded-full bg-[#3949AB] px-2 py-0.5 text-[10px] font-bold text-white">
+                                        ترتیب {order}
+                                      </span>
+                                    )}
+                                    <span className="rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[10px] font-bold text-[#3949AB]">
+                                      {sample.genre.name}
+                                    </span>
+                                  </span>
+                                  <span className="mt-1.5 block truncate text-sm font-extrabold text-[#111827]">
+                                    {sample.title}
+                                  </span>
+                                  <span className="mt-1 block truncate text-[11px] text-[#98A2B3]">
+                                    {[sample.author, sample.narrator].filter(Boolean).join(' · ') || 'بدون اطلاعات تکمیلی'}
+                                  </span>
+                                </span>
+                              </label>
+                              {selected && (
+                                <div className="flex shrink-0 gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => moveStage2Sample(sample.id, -1)}
+                                    className="rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-[11px] font-bold text-[#475467]"
+                                  >
+                                    بالاتر
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => moveStage2Sample(sample.id, 1)}
+                                    className="rounded-lg border border-[#E2E5EB] bg-white px-3 py-2 text-[11px] font-bold text-[#475467]"
+                                  >
+                                    پایین‌تر
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                            {sample.audioUrl && (
+                              <audio controls preload="none" src={sample.audioUrl} className="mt-3 h-9 w-full" />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
 
                 {userEvaluations.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">

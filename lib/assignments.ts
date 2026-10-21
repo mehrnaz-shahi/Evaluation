@@ -1,5 +1,5 @@
 import { prisma } from './prisma';
-import { EVALUATION_STAGE, PERSONAL_STAGE, STAGE2_SAMPLE_COUNT } from './sample-stage';
+import { EVALUATION_STAGE, PERSONAL_STAGE } from './sample-stage';
 
 export const REQUIRED_SAMPLE_COUNT = 4;
 export const OPTIONAL_SAMPLE_COUNT = 2;
@@ -164,58 +164,65 @@ const stage2Select = {
   genre: { select: { name: true } },
 } as const;
 
-export async function getOrCreateStage2Samples(participantId: string) {
+/** Stage-2 samples shown to a user — only those assigned by admin. */
+export async function getStage2Samples(participantId: string) {
   const existing = await prisma.participantAssignment.findMany({
     where: { participantId, sample: { isActive: true, stage: PERSONAL_STAGE } },
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     select: { sample: { select: stage2Select } },
   });
+  return existing.map((item) => item.sample);
+}
 
-  if (existing.length >= STAGE2_SAMPLE_COUNT) {
-    return existing.slice(0, STAGE2_SAMPLE_COUNT).map((item) => item.sample);
-  }
+/** @deprecated Use getStage2Samples — auto-assign removed; admin assigns stage 2 audio. */
+export async function getOrCreateStage2Samples(participantId: string) {
+  return getStage2Samples(participantId);
+}
 
-  const assignedIds = new Set(existing.map((item) => item.sample.id));
-  const pool = await prisma.audiobookSample.findMany({
-    where: {
-      isActive: true,
-      stage: PERSONAL_STAGE,
-      id: { notIn: [...assignedIds] },
-    },
+export async function listStage2AssignmentOptions() {
+  return prisma.audiobookSample.findMany({
+    where: { isActive: true, stage: PERSONAL_STAGE },
+    orderBy: [{ order: 'asc' }, { title: 'asc' }],
     select: {
       id: true,
-      genreId: true,
-      _count: { select: { evaluations: true, assignments: true } },
+      title: true,
+      author: true,
+      narrator: true,
+      audioUrl: true,
+      genre: { select: { id: true, name: true } },
     },
   });
+}
 
-  const selected = selectBalancedSamples(
-    pool.map((sample) => ({
-      id: sample.id,
-      genreId: sample.genreId,
-      evaluations: sample._count.evaluations,
-      assignments: sample._count.assignments,
-    })),
-    STAGE2_SAMPLE_COUNT - existing.length,
-  );
+export async function setStage2Assignments(participantId: string, sampleIds: string[]) {
+  const uniqueIds = [...new Set(sampleIds.map((id) => id.trim()).filter(Boolean))];
+  const samples = await prisma.audiobookSample.findMany({
+    where: { id: { in: uniqueIds }, stage: PERSONAL_STAGE, isActive: true },
+    select: { id: true, genreId: true },
+  });
 
-  if (selected.length > 0) {
-    await prisma.participantAssignment.createMany({
-      data: selected.map((sample, index) => ({
+  if (samples.length !== uniqueIds.length) {
+    throw new Error('یکی از نمونه‌های انتخاب‌شده برای مرحله دوم معتبر یا فعال نیست.');
+  }
+
+  const byId = new Map(samples.map((sample) => [sample.id, sample]));
+  const ordered = uniqueIds.map((id) => byId.get(id)!);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.participantAssignment.deleteMany({
+      where: { participantId, sample: { stage: PERSONAL_STAGE } },
+    });
+    if (ordered.length === 0) return;
+    await tx.participantAssignment.createMany({
+      data: ordered.map((sample, index) => ({
         participantId,
         genreId: sample.genreId,
         sampleId: sample.id,
         isOptional: false,
-        sortOrder: 100 + existing.length + index,
+        sortOrder: 100 + index,
       })),
     });
-  }
-
-  const assignments = await prisma.participantAssignment.findMany({
-    where: { participantId, sample: { isActive: true, stage: PERSONAL_STAGE } },
-    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-    select: { sample: { select: stage2Select } },
   });
 
-  return assignments.slice(0, STAGE2_SAMPLE_COUNT).map((item) => item.sample);
+  return getStage2Samples(participantId);
 }
