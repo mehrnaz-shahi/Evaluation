@@ -1,3 +1,5 @@
+import { STAGE1_OPEN } from './evaluation-flow';
+
 export const GENDER_OPTIONS = [
   { value: 'female', label: 'زن' },
   { value: 'male', label: 'مرد' },
@@ -28,6 +30,9 @@ export function hasDemographics(participant: object) {
 }
 
 export function needsProfileSetup(participant: object, setupDoneFor?: string | null) {
+  // Demographics were collected in stage 1; skip when stage 1 is closed.
+  if (!STAGE1_OPEN) return false;
+
   const profile = participant as { publicId?: string };
   if (setupDoneFor && profile.publicId && setupDoneFor === profile.publicId) return false;
   return !hasDemographics(participant);

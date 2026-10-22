@@ -114,6 +114,7 @@ export default function Stage2Client() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [playingTier, setPlayingTier] = useState<"free" | "premium" | "">("");
+  const [preview, setPreview] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -125,6 +126,7 @@ export default function Stage2Client() {
         }
         if (!res.ok) throw new Error("خطا در دریافت مرحله دوم.");
         const data = await res.json();
+        setPreview(Boolean(data.preview));
         setGroups(data.groups || []);
         setEvaluations(data.evaluations || []);
         const savedIds = new Set(
@@ -134,6 +136,7 @@ export default function Stage2Client() {
           (group: CompareGroup) => !savedIds.has(group.id),
         );
         if (
+          !data.preview &&
           next === -1 &&
           (data.groups || []).length > 0 &&
           (data.evaluations || []).length >= (data.groups || []).length
@@ -206,7 +209,11 @@ export default function Stage2Client() {
         const without = current.filter((item) => item.groupId !== group.id);
         return [...without, nextEvaluation];
       });
-      toastSuccess("پاسخ شما ثبت شد.");
+      toastSuccess(
+        preview || data.preview
+          ? "پاسخ آزمایشی ثبت شد (ذخیره نمی‌شود)."
+          : "پاسخ شما ثبت شد.",
+      );
 
       if (data.complete || index >= groups.length - 1) {
         router.replace("/characters");
@@ -269,6 +276,14 @@ export default function Stage2Client() {
           <p className="mt-5 text-sm leading-7 text-[#6B7280]">
             هنوز گروه مقایسه‌ای برای مرحله دوم شما تخصیص داده نشده است.
           </p>
+          <button
+            type="button"
+            onClick={logout}
+            className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-5 py-2.5 text-xs font-bold text-[#667085] transition hover:bg-[#F8F9FC]"
+          >
+            <LogOut size={14} />
+            خروج
+          </button>
         </div>
       </main>
     );
@@ -287,9 +302,11 @@ export default function Stage2Client() {
             </span>
             <div>
               <p className="text-sm font-black">مقایسه نسخه‌ها</p>
-              <p className="mt-0.5 hidden text-xs text-[#9CA3AF] sm:block">
-                مرحله دوم · شخصی‌سازی‌نشده و شخصی‌سازی‌شده
-              </p>
+              {preview && (
+                <p className="mt-0.5 text-[10px] font-bold text-amber-600">
+                  حالت آزمایشی توسعه · بدون ورود
+                </p>
+              )}
             </div>
           </div>
           <button
@@ -382,7 +399,7 @@ export default function Stage2Client() {
               {
                 key: "premium" as const,
                 track: group.premium,
-                label: "نسخه شخصی‌سازی‌شده",
+                label: "نسخه اول",
                 subtitle: "نسخه متناسب با شما",
                 icon: Crown,
                 tone: "bg-amber-50 text-amber-600",
@@ -393,7 +410,7 @@ export default function Stage2Client() {
               {
                 key: "free" as const,
                 track: group.free,
-                label: "نسخه شخصی‌سازی‌نشده",
+                label: "نسخه دوم",
                 subtitle: "نسخه استاندارد",
                 icon: Headphones,
                 tone: "bg-indigo-50 text-indigo-600",
@@ -552,18 +569,17 @@ export default function Stage2Client() {
               {[
                 {
                   key: "premium" as const,
-                  label: "نسخه شخصی‌سازی‌شده",
-                  description: "نسخه شخصی‌سازی‌شده بهتر است",
+                  label: "نسخه اول",
+                  description: '',
                   icon: Crown,
                   selected: preferredTier === "premium",
                   activeClass:
                     "border-amber-400 bg-amber-50/70 ring-2 ring-amber-400/15",
-                  iconClass: "bg-amber-100 text-amber-700",
                 },
                 {
                   key: "free" as const,
-                  label: "نسخه شخصی‌سازی‌نشده",
-                  description: "نسخه استاندارد بهتر است",
+                  label: "نسخه دوم",
+                  description: '',
                   icon: Headphones,
                   selected: preferredTier === "free",
                   activeClass:

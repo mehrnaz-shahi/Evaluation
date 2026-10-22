@@ -21,7 +21,32 @@ export async function GET() {
       gender: true,
       voiceCharacter: true,
       createdAt: true,
-      _count: { select: { evaluations: true } },
+      _count: { select: { evaluations: true, stage2Evaluations: true } },
+      stage2Evaluations: {
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          preferredTier: true,
+          freeMusic: true,
+          freeNarrator: true,
+          freeNarrative: true,
+          premiumMusic: true,
+          premiumNarrator: true,
+          premiumNarrative: true,
+          comment: true,
+          createdAt: true,
+          group: {
+            select: {
+              id: true,
+              title: true,
+              author: true,
+              genre: { select: { name: true } },
+              freeSample: { select: { title: true } },
+              premiumSample: { select: { title: true } },
+            },
+          },
+        },
+      },
       bookRecommendations: {
         orderBy: { order: 'asc' },
         select: {

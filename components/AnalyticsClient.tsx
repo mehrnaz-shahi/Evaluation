@@ -49,11 +49,21 @@ type AnalyticsPayload = {
   ageBuckets: { label: string; count: number }[];
   favoriteGenres: { label: string; count: number }[];
   contactTypes: { label: string; count: number }[];
-  stage2Averages: {
-    rating: number;
-    music: number;
-    narrator: number;
-    narrative: number;
+  stage2Comparison: {
+    personalized: {
+      music: number;
+      narrator: number;
+      narrative: number;
+      users: number;
+      selections: number;
+    };
+    formal: {
+      music: number;
+      narrator: number;
+      narrative: number;
+      users: number;
+      selections: number;
+    };
   };
   samplesByStage: { label: string; count: number }[];
   sampleCoverage: {
@@ -74,7 +84,7 @@ const contactLabels: Record<string, string> = {
   other: 'سایر',
 };
 
-const stage2Labels: { key: keyof AnalyticsPayload['stage2Averages']; label: string }[] = [
+const stage2Aspects: { key: 'music' | 'narrator' | 'narrative'; label: string }[] = [
   { key: 'music', label: 'موسیقی' },
   { key: 'narrator', label: 'راوی' },
   { key: 'narrative', label: 'لحن و ویژگی‌های روایی' },
@@ -462,6 +472,107 @@ function SampleCoverageChart({
   );
 }
 
+function Stage2AspectCompare({
+  personalized,
+  formal,
+}: {
+  personalized: AnalyticsPayload['stage2Comparison']['personalized'];
+  formal: AnalyticsPayload['stage2Comparison']['formal'];
+}) {
+  const categories = stage2Aspects.map((item) => item.label);
+  const personalData = stage2Aspects.map((item) => personalized[item.key]);
+  const formalData = stage2Aspects.map((item) => formal[item.key]);
+
+  const options: ApexOptions = {
+    ...baseChart,
+    chart: { ...baseChart.chart, type: 'bar' },
+    colors: ['#7E57C2', '#3949AB'],
+    plotOptions: {
+      bar: {
+        horizontal: true,
+        borderRadius: 6,
+        borderRadiusApplication: 'end',
+        barHeight: '68%',
+        dataLabels: { position: 'top' },
+      },
+    },
+    dataLabels: {
+      enabled: true,
+      formatter: (value) => Number(value).toFixed(2),
+      offsetX: 18,
+      style: { colors: ['#344054'], fontSize: '10px', fontWeight: 800 },
+      background: { enabled: false },
+    },
+    legend: {
+      show: true,
+      position: 'top',
+      horizontalAlign: 'right',
+      fontSize: '11px',
+      fontWeight: 700,
+      labels: { colors: '#475467' },
+      markers: { size: 6 },
+    },
+    xaxis: {
+      categories,
+      min: 0,
+      max: 5,
+      labels: { show: false },
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+    },
+    yaxis: {
+      labels: {
+        style: { colors: '#475467', fontSize: '11px', fontWeight: 700 },
+        maxWidth: 130,
+      },
+    },
+    grid: {
+      ...baseChart.grid,
+      xaxis: { lines: { show: true } },
+      yaxis: { lines: { show: false } },
+      padding: { right: 36 },
+    },
+    tooltip: {
+      ...baseChart.tooltip,
+      y: {
+        formatter: (value) => Number(value).toFixed(2),
+      },
+    },
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl bg-[#F6F3FC] px-4 py-3">
+          <p className="text-[11px] font-bold text-[#7E57C2]">انتخاب شخصی‌سازی‌شده</p>
+          <p className="mt-1 text-2xl font-black text-[#111827]">{personalized.users}</p>
+          <p className="text-[10px] font-bold text-[#98A2B3]">
+            کاربر · {personalized.selections} انتخاب
+          </p>
+        </div>
+        <div className="rounded-2xl bg-[#F4F6FF] px-4 py-3">
+          <p className="text-[11px] font-bold text-[#3949AB]">انتخاب رسمی</p>
+          <p className="mt-1 text-2xl font-black text-[#111827]">{formal.users}</p>
+          <p className="text-[10px] font-bold text-[#98A2B3]">
+            کاربر · {formal.selections} انتخاب
+          </p>
+        </div>
+      </div>
+      <div dir="ltr">
+        <ApexChart
+          type="bar"
+          height={280}
+          series={[
+            { name: 'شخصی‌سازی‌شده', data: personalData },
+            { name: 'رسمی', data: formalData },
+          ]}
+          options={options}
+        />
+      </div>
+    </div>
+  );
+}
+
 function ChartCard({
   title,
   hint,
@@ -737,20 +848,14 @@ export default function AnalyticsClient() {
         <div className="grid gap-6 xl:grid-cols-2">
           <ChartCard
             title="میانگین ابعاد مرحله دوم"
-            hint="موسیقی، راوی و لحن روایی (میانگین شخصی‌سازی‌شده و نشده)"
+            hint="مقایسه موسیقی، راوی و لحن بین نسخه شخصی‌سازی‌شده و نسخه رسمی"
             icon={Activity}
             badge={overview.totalStage2Evaluations ? `${overview.totalStage2Evaluations} ارزیابی` : undefined}
           >
             {overview.totalStage2Evaluations ? (
-              <HorizontalBars
-                items={stage2Labels.map((item) => ({
-                  label: item.label,
-                  count: data.stage2Averages[item.key],
-                  average: data.stage2Averages[item.key],
-                }))}
-                valueKey="average"
-                formatValue={(item) => String(item.average ?? 0)}
-                accent="#7E57C2"
+              <Stage2AspectCompare
+                personalized={data.stage2Comparison.personalized}
+                formal={data.stage2Comparison.formal}
               />
             ) : (
               <div className="rounded-xl border border-dashed border-[#DDE1E8] bg-[#FAFBFC] px-5 py-10 text-center text-sm font-bold text-[#667085]">

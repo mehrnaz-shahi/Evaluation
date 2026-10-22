@@ -46,6 +46,8 @@ DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/audiobook_evaluation
 DIRECT_URL="postgresql://postgres:postgres@127.0.0.1:5432/audiobook_evaluation"
 ADMIN_PASSWORD="change-me"
 APP_URL="http://localhost:3000"
+# Optional: open /evaluate/stage-2 without login (ignored / forced off in production)
+STAGE2_DEV_PREVIEW=true
 ```
 
 If you use Neon locally, set `DATABASE_URL` to the pooled URL and `DIRECT_URL` to the non-pooled URL.

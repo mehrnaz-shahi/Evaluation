@@ -76,6 +76,29 @@ type Stage2Option = {
   premiumSample: { id: string; title: string; audioUrl: string };
 };
 
+type Stage2ScoreKey = "music" | "narrator" | "narrative";
+
+type Stage2EvaluationRow = {
+  id: string;
+  preferredTier: string;
+  freeMusic: number;
+  freeNarrator: number;
+  freeNarrative: number;
+  premiumMusic: number;
+  premiumNarrator: number;
+  premiumNarrative: number;
+  comment: string;
+  createdAt: string;
+  group: {
+    id: string;
+    title: string;
+    author: string | null;
+    genre: { name: string };
+    freeSample: { title: string };
+    premiumSample: { title: string };
+  };
+};
+
 type ParticipantBookRecommendation = {
   id: string;
   name: string;
@@ -108,9 +131,47 @@ type ParticipantRow = {
   gender?: string | null;
   voiceCharacter?: string | null;
   createdAt: string;
-  _count: { evaluations: number };
+  _count: { evaluations: number; stage2Evaluations?: number };
+  stage2Evaluations?: Stage2EvaluationRow[];
   bookRecommendations?: ParticipantBookRecommendation[];
 };
+
+const stage2ScoreFields: { key: Stage2ScoreKey; label: string }[] = [
+  { key: "music", label: "موسیقی" },
+  { key: "narrator", label: "راوی" },
+  { key: "narrative", label: "لحن و روایت" },
+];
+
+function stage2Scores(item: Stage2EvaluationRow, tier: "free" | "premium") {
+  if (tier === "premium") {
+    return {
+      music: item.premiumMusic,
+      narrator: item.premiumNarrator,
+      narrative: item.premiumNarrative,
+    };
+  }
+  return {
+    music: item.freeMusic,
+    narrator: item.freeNarrator,
+    narrative: item.freeNarrative,
+  };
+}
+
+function preferredTierLabel(tier: string) {
+  if (tier === "premium") return "نسخه اول";
+  if (tier === "free") return "نسخه دوم";
+  return tier || "—";
+}
+
+function ScoreStars({ value }: { value: number }) {
+  const safe = Math.min(5, Math.max(0, value));
+  return (
+    <span className="text-sm tracking-widest text-[#F5B942]" dir="ltr">
+      {"★".repeat(safe)}
+      <span className="text-[#E5E7EB]">{"★".repeat(Math.max(0, 5 - safe))}</span>
+    </span>
+  );
+}
 
 const ratingLabels = ["", "خیلی ضعیف", "ضعیف", "متوسط", "خوب", "عالی"];
 
@@ -265,9 +326,9 @@ export default function AdminClient() {
   const [stage2Loading, setStage2Loading] = useState(false);
   const [stage2Saving, setStage2Saving] = useState(false);
   const [characterSaving, setCharacterSaving] = useState(false);
-  const [userProfileTab, setUserProfileTab] = useState<"comments" | "recommendations">(
-    "comments",
-  );
+  const [userProfileTab, setUserProfileTab] = useState<
+    "comments" | "stage2" | "recommendations"
+  >("comments");
   const [recModalOpen, setRecModalOpen] = useState(false);
   const [recOptions, setRecOptions] = useState<SuggestedBookOption[]>([]);
   const [recSelectedIds, setRecSelectedIds] = useState<string[]>([]);
@@ -1226,7 +1287,9 @@ export default function AdminClient() {
                       )}
                     </div>
                     <p className="mt-3 text-xs text-[#98A2B3]">
-                      {userEvaluations.length} ارزیابی ثبت‌شده
+                      {userEvaluations.length} ارزیابی مرحله ۱
+                      {" · "}
+                      {selectedUser.stage2Evaluations?.length ?? 0} ارزیابی مرحله ۲
                     </p>
                   </div>
 
@@ -1301,49 +1364,56 @@ export default function AdminClient() {
                     </button>
               </div>
 
-              <div className="grid grid-cols-1 gap-1.5 rounded-2xl border border-[#E7E9EF] bg-white p-1.5 sm:grid-cols-2 sm:gap-2">
-                <button
-                  type="button"
-                  onClick={() => setUserProfileTab("comments")}
-                  className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-bold transition sm:gap-2 sm:px-4 sm:text-xs ${
-                    userProfileTab === "comments"
-                      ? "bg-[#3949AB] text-white shadow-sm"
-                      : "text-[#667085] hover:bg-[#F7F8FC]"
-                  }`}
-                >
-                  <MessageSquareText size={14} className="shrink-0" />
-                  <span className="truncate">نظرات کاربر</span>
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${
-                      userProfileTab === "comments"
-                        ? "bg-white/20 text-white"
-                        : "bg-[#EEF0F4] text-[#667085]"
-                    }`}
-                  >
-                    {userEvaluations.length}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUserProfileTab("recommendations")}
-                  className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-bold transition sm:gap-2 sm:px-4 sm:text-xs ${
-                    userProfileTab === "recommendations"
-                      ? "bg-[#3949AB] text-white shadow-sm"
-                      : "text-[#667085] hover:bg-[#F7F8FC]"
-                  }`}
-                >
-                  <BookOpen size={14} className="shrink-0" />
-                  <span className="truncate">کتاب‌های پیشنهادی</span>
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${
-                      userProfileTab === "recommendations"
-                        ? "bg-white/20 text-white"
-                        : "bg-[#EEF0F4] text-[#667085]"
-                    }`}
-                  >
-                    {selectedUser.bookRecommendations?.length ?? 0}
-                  </span>
-                </button>
+              <div className="grid grid-cols-1 gap-1.5 rounded-2xl border border-[#E7E9EF] bg-white p-1.5 sm:grid-cols-3 sm:gap-2">
+                {(
+                  [
+                    {
+                      id: "comments" as const,
+                      label: "نظرات کاربر",
+                      icon: MessageSquareText,
+                      count: userEvaluations.length,
+                    },
+                    {
+                      id: "stage2" as const,
+                      label: "مرحله ۲",
+                      icon: Headphones,
+                      count: selectedUser.stage2Evaluations?.length ?? 0,
+                    },
+                    {
+                      id: "recommendations" as const,
+                      label: "کتاب‌های پیشنهادی",
+                      icon: BookOpen,
+                      count: selectedUser.bookRecommendations?.length ?? 0,
+                    },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  const active = userProfileTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setUserProfileTab(item.id)}
+                      className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-bold transition sm:gap-2 sm:px-4 sm:text-xs ${
+                        active
+                          ? "bg-[#3949AB] text-white shadow-sm"
+                          : "text-[#667085] hover:bg-[#F7F8FC]"
+                      }`}
+                    >
+                      <Icon size={14} className="shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${
+                          active
+                            ? "bg-white/20 text-white"
+                            : "bg-[#EEF0F4] text-[#667085]"
+                        }`}
+                      >
+                        {item.count}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
               {userProfileTab === "comments" ? (
@@ -1402,6 +1472,112 @@ export default function AdminClient() {
                         </div>
                       </article>
                     ))}
+                  </div>
+                )
+              ) : userProfileTab === "stage2" ? (
+                (selectedUser.stage2Evaluations?.length ?? 0) === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
+                    <p className="text-sm font-bold text-[#667085]">
+                      این کاربر هنوز ارزیابی مرحله دوم ثبت نکرده است.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {(selectedUser.stage2Evaluations || []).map((item) => {
+                      const versions = [
+                        {
+                          tier: "premium" as const,
+                          label: "نسخه اول",
+                          title: item.group.premiumSample.title,
+                        },
+                        {
+                          tier: "free" as const,
+                          label: "نسخه دوم",
+                          title: item.group.freeSample.title,
+                        },
+                      ];
+                      return (
+                        <article
+                          key={item.id}
+                          className="rounded-2xl border border-[#E7E9EF] bg-white p-5 md:p-6"
+                        >
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="rounded-lg bg-[#3949AB]/10 px-2.5 py-1 text-[11px] font-bold text-[#3949AB]">
+                                  {item.group.genre.name}
+                                </span>
+                                <span className="rounded-lg bg-[#FFFBEB] px-2.5 py-1 text-[11px] font-bold text-[#8A6A14]">
+                                  ترجیح: {preferredTierLabel(item.preferredTier)}
+                                </span>
+                              </div>
+                              <h3 className="mt-3 text-base font-extrabold text-[#111827]">
+                                {item.group.title}
+                              </h3>
+                              {item.group.author && (
+                                <p className="mt-1 text-xs text-[#667085]">
+                                  نویسنده: {item.group.author}
+                                </p>
+                              )}
+                            </div>
+                            <p className="shrink-0 text-[11px] text-[#98A2B3]">
+                              {formatDate(item.createdAt)}
+                            </p>
+                          </div>
+
+                          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                            {versions.map((version) => {
+                              const scores = stage2Scores(item, version.tier);
+                              const preferred = item.preferredTier === version.tier;
+                              return (
+                                <div
+                                  key={version.tier}
+                                  className={`rounded-2xl border p-4 ${
+                                    preferred
+                                      ? "border-[#3949AB]/30 bg-[#F7F8FF]"
+                                      : "border-[#EEF0F4] bg-[#FBFCFE]"
+                                  }`}
+                                >
+                                  <p className="text-[11px] font-bold text-[#3949AB]">
+                                    {version.label}
+                                    {preferred ? " · انتخاب‌شده" : ""}
+                                  </p>
+                                  <p className="mt-1 truncate text-sm font-extrabold text-[#111827]">
+                                    {version.title}
+                                  </p>
+                                  <div className="mt-3 space-y-2">
+                                    {stage2ScoreFields.map((field) => (
+                                      <div
+                                        key={field.key}
+                                        className="flex items-center justify-between gap-3"
+                                      >
+                                        <span className="text-xs text-[#667085]">
+                                          {field.label}
+                                        </span>
+                                        <span className="flex items-center gap-2">
+                                          <ScoreStars value={scores[field.key]} />
+                                          <span className="w-3 text-[11px] font-bold text-[#8A6A14]">
+                                            {scores[field.key]}
+                                          </span>
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {item.comment.trim() && (
+                            <div className="mt-5 border-t border-[#F0F1F5] pt-5">
+                              <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
+                                {item.comment}
+                              </p>
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
                   </div>
                 )
               ) : (
@@ -1554,8 +1730,15 @@ export default function AdminClient() {
                           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-[#EEF0FF] to-[#DDE2FF] text-base font-black text-[#3949AB]">
                             {initial(user.username || user.name)}
                           </span>
-                          <span className="rounded-full bg-[#EEF0FF] px-3 py-1 text-[10px] font-bold text-[#3949AB]">
-                            {user._count.evaluations} نظر
+                          <span className="flex flex-wrap justify-end gap-1.5">
+                            <span className="rounded-full bg-[#EEF0FF] px-3 py-1 text-[10px] font-bold text-[#3949AB]">
+                              {user._count.evaluations} نظر
+                            </span>
+                            {(user.stage2Evaluations?.length ?? 0) > 0 && (
+                              <span className="rounded-full bg-[#FFFBEB] px-3 py-1 text-[10px] font-bold text-[#8A6A14]">
+                                {user.stage2Evaluations?.length} مرحله ۲
+                              </span>
+                            )}
                           </span>
                         </div>
                         <button

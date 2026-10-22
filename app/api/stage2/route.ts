@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireParticipant } from '@/lib/session';
-import { getAssignedStage2Groups, withPlayableGroupAudioMany, type Stage2Tier } from '@/lib/stage2-groups';
+import { getParticipant } from '@/lib/session';
+import {
+  getAssignedStage2Groups,
+  listActiveStage2Groups,
+  withPlayableGroupAudioMany,
+  type Stage2Tier,
+} from '@/lib/stage2-groups';
 import { genderLabel } from '@/lib/profile';
 import {
   averageAspects,
@@ -11,6 +16,7 @@ import {
   preferenceSummary,
   type AspectValues,
 } from '@/lib/characters';
+import { isStage2DevPreview } from '@/lib/evaluation-flow';
 import { STAGE2_SAMPLE_COUNT } from '@/lib/sample-stage';
 
 const score = z.number().int().min(1).max(5);
@@ -72,6 +78,48 @@ async function stage2Groups(participantId: string) {
   return withPlayableGroupAudioMany(groups);
 }
 
+function mapGroupsResponse(
+  groups: Awaited<ReturnType<typeof withPlayableGroupAudioMany>>,
+) {
+  return groups.map((group) => ({
+    id: group.id,
+    title: group.title,
+    author: group.author,
+    free: {
+      id: group.freeSample.id,
+      title: group.freeSample.title,
+      author: group.freeSample.author,
+      narrator: group.freeSample.narrator,
+      audioUrl: group.freeSample.audioUrl,
+      tier: 'free' as Stage2Tier,
+    },
+    premium: {
+      id: group.premiumSample.id,
+      title: group.premiumSample.title,
+      author: group.premiumSample.author,
+      narrator: group.premiumSample.narrator,
+      audioUrl: group.premiumSample.audioUrl,
+      tier: 'premium' as Stage2Tier,
+    },
+  }));
+}
+
+async function previewGroupsPayload() {
+  const groups = await withPlayableGroupAudioMany(await listActiveStage2Groups());
+  return {
+    preview: true as const,
+    groups: mapGroupsResponse(groups),
+    evaluations: [] as Array<{
+      groupId: string;
+      preferredTier: Stage2Tier;
+      comment: string;
+      free: { music: number; narrator: number; narrative: number };
+      premium: { music: number; narrator: number; narrative: number };
+    }>,
+    result: null,
+  };
+}
+
 function resultPayload(
   participant: {
     name: string;
@@ -117,8 +165,14 @@ function resultPayload(
 }
 
 export async function GET() {
-  const { participant, error } = await requireParticipant();
-  if (error || !participant) return error;
+  const participant = await getParticipant().catch(() => null);
+
+  if (!participant) {
+    if (!isStage2DevPreview()) {
+      return NextResponse.json({ error: 'لطفاً وارد شوید.' }, { status: 401 });
+    }
+    return NextResponse.json(await previewGroupsPayload());
+  }
 
   const [groups, evaluations] = await Promise.all([
     stage2Groups(participant.id),
@@ -131,28 +185,14 @@ export async function GET() {
   const groupIds = new Set(groups.map((item) => item.id));
   const relevant = evaluations.filter((item) => groupIds.has(item.groupId));
 
+  // Logged-in user with no assignments: in development, fall back to preview groups.
+  if (groups.length === 0 && isStage2DevPreview()) {
+    return NextResponse.json(await previewGroupsPayload());
+  }
+
   return NextResponse.json({
-    groups: groups.map((group) => ({
-      id: group.id,
-      title: group.title,
-      author: group.author,
-      free: {
-        id: group.freeSample.id,
-        title: group.freeSample.title,
-        author: group.freeSample.author,
-        narrator: group.freeSample.narrator,
-        audioUrl: group.freeSample.audioUrl,
-        tier: 'free' as Stage2Tier,
-      },
-      premium: {
-        id: group.premiumSample.id,
-        title: group.premiumSample.title,
-        author: group.premiumSample.author,
-        narrator: group.premiumSample.narrator,
-        audioUrl: group.premiumSample.audioUrl,
-        tier: 'premium' as Stage2Tier,
-      },
-    })),
+    preview: false,
+    groups: mapGroupsResponse(groups),
     evaluations: relevant.map((item) => ({
       groupId: item.groupId,
       preferredTier: item.preferredTier as Stage2Tier,
@@ -173,8 +213,34 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const { participant, error } = await requireParticipant();
-  if (error || !participant) return error;
+  const participant = await getParticipant().catch(() => null);
+
+  if (!participant) {
+    if (!isStage2DevPreview()) {
+      return NextResponse.json({ error: 'لطفاً وارد شوید.' }, { status: 401 });
+    }
+
+    let raw: unknown;
+    try {
+      raw = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'درخواست معتبر نیست.' }, { status: 400 });
+    }
+    const parsed = evaluationSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'لطفاً امتیاز هر دو نسخه و نسخه ترجیحی را کامل کنید.' },
+        { status: 400 },
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      preview: true,
+      complete: false,
+      message: 'در حالت آزمایشی ذخیره نمی‌شود.',
+    });
+  }
 
   let raw: unknown;
   try {
@@ -194,6 +260,14 @@ export async function POST(request: NextRequest) {
   const groups = await stage2Groups(participant.id);
   const group = groups.find((item) => item.id === parsed.data.groupId);
   if (!group) {
+    if (isStage2DevPreview()) {
+      return NextResponse.json({
+        ok: true,
+        preview: true,
+        complete: false,
+        message: 'در حالت آزمایشی ذخیره نمی‌شود.',
+      });
+    }
     return NextResponse.json({ error: 'این گروه برای مرحله دوم شما انتخاب نشده است.' }, { status: 404 });
   }
 

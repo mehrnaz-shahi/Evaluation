@@ -53,6 +53,7 @@ export async function GET() {
     }),
     prisma.stage2Evaluation.findMany({
       select: {
+        participantId: true,
         freeMusic: true,
         freeNarrator: true,
         freeNarrative: true,
@@ -193,17 +194,26 @@ export async function GET() {
     item.premiumNarrator,
     item.premiumNarrative,
   ]);
-  const stage2Averages = {
-    rating: average(stage2ScoreValues),
-    music: average(
-      stage2Evaluations.flatMap((item) => [item.freeMusic, item.premiumMusic]),
-    ),
-    narrator: average(
-      stage2Evaluations.flatMap((item) => [item.freeNarrator, item.premiumNarrator]),
-    ),
-    narrative: average(
-      stage2Evaluations.flatMap((item) => [item.freeNarrative, item.premiumNarrative]),
-    ),
+
+  function stage2Side(
+    tier: 'premium' | 'free',
+    musicKey: 'premiumMusic' | 'freeMusic',
+    narratorKey: 'premiumNarrator' | 'freeNarrator',
+    narrativeKey: 'premiumNarrative' | 'freeNarrative',
+  ) {
+    const chosen = stage2Evaluations.filter((item) => item.preferredTier === tier);
+    return {
+      music: average(stage2Evaluations.map((item) => item[musicKey])),
+      narrator: average(stage2Evaluations.map((item) => item[narratorKey])),
+      narrative: average(stage2Evaluations.map((item) => item[narrativeKey])),
+      users: new Set(chosen.map((item) => item.participantId)).size,
+      selections: chosen.length,
+    };
+  }
+
+  const stage2Comparison = {
+    personalized: stage2Side('premium', 'premiumMusic', 'premiumNarrator', 'premiumNarrative'),
+    formal: stage2Side('free', 'freeMusic', 'freeNarrator', 'freeNarrative'),
   };
 
   const participantsWithEvals = participants.filter((p) => p._count.evaluations > 0).length;
@@ -217,7 +227,7 @@ export async function GET() {
       activeParticipants: participantsWithEvals,
       stage2Participants: participantsWithStage2,
       averageRating: average(evaluations.map((item) => item.rating)),
-      averageStage2Rating: stage2Averages.rating,
+      averageStage2Rating: average(stage2ScoreValues),
       totalSamples: samples.length,
       activeSamples: samples.filter((s) => s.isActive).length,
       stage1Samples: samples.filter((s) => s.stage === 1).length,
@@ -236,7 +246,7 @@ export async function GET() {
     ageBuckets,
     favoriteGenres,
     contactTypes,
-    stage2Averages,
+    stage2Comparison,
     samplesByStage: [
       { label: 'مرحله ۱', count: samples.filter((s) => s.stage === 1).length },
       { label: 'مرحله ۲', count: samples.filter((s) => s.stage === 2).length },
