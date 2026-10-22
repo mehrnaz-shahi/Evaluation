@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { LogIn, LogOut } from "lucide-react";
 import FanCardCarousel from "@/components/FanCardCarousel";
 import {
   AUDIO_ASPECTS,
@@ -52,11 +54,21 @@ const accents: Record<string, { tint: string; glow: string; panel: string }> = {
 
 export default function CharactersClient({
   userCharacter = null,
+  session = null,
 }: {
   userCharacter?: string | null;
+  session?: { username: string; name: string } | null;
 }) {
+  const router = useRouter();
   const matchedCharacter = getVoiceCharacter(userCharacter);
   const hasUserCharacter = Boolean(matchedCharacter);
+  const isLoggedIn = Boolean(session);
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/");
+    router.refresh();
+  }
 
   const initialIndex = useMemo(() => {
     if (!matchedCharacter) {
@@ -121,25 +133,43 @@ export default function CharactersClient({
             </span>
             <span className="text-sm font-semibold">شخصیت صوتی تو</span>
           </Link>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
             <Link
               href="/recommendations"
-              className="text-sm font-medium text-[#667085] hover:text-[#3949AB]"
+              className="inline-flex h-9 items-center text-sm font-medium text-[#667085] hover:text-[#3949AB]"
             >
               پیشنهاد کتاب
             </Link>
-            <Link
-              href="/"
-              className="text-sm font-medium text-[#667085] hover:text-[#3949AB]"
-            >
-              بازگشت
-            </Link>
-            <Link
-              href="/login"
-              className="text-sm font-medium text-[#3949AB] hover:underline"
-            >
-              ورود
-            </Link>
+            {isLoggedIn ? (
+              <>
+                <span className="hidden h-9 items-center text-xs text-[#98A2B3] sm:inline-flex">
+                  {session?.username}
+                </span>
+                <Link
+                  href="/login"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#C9CCDC] bg-[#EEF0FF] px-3 text-xs font-bold leading-none text-[#3949AB] transition hover:bg-[#E4E7FF]"
+                >
+                  <LogIn size={14} className="shrink-0" />
+                  ورود با حساب دیگر
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs font-bold leading-none text-[#667085] transition hover:bg-[#F8F9FC]"
+                >
+                  <LogOut size={14} className="shrink-0" />
+                  خروج
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#3949AB] px-3 text-xs font-bold leading-none text-white transition hover:bg-[#303F9F]"
+              >
+                <LogIn size={14} className="shrink-0" />
+                ورود
+              </Link>
+            )}
           </div>
         </div>
       </header>

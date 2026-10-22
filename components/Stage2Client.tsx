@@ -16,6 +16,26 @@ import {
 } from "lucide-react";
 import { toastError, toastSuccess } from "@/components/ToastHost";
 
+let activeStage2Audio: HTMLAudioElement | null = null;
+
+function claimStage2Audio(audio: HTMLAudioElement) {
+  if (
+    activeStage2Audio &&
+    activeStage2Audio !== audio &&
+    !activeStage2Audio.paused
+  ) {
+    activeStage2Audio.pause();
+  }
+  activeStage2Audio = audio;
+}
+
+function pauseActiveStage2Audio() {
+  if (activeStage2Audio && !activeStage2Audio.paused) {
+    activeStage2Audio.pause();
+  }
+  activeStage2Audio = null;
+}
+
 type Track = {
   id: string;
   title: string;
@@ -165,6 +185,7 @@ export default function Stage2Client() {
     setPremiumScores(saved?.premium ?? emptyScores());
     setComment(saved?.comment ?? "");
     setPlayingTier("");
+    pauseActiveStage2Audio();
   }, [group, saved]);
 
   const canSubmit =
@@ -485,7 +506,10 @@ export default function Stage2Client() {
                         preload="none"
                         className="h-10 w-full"
                         src={track.audioUrl}
-                        onPlay={() => setPlayingTier(key)}
+                        onPlay={(event) => {
+                          claimStage2Audio(event.currentTarget);
+                          setPlayingTier(key);
+                        }}
                         onPause={() =>
                           setPlayingTier((current) =>
                             current === key ? "" : current,

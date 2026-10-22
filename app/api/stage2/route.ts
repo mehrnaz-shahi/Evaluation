@@ -79,7 +79,7 @@ async function stage2Groups(participantId: string) {
 }
 
 function mapGroupsResponse(
-  groups: Awaited<ReturnType<typeof withPlayableGroupAudioMany>>,
+  groups: Awaited<ReturnType<typeof stage2Groups>>,
 ) {
   return groups.map((group) => ({
     id: group.id,

@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import ProfileSetup from '@/components/ProfileSetup';
 import { needsProfileSetup } from '@/lib/profile';
-import { participantHomePath } from '@/lib/evaluation-flow';
+import { resolveParticipantHomePath } from '@/lib/participant-home';
 import { PROFILE_SETUP_COOKIE, getParticipant } from '@/lib/session';
 
 export default async function Page() {
@@ -15,5 +15,5 @@ export default async function Page() {
     return <ProfileSetup name={participant.name || participant.username || 'دوست عزیز'} />;
   }
 
-  redirect(participantHomePath());
+  redirect(await resolveParticipantHomePath(participant.id));
 }

@@ -125,7 +125,7 @@ export async function getAssignedStage2Groups(participantId: string) {
 export async function withPlayableGroupAudio<T extends {
   freeSample: { audioUrl: string };
   premiumSample: { audioUrl: string };
-}>(group: T) {
+}>(group: T): Promise<T> {
   const [freeUrl, premiumUrl] = await Promise.all([
     playableAudioUrl(group.freeSample.audioUrl),
     playableAudioUrl(group.premiumSample.audioUrl),
@@ -140,8 +140,8 @@ export async function withPlayableGroupAudio<T extends {
 export async function withPlayableGroupAudioMany<T extends {
   freeSample: { audioUrl: string };
   premiumSample: { audioUrl: string };
-}>(groups: T[]) {
-  return Promise.all(groups.map(withPlayableGroupAudio));
+}>(groups: T[]): Promise<T[]> {
+  return Promise.all(groups.map((group) => withPlayableGroupAudio(group)));
 }
 
 export async function setStage2GroupAssignments(participantId: string, groupIds: string[]) {
