@@ -1180,20 +1180,20 @@ export default function AdminClient() {
                     </button>
               </div>
 
-              <div className="flex gap-2 rounded-2xl border border-[#E7E9EF] bg-white p-1.5">
+              <div className="grid grid-cols-1 gap-1.5 rounded-2xl border border-[#E7E9EF] bg-white p-1.5 sm:grid-cols-2 sm:gap-2">
                 <button
                   type="button"
                   onClick={() => setUserProfileTab("comments")}
-                  className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+                  className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-bold transition sm:gap-2 sm:px-4 sm:text-xs ${
                     userProfileTab === "comments"
                       ? "bg-[#3949AB] text-white shadow-sm"
                       : "text-[#667085] hover:bg-[#F7F8FC]"
                   }`}
                 >
-                  <MessageSquareText size={14} />
-                  نظرات کاربر
+                  <MessageSquareText size={14} className="shrink-0" />
+                  <span className="truncate">نظرات کاربر</span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] ${
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${
                       userProfileTab === "comments"
                         ? "bg-white/20 text-white"
                         : "bg-[#EEF0F4] text-[#667085]"
@@ -1205,16 +1205,16 @@ export default function AdminClient() {
                 <button
                   type="button"
                   onClick={() => setUserProfileTab("recommendations")}
-                  className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+                  className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-bold transition sm:gap-2 sm:px-4 sm:text-xs ${
                     userProfileTab === "recommendations"
                       ? "bg-[#3949AB] text-white shadow-sm"
                       : "text-[#667085] hover:bg-[#F7F8FC]"
                   }`}
                 >
-                  <BookOpen size={14} />
-                  کتاب‌های پیشنهادی
+                  <BookOpen size={14} className="shrink-0" />
+                  <span className="truncate">کتاب‌های پیشنهادی</span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] ${
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${
                       userProfileTab === "recommendations"
                         ? "bg-white/20 text-white"
                         : "bg-[#EEF0F4] text-[#667085]"

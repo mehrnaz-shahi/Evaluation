@@ -10,19 +10,10 @@ import {
   Headphones,
   LogOut,
   MessageSquareText,
-  SlidersHorizontal,
   Sparkles,
   Star,
-  UserRound,
   WandSparkles,
 } from "lucide-react";
-import { genderLabel } from "@/lib/profile";
-import {
-  UNKNOWN_CHARACTER,
-  type AspectKey,
-  type AspectValues,
-  isUnknownCharacter,
-} from "@/lib/characters";
 import { toastError, toastSuccess } from "@/components/ToastHost";
 
 type Track = {
@@ -54,29 +45,6 @@ type SavedEvaluation = {
   comment: string;
   free: SampleScores;
   premium: SampleScores;
-};
-
-type Result = {
-  profile: {
-    name: string;
-    username: string;
-    publicId: string;
-    age: number | null;
-    audiobooksListened: number | null;
-    favoriteGenre: string | null;
-    gender: string | null;
-    genderLabel: string;
-  };
-  preference: AspectValues;
-  preferenceSummary: {
-    key: AspectKey;
-    label: string;
-    low: string;
-    high: string;
-    value: number;
-    leaning: string;
-  }[];
-  character: { name: string; src: string; desc: string; tint: string } | null;
 };
 
 const ratingLabels = ["", "خیلی ضعیف", "ضعیف", "متوسط", "خوب", "عالی"];
@@ -135,7 +103,6 @@ export default function Stage2Client() {
   const router = useRouter();
   const [groups, setGroups] = useState<CompareGroup[]>([]);
   const [evaluations, setEvaluations] = useState<SavedEvaluation[]>([]);
-  const [result, setResult] = useState<Result | null>(null);
   const [index, setIndex] = useState(0);
   const [preferredTier, setPreferredTier] = useState<"free" | "premium" | "">(
     "",
@@ -146,7 +113,6 @@ export default function Stage2Client() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [showResult, setShowResult] = useState(false);
   const [playingTier, setPlayingTier] = useState<"free" | "premium" | "">("");
 
   useEffect(() => {
@@ -161,7 +127,6 @@ export default function Stage2Client() {
         const data = await res.json();
         setGroups(data.groups || []);
         setEvaluations(data.evaluations || []);
-        setResult(data.result || null);
         const savedIds = new Set(
           (data.evaluations || []).map((item: SavedEvaluation) => item.groupId),
         );
@@ -173,11 +138,10 @@ export default function Stage2Client() {
           (data.groups || []).length > 0 &&
           (data.evaluations || []).length >= (data.groups || []).length
         ) {
-          setShowResult(true);
-          setIndex(Math.max((data.groups || []).length - 1, 0));
-        } else {
-          setIndex(next === -1 ? 0 : next);
+          router.replace("/characters");
+          return;
         }
+        setIndex(next === -1 ? 0 : next);
       } catch (e) {
         const message = e instanceof Error ? e.message : "خطای ناشناخته";
         setError(message);
@@ -242,14 +206,13 @@ export default function Stage2Client() {
         const without = current.filter((item) => item.groupId !== group.id);
         return [...without, nextEvaluation];
       });
-      if (data.result) setResult(data.result);
       toastSuccess("پاسخ شما ثبت شد.");
 
       if (data.complete || index >= groups.length - 1) {
-        setShowResult(true);
-      } else {
-        setIndex((value) => value + 1);
+        router.replace("/characters");
+        return;
       }
+      setIndex((value) => value + 1);
     } catch (e) {
       toastError(e instanceof Error ? e.message : "ثبت نظر انجام نشد.");
     } finally {
@@ -289,134 +252,6 @@ export default function Stage2Client() {
             تلاش دوباره
           </button>
         </div>
-      </main>
-    );
-  }
-
-  if (showResult && result) {
-    const character = result.character ?? UNKNOWN_CHARACTER;
-    const mystery = isUnknownCharacter(character);
-    const profileRows: [string, string][] = [
-      ["نام", result.profile.name || "—"],
-      ["نام کاربری", result.profile.username || "—"],
-      ["سن", result.profile.age != null ? String(result.profile.age) : "—"],
-      [
-        "جنسیت",
-        result.profile.genderLabel || genderLabel(result.profile.gender),
-      ],
-      ["ژانر محبوب", result.profile.favoriteGenre || "—"],
-    ];
-    return (
-      <main
-        dir="rtl"
-        className="min-h-screen bg-[radial-gradient(circle_at_top_right,#EEF0FF_0,transparent_30%),#F6F7FB] text-[#1F2937]"
-      >
-        <header className="border-b border-[#E8EAF0]/80 bg-white/85 backdrop-blur-xl">
-          <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-4 sm:px-6 md:px-8">
-            <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-linear-to-br from-[#6574D8] to-[#303A8C] text-white shadow-lg shadow-indigo-500/15">
-                <WandSparkles size={20} />
-              </span>
-              <div>
-                <p className="text-sm font-black">نتیجه تجربه شخصی</p>
-                <p className="mt-0.5 text-xs text-[#9CA3AF]">
-                  مرحله دوم ارزیابی کتاب صوتی
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={logout}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-xs font-bold text-[#667085]"
-            >
-              <LogOut size={14} />
-              خروج
-            </button>
-          </div>
-        </header>
-
-        <article className="mx-auto max-w-5xl space-y-5 px-4 py-7 sm:px-6 md:px-8 md:py-10">
-          <section className="relative overflow-hidden rounded-4xl bg-linear-to-l from-[#1D2458] via-[#3949AB] to-[#6A78DA] text-white shadow-[0_24px_70px_rgba(45,55,135,.22)]">
-            <div className="relative grid items-center gap-5 p-6 sm:p-8 md:grid-cols-[1fr_240px] md:p-10">
-              <div>
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white/85">
-                  <Sparkles size={13} />
-                  {mystery
-                    ? "شخصیت صوتی هنوز مشخص نیست"
-                    : "شخصیت صوتی شما آماده است"}
-                </span>
-                <h1 className="mt-5 text-3xl font-black leading-tight sm:text-4xl">
-                  {character.name}
-                </h1>
-                <span
-                  className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold ${character.tint}`}
-                >
-                  {character.desc}
-                </span>
-              </div>
-              <div className="mx-auto flex h-64 w-52 items-end justify-center rounded-4xl border border-white/15 bg-white/10 px-3 pt-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={character.src}
-                  alt={character.name}
-                  className="h-full w-full object-contain object-bottom drop-shadow-2xl"
-                />
-              </div>
-            </div>
-          </section>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <section className="rounded-4xl border border-white bg-white p-6 shadow-[0_16px_45px_rgba(31,41,55,.06)]">
-              <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EEF0FF] text-[#3949AB]">
-                  <UserRound size={19} />
-                </span>
-                <h2 className="font-black">پروفایل شما</h2>
-              </div>
-              <dl className="mt-5 space-y-3 text-sm">
-                {profileRows.map(([label, value]) => (
-                  <div
-                    key={label}
-                    className="flex items-center justify-between gap-4 border-b border-[#F0F1F4] pb-3 last:border-0 last:pb-0"
-                  >
-                    <dt className="text-[#98A2B3]">{label}</dt>
-                    <dd className="text-left font-extrabold text-[#344054]">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-            <section className="rounded-4xl border border-white bg-white p-6 shadow-[0_16px_45px_rgba(31,41,55,.06)]">
-              <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-violet-50 text-violet-600">
-                  <SlidersHorizontal size={19} />
-                </span>
-                <h2 className="font-black">ترجیحات شنیداری</h2>
-              </div>
-              <div className="mt-5 space-y-5">
-                {result.preferenceSummary.map((aspect) => (
-                  <div key={aspect.key}>
-                    <div className="mb-2 flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#344054]">
-                        {aspect.label}
-                      </span>
-                      <span className="rounded-full bg-[#F4F5F8] px-2.5 py-1 font-bold text-[#667085]">
-                        {aspect.leaning}
-                      </span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-[#EEF0F4]">
-                      <div
-                        className="h-full rounded-full bg-[#3949AB]"
-                        style={{ width: `${aspect.value}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
-        </article>
       </main>
     );
   }

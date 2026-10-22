@@ -219,7 +219,7 @@ export default function CharactersClient({
               href="/recommendations"
               className="inline-flex w-full items-center justify-center rounded-2xl bg-[#FF6B5E] px-7 py-3 text-sm font-bold text-white hover:bg-[#F45F53] sm:w-auto"
             >
-              پیشنهادهای کتاب من
+              مشاهده پیشنهادهای کتاب
             </Link>
           ) : (
             <Link
