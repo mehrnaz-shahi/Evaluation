@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, normalizeUsername } from '@/lib/password';
 import { prismaErrorMessage } from '@/lib/api-error';
-import { SIGNUP_OPEN } from '@/lib/evaluation-flow';
+import { SIGNUP_OPEN, participantHomePath } from '@/lib/evaluation-flow';
 import { PARTICIPANT_COOKIE, createUniqueProfileId, participantCookieOptions } from '@/lib/session';
 
 export const runtime = 'nodejs';
@@ -60,6 +60,7 @@ export async function POST(request: NextRequest) {
       profileId: participant.publicId,
       name: participant.name,
       username: participant.username,
+      nextPath: participantHomePath(),
     }, { status: 201 });
     response.cookies.set(PARTICIPANT_COOKIE, participant.publicId, participantCookieOptions());
     return response;

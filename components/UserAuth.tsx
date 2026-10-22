@@ -8,7 +8,13 @@ import SelectInput from "@/components/SelectInput";
 import { toastError, toastSuccess } from "@/components/ToastHost";
 import { SIGNUP_OPEN, participantHomePath } from "@/lib/evaluation-flow";
 
-export default function UserAuth() {
+export default function UserAuth({
+  currentSession = null,
+  continuePath = participantHomePath(),
+}: {
+  currentSession?: { username: string; name: string } | null;
+  continuePath?: string;
+}) {
   const router = useRouter();
 
   const [mode, setMode] = useState<"register" | "login" | "forgot">(
@@ -21,6 +27,21 @@ export default function UserAuth() {
   const [contactValue, setContactValue] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [session, setSession] = useState(currentSession);
+
+  async function logoutCurrent() {
+    setSubmitting(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      setSession(null);
+      toastSuccess("از حساب فعلی خارج شدید. حالا می‌توانید با حساب دیگری وارد شوید.");
+      router.refresh();
+    } catch {
+      toastError("خروج انجام نشد.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function readJson(res: Response) {
     const text = await res.text();
@@ -38,6 +59,7 @@ export default function UserAuth() {
         error?: string;
         hint?: string | null;
         message?: string;
+        nextPath?: string;
         // resetUrl?: string;
         // sent?: boolean;
       };
@@ -106,7 +128,11 @@ export default function UserAuth() {
       }
 
       toastSuccess(mode === "register" ? "حساب شما ساخته شد." : "ورود موفق بود.");
-      router.replace(participantHomePath());
+      const nextPath =
+        typeof data.nextPath === "string" && data.nextPath.startsWith("/")
+          ? data.nextPath
+          : continuePath;
+      router.replace(nextPath);
       router.refresh();
     } catch (e) {
       toastError(e instanceof Error ? e.message : "خطای ناشناخته");
@@ -234,10 +260,43 @@ export default function UserAuth() {
           </div>
 
           <div className="mx-auto w-full max-w-lg">
+            {session && (
+              <div className="mb-6 rounded-2xl border border-[#C9CCDC] bg-[#F4F6FF] px-4 py-4">
+                <p className="text-[11px] font-bold tracking-[0.12em] text-[#667085]">
+                  حساب فعال
+                </p>
+                <p className="mt-1 text-sm font-extrabold text-[#172033]">
+                  شما با «{session.username}» وارد هستید
+                  {session.name && session.name !== session.username
+                    ? ` · ${session.name}`
+                    : ""}
+                </p>
+                <p className="mt-2 text-xs leading-6 text-[#667085]">
+                  برای ورود با حساب دیگر، ابتدا خارج شوید یا مستقیم با حساب تازه وارد شوید.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link
+                    href={continuePath}
+                    className="inline-flex items-center justify-center rounded-xl bg-[#3949AB] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#303F9F]"
+                  >
+                    ادامه با همین حساب
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void logoutCurrent()}
+                    className="inline-flex rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-bold text-[#667085] transition hover:bg-[#F8F9FC] disabled:opacity-50"
+                  >
+                    خروج از این حساب
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Heading */}
             <div>
               <p className="mb-3 text-sm font-semibold text-[#3949AB]">
-                شروع کنید
+                {session ? "ورود با حساب دیگر" : "شروع کنید"}
               </p>
 
               <h1 className="text-3xl font-black tracking-tight text-[#172033] sm:text-4xl">
@@ -245,7 +304,9 @@ export default function UserAuth() {
                   ? "حساب کاربری بسازید"
                   : mode === "forgot"
                     ? "تغییر رمز عبور"
-                    : "خوش برگشتید"}
+                    : session
+                      ? "تعویض حساب"
+                      : "خوش برگشتید"}
               </h1>
 
               <p className="mt-3 text-sm leading-7 text-[#6B7280]">
@@ -253,7 +314,9 @@ export default function UserAuth() {
                   ? "با نام کاربری حساب بسازید و ارزیابی نمونه‌های صوتی را شروع کنید."
                   : mode === "forgot"
                     ? "نام کاربری و اطلاعات تماس ثبت‌شده را وارد کنید و رمز عبور تازه‌ای بگذارید."
-                    : "برای ادامه مرحله دوم ارزیابی، با نام کاربری وارد حساب خود شوید."}
+                    : session
+                      ? "نام کاربری و رمز حساب دیگری را وارد کنید تا جایگزین حساب فعلی شود."
+                      : "برای ادامه مرحله دوم ارزیابی، با نام کاربری وارد حساب خود شوید."}
               </p>
               {!SIGNUP_OPEN && mode === "login" && (
                 <p className="mt-3 rounded-2xl border border-[#FFE3DE] bg-[#FFF7F6] px-4 py-3 text-xs leading-6 text-[#C2410C]">

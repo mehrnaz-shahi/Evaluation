@@ -11,5 +11,17 @@ export const metadata = {
 export default async function CharactersPage() {
   const participant = await getParticipant().catch(() => null);
 
-  return <CharactersClient userCharacter={participant?.voiceCharacter ?? null} />;
+  return (
+    <CharactersClient
+      userCharacter={participant?.voiceCharacter ?? null}
+      session={
+        participant
+          ? {
+              username: participant.username,
+              name: participant.name,
+            }
+          : null
+      }
+    />
+  );
 }

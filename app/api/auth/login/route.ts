@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { normalizeUsername, verifyPassword } from '@/lib/password';
 import { prismaErrorMessage } from '@/lib/api-error';
+import { resolveParticipantHomePath } from '@/lib/participant-home';
 import { PARTICIPANT_COOKIE, participantCookieOptions } from '@/lib/session';
 
 export const runtime = 'nodejs';
@@ -29,17 +30,19 @@ export async function POST(request: NextRequest) {
     const username = normalizeUsername(parsed.data.username);
     const participant = await prisma.participant.findUnique({
       where: { username },
-      select: { publicId: true, name: true, username: true, passwordHash: true },
+      select: { id: true, publicId: true, name: true, username: true, passwordHash: true },
     });
 
     if (!participant || !participant.passwordHash || !verifyPassword(parsed.data.password, participant.passwordHash)) {
       return NextResponse.json({ error: 'نام کاربری یا رمز عبور نادرست است.' }, { status: 401 });
     }
 
+    const nextPath = await resolveParticipantHomePath(participant.id);
     const response = NextResponse.json({
       profileId: participant.publicId,
       name: participant.name,
       username: participant.username,
+      nextPath,
     });
     response.cookies.set(PARTICIPANT_COOKIE, participant.publicId, participantCookieOptions());
     return response;

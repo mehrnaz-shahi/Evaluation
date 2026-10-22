@@ -62,15 +62,23 @@ export default function IntroLanding() {
           مرحله اول پژوهش به پایان رسیده است. حالا در مرحله دوم، نمونه‌های
           شخصی‌سازی‌شده را ارزیابی می‌کنید و شخصیت صوتی خود را می‌بینید.
         </p>
-        <p className="mt-6 rounded-2xl bg-[#EEF0FF] px-4 py-3 text-sm leading-7 text-[#3949AB]">
-          در پایان،{" "}
-          <strong className="font-semibold">شخصیت صوتی شما مشخص می‌شود</strong>{" "}
-          و{" "}
-          <strong className="font-semibold">
-            پیشنهاد کتاب صوتی متناسب با آن
-          </strong>{" "}
-          برایتان آماده خواهد شد.
-        </p>
+        <div className="mt-6 rounded-2xl bg-[#EEF0FF] px-4 py-3">
+          <p className="text-sm leading-7 text-[#3949AB]">
+            در پایان،{" "}
+            <strong className="font-semibold">شخصیت صوتی شما مشخص می‌شود</strong>{" "}
+            و{" "}
+            <strong className="font-semibold">
+              پیشنهاد کتاب صوتی متناسب با آن
+            </strong>{" "}
+            برایتان آماده خواهد شد.
+          </p>
+          <Link
+            href="/characters"
+            className="mt-3 inline-flex w-full items-center justify-center rounded-xl bg-[#3949AB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#303F9F]"
+          >
+            مشاهده اطلاعات کلیه شخصیت ها
+          </Link>
+        </div>
         <div className="mt-8 grid gap-3 sm:grid-cols-2 h-full">
           <section
             aria-disabled="true"
