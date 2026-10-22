@@ -6,11 +6,14 @@ import { useRouter } from "next/navigation";
 import ByeLottie from "./ByeLottie";
 import SelectInput from "@/components/SelectInput";
 import { toastError, toastSuccess } from "@/components/ToastHost";
+import { SIGNUP_OPEN, participantHomePath } from "@/lib/evaluation-flow";
 
 export default function UserAuth() {
   const router = useRouter();
 
-  const [mode, setMode] = useState<"register" | "login" | "forgot">("register");
+  const [mode, setMode] = useState<"register" | "login" | "forgot">(
+    SIGNUP_OPEN ? "register" : "login",
+  );
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -103,7 +106,7 @@ export default function UserAuth() {
       }
 
       toastSuccess(mode === "register" ? "حساب شما ساخته شد." : "ورود موفق بود.");
-      router.replace("/evaluate");
+      router.replace(participantHomePath());
       router.refresh();
     } catch (e) {
       toastError(e instanceof Error ? e.message : "خطای ناشناخته");
@@ -113,6 +116,7 @@ export default function UserAuth() {
   }
 
   function changeMode(nextMode: "register" | "login" | "forgot") {
+    if (nextMode === "register" && !SIGNUP_OPEN) return;
     setMode(nextMode);
     setConfirmPassword("");
     setShowPassword(false);
@@ -249,8 +253,13 @@ export default function UserAuth() {
                   ? "با نام کاربری حساب بسازید و ارزیابی نمونه‌های صوتی را شروع کنید."
                   : mode === "forgot"
                     ? "نام کاربری و اطلاعات تماس ثبت‌شده را وارد کنید و رمز عبور تازه‌ای بگذارید."
-                    : "برای ادامه ارزیابی، با نام کاربری وارد حساب خود شوید."}
+                    : "برای ادامه مرحله دوم ارزیابی، با نام کاربری وارد حساب خود شوید."}
               </p>
+              {!SIGNUP_OPEN && mode === "login" && (
+                <p className="mt-3 rounded-2xl border border-[#FFE3DE] bg-[#FFF7F6] px-4 py-3 text-xs leading-6 text-[#C2410C]">
+                  ثبت‌نام جدید و مرحله اول بسته است. فقط شرکت‌کنندگان قبلی می‌توانند وارد شوند و مرحله دوم را ادامه دهند.
+                </p>
+              )}
               <Link
                 href="/"
                 className="mt-3 inline-flex text-sm font-semibold text-[#3949AB] hover:text-[#2E3A8C]"
@@ -259,7 +268,7 @@ export default function UserAuth() {
               </Link>
             </div>
 
-            {mode !== "forgot" && (
+            {mode !== "forgot" && SIGNUP_OPEN && (
               <div className="mt-8 rounded-2xl bg-[#F4F5F8] p-1.5">
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
@@ -460,7 +469,7 @@ export default function UserAuth() {
                       ? "ساخت حساب و شروع"
                       : mode === "forgot"
                         ? "تغییر رمز عبور"
-                        : "ورود به ارزیابی"}
+                        : "ورود به مرحله دوم"}
                 </span>
 
                 {!submitting && <ArrowIcon />}

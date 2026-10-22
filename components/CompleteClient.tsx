@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ByeLottie from "./ByeLottie";
+import { participantHomePath } from "@/lib/evaluation-flow";
 
 export default function CompleteClient() {
   const router = useRouter();
@@ -29,19 +30,15 @@ export default function CompleteClient() {
         </div>
         <h1 className="mt-6 text-3xl font-bold">ممنون از وقتی که گذاشتید </h1>
         <p className="mt-4 leading-8 text-[#6B7280]">
-          ارزیابی شما ثبت شد. اگر بخواهید می‌توانید به نظرسنجی برگردید و
-          پاسخ‌هایتان را ببینید یا اصلاح کنید.
-
-        </p>
-        <p className="mt-4 leading-8 text-[#6B7280]">
-          داده‌های شما در این مرحله برای مدل‌سازی سلیقه صوتی شما استفاده شده و در مرحله دوم به شما نمونه‌های شخصی‌سازی‌شده خودتان را ارائه خواهیم کرد و می‌توانید شخصیت صوتی خود را ببینید.
+          ارزیابی مرحله اول شما ثبت شده است. حالا می‌توانید وارد مرحله دوم شوید
+          و نمونه‌های شخصی‌سازی‌شده را ارزیابی کنید.
         </p>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Link
-            href="/evaluate?start=0"
+            href={participantHomePath()}
             className="inline-flex justify-center rounded-2xl bg-[#3949AB] px-7 py-3 font-bold text-white"
           >
-            بازگشت به ارزیابی
+            ادامه مرحله دوم
           </Link>
           <button
             onClick={logout}

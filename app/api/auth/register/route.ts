@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, normalizeUsername } from '@/lib/password';
 import { prismaErrorMessage } from '@/lib/api-error';
+import { SIGNUP_OPEN } from '@/lib/evaluation-flow';
 import { PARTICIPANT_COOKIE, createUniqueProfileId, participantCookieOptions } from '@/lib/session';
 
 export const runtime = 'nodejs';
@@ -15,6 +16,13 @@ const schema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  if (!SIGNUP_OPEN) {
+    return NextResponse.json(
+      { error: 'ثبت‌نام جدید غیرفعال است. فقط شرکت‌کنندگان قبلی می‌توانند وارد شوند.' },
+      { status: 403 },
+    );
+  }
+
   let raw: unknown;
   try {
     raw = await request.json();

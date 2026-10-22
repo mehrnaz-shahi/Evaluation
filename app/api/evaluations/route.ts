@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { isAllowedAudioUrl, playableAudioUrl } from '@/lib/audio';
+import { STAGE1_OPEN } from '@/lib/evaluation-flow';
 import { requireParticipant } from '@/lib/session';
 import { EVALUATION_STAGE } from '@/lib/sample-stage';
 
@@ -47,6 +48,13 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!STAGE1_OPEN) {
+    return NextResponse.json(
+      { error: 'مرحله اول ارزیابی بسته شده است. لطفاً وارد مرحله دوم شوید.' },
+      { status: 403 },
+    );
+  }
+
   const { participant, error } = await requireParticipant();
   if (error || !participant) return error;
   let raw: unknown;

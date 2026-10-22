@@ -38,12 +38,12 @@ export default function IntroLanding() {
             </span>
             <span className="text-sm font-semibold">شخصیت صوتی تو</span>
           </div>
-            <Link
-              href="/login"
-              className="text-sm font-medium text-[#3949AB] hover:underline"
-            >
-              ورود / ثبت‌نام
-            </Link>
+          <Link
+            href="/login"
+            className="text-sm font-medium text-[#3949AB] hover:underline"
+          >
+            ورود
+          </Link>
         </div>
       </header>
 
@@ -59,59 +59,59 @@ export default function IntroLanding() {
           داشتی چه صدایی داشته باشد؟
         </p>
         <p className="mt-4 text-sm leading-7 text-[#4B5563]">
-          در این پژوهش، چند نمونه کوتاه از کتاب‌های صوتی را می‌شنوی و درباره‌ی
-          ویژگی‌هایی مثل{" "}
-          <strong className="font-semibold text-[#3949AB]">
-            لحن، سرعت، انرژی، حالت صدا و موسیقی
-          </strong>{" "}
-          نظر می‌دهی.
+          مرحله اول پژوهش به پایان رسیده است. حالا در مرحله دوم، نمونه‌های
+          شخصی‌سازی‌شده را ارزیابی می‌کنید و شخصیت صوتی خود را می‌بینید.
         </p>
         <p className="mt-6 rounded-2xl bg-[#EEF0FF] px-4 py-3 text-sm leading-7 text-[#3949AB]">
           در پایان،{" "}
           <strong className="font-semibold">شخصیت صوتی شما مشخص می‌شود</strong>{" "}
-          و یک خلاصه کوتاه از سلیقه‌ی شنیداری‌تان، به همراه{" "}
+          و{" "}
           <strong className="font-semibold">
-            یک پیشنهاد کتاب صوتی متناسب با آن
+            پیشنهاد کتاب صوتی متناسب با آن
           </strong>{" "}
-          برایتان ارسال خواهد شد.
+          برایتان آماده خواهد شد.
         </p>
         <div className="mt-8 grid gap-3 sm:grid-cols-2 h-full">
-          <section className="rounded-2xl border border-[#E8EAF0] bg-white p-4 shadow flex flex-col h-full">
-            <span className="text-[11px] font-semibold text-[#3949AB]">
-              مرحله اول
-            </span>
-            <h2 className="mt-1 text-sm font-bold">گوش بده و حس کن</h2>
+          <section
+            aria-disabled="true"
+            className="relative flex h-full flex-col rounded-2xl border border-[#E8EAF0] bg-[#F8F9FC] p-4 opacity-80 shadow"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[#98A2B3]">
+                مرحله اول
+              </span>
+              <span className="rounded-full bg-[#EEF0F4] px-2 py-0.5 text-[10px] font-bold text-[#667085]">
+                بسته شده
+              </span>
+            </div>
+            <h2 className="mt-1 text-sm font-bold text-[#667085]">گوش بده و حس کن</h2>
+            <p className="mt-2 text-sm leading-7 text-[#98A2B3]">
+              ارزیابی نمونه‌های عمومی مرحله اول به پایان رسیده و دیگر فعال نیست.
+            </p>
+            <p className="mt-auto rounded-xl border border-[#E8EAF0] bg-white px-3 py-2 text-center text-xs font-bold leading-6 text-[#667085]">
+              ثبت‌نام و مرحله اول غیرفعال است.
+            </p>
+          </section>
+          <section className="relative flex h-full flex-col rounded-2xl border border-[#C9CCDC] bg-white p-4 shadow">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[#3949AB]">
+                مرحله دوم
+              </span>
+              <span className="rounded-full bg-[#EEF0FF] px-2 py-0.5 text-[10px] font-bold text-[#3949AB]">
+                فعال
+              </span>
+            </div>
+            <h2 className="mt-1 text-sm font-bold">صدای خاص برای تو، نسخه شخصی</h2>
             <p className="mt-2 text-sm leading-7 text-[#6B7280]">
-              به نمونه‌های صوتی گوش دهید و تجربه‌ی شنیداری خود را ثبت کنید.
+              با ترجیحات مرحله اول، نمونه‌های صوتی شخصی‌سازی‌شده را ارزیابی کنید
+              و شخصیت صوتی خود را ببینید.
             </p>
             <Link
               href="/login"
               className="mt-auto inline-flex w-full items-center justify-center rounded-xl bg-[#FF6B5E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#F45F53]"
             >
-              ورود
+              ورود به مرحله دوم
             </Link>
-          </section>
-          <section
-            aria-disabled="true"
-            className="relative flex h-full flex-col rounded-2xl border border-[#E8EAF0] bg-white p-4 shadow"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#FF6B5E]">
-                مرحله دوم
-              </span>
-              <span className="rounded-full bg-[#FFF1EE] px-2 py-0.5 text-[10px] font-bold text-[#FF6B5E]">
-                به‌زودی
-              </span>
-            </div>
-            <h2 className="mt-1 text-sm font-bold">صدای خاص برای تو، نسخه شخصی</h2>
-            <p className="mt-2 text-sm leading-7 text-[#6B7280]">
-              با استفاده از ترجیحات مرحله اول، نمونه‌های صوتی{" "}
-                شخصی‌سازی‌شده
-              برای شما آماده می‌شود و از شما می‌خواهیم آن‌ها را ارزیابی کنید.
-            </p>
-            <p className="mt-2 rounded-xl border border-[#FFE3DE] bg-[#FFF7F6] px-3 py-2 text-center text-xs font-bold leading-6 text-[#C2410C]">
-              این مرحله وجود دارد، اما فعلاً فعال نیست.
-            </p>
           </section>
         </div>
 
@@ -153,18 +153,6 @@ export default function IntroLanding() {
             ))}
           </div>
         </section>
-
-        {/* <section className="mt-12 rounded-2xl bg-[#101A4C] px-5 py-6 text-center text-white">
-          <p className="text-base font-bold">
-            آماده‌اید شخصیت صوتی خودتان را پیدا کنید؟
-          </p>
-          <Link
-            href="/login"
-            className="mt-4 inline-flex rounded-xl bg-[#FF6B5E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#F45F53]"
-          >
-            شروع کنید
-          </Link>
-        </section> */}
       </article>
     </main>
   );

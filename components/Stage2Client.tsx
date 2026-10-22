@@ -313,266 +313,273 @@ export default function Stage2Client() {
           </span>
           <div>
             <h1 className="text-sm font-black text-[#273273] sm:text-base">
-              هر دو نسخه را گوش دهید، امتیاز دهید، بعد مقایسه کنید
+              نسخه شخصی‌سازی‌شده باتوجه به داده‌های مرحله اول شما تهیه گردیده
+              است.
             </h1>
             <p className="mt-1 text-xs leading-6 text-[#69719A]">
-              برای هر نسخه موسیقی، راوی و لحن روایی را امتیاز دهید؛ سپس بگویید
-              کدام را ترجیح می‌دهید.
+              هر دو نسخه را گوش دهید، امتیاز دهید، بعد مقایسه کنید
             </p>
           </div>
         </div>
 
-      
-<section
-  dir="rtl"
-  className="overflow-hidden rounded-[28px] border border-slate-200/80
+        <section
+          dir="rtl"
+          className="overflow-hidden rounded-[28px] border border-slate-200/80
     bg-white shadow-[0_16px_50px_rgba(15,23,42,0.06)]"
->
-  {/* Book header */}
-  <header className="relative isolate overflow-hidden bg-gradient-to-br
+        >
+          {/* Book header */}
+          <header
+            className="relative isolate overflow-hidden bg-gradient-to-br
     from-[#20265C] via-[#3949AB] to-[#7778E8] px-6 py-8 text-white
     sm:px-9 sm:py-10"
-  >
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute -left-16 -top-24 -z-10
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-16 -top-24 -z-10
         size-64 rounded-full border border-white/10
         shadow-[0_0_0_28px_rgba(255,255,255,0.035),
         0_0_0_58px_rgba(255,255,255,0.025)]"
-    />
+            />
 
-    <div className="flex items-center gap-2 text-xs font-bold
+            <div
+              className="flex items-center gap-2 text-xs font-bold
       tracking-wide text-indigo-100/80"
-    >
-      <span className="size-1.5 rounded-full bg-indigo-200" />
-      کتاب · مقایسه صوتی
-    </div>
+            >
+              <span className="size-1.5 rounded-full bg-indigo-200" />
+              کتاب · مقایسه صوتی
+            </div>
 
-    <h2 className="mt-4 max-w-2xl text-2xl font-black leading-relaxed
+            <h2
+              className="mt-4 max-w-2xl text-2xl font-black leading-relaxed
       tracking-tight sm:text-3xl"
-    >
-      {group.title}
-    </h2>
+            >
+              {group.title}
+            </h2>
 
-    {group.author && (
-      <p className="mt-2 text-sm font-medium text-white/70">
-        {group.author}
-      </p>
-    )}
+            {group.author && (
+              <p className="mt-2 text-sm font-medium text-white/70">
+                {group.author}
+              </p>
+            )}
 
-    <div className="mt-6 flex items-center gap-2 text-xs text-white/75">
-      <span className="rounded-full border border-white/20
+            <div className="mt-6 flex items-center gap-2 text-xs text-white/75">
+              <span
+                className="rounded-full border border-white/20
         bg-white/10 px-3 py-1.5 backdrop-blur-sm"
-      >
-        مقایسه دو نسخه
-      </span>
-      <span>به فایل‌ها گوش دهید و امتیاز دهید</span>
-    </div>
-  </header>
+              >
+                مقایسه دو نسخه
+              </span>
+              <span>به فایل‌ها گوش دهید و امتیاز دهید</span>
+            </div>
+          </header>
 
-  {/* Audio comparison */}
-  <div className="grid gap-4 border-b border-slate-100
+          {/* Audio comparison */}
+          <div
+            className="grid gap-4 border-b border-slate-100
     bg-slate-50/70 p-4 sm:p-6 lg:grid-cols-2"
-  >
-    {[
-      {
-        key: "premium" as const,
-        track: group.premium,
-        label: "نسخه شخصی‌سازی‌شده",
-        subtitle: "نسخه متناسب با شما",
-        icon: Crown,
-        tone: "bg-amber-50 text-amber-600",
-        scores: premiumScores,
-        setScores: setPremiumScores,
-        accent: "amber",
-      },
-      {
-        key: "free" as const,
-        track: group.free,
-        label: "نسخه شخصی‌سازی‌نشده",
-        subtitle: "نسخه استاندارد",
-        icon: Headphones,
-        tone: "bg-indigo-50 text-indigo-600",
-        scores: freeScores,
-        setScores: setFreeScores,
-        accent: "indigo",
-      },
-    ].map(
-      ({
-        key,
-        track,
-        label,
-        subtitle,
-        icon: Icon,
-        tone,
-        scores,
-        setScores,
-      }) => {
-        const isPlaying = playingTier === key;
+          >
+            {[
+              {
+                key: "premium" as const,
+                track: group.premium,
+                label: "نسخه شخصی‌سازی‌شده",
+                subtitle: "نسخه متناسب با شما",
+                icon: Crown,
+                tone: "bg-amber-50 text-amber-600",
+                scores: premiumScores,
+                setScores: setPremiumScores,
+                accent: "amber",
+              },
+              {
+                key: "free" as const,
+                track: group.free,
+                label: "نسخه شخصی‌سازی‌نشده",
+                subtitle: "نسخه استاندارد",
+                icon: Headphones,
+                tone: "bg-indigo-50 text-indigo-600",
+                scores: freeScores,
+                setScores: setFreeScores,
+                accent: "indigo",
+              },
+            ].map(
+              ({
+                key,
+                track,
+                label,
+                subtitle,
+                icon: Icon,
+                tone,
+                scores,
+                setScores,
+              }) => {
+                const isPlaying = playingTier === key;
 
-        return (
-          <article
-            key={key}
-            className={`min-w-0 rounded-2xl border bg-white p-5
+                return (
+                  <article
+                    key={key}
+                    className={`min-w-0 rounded-2xl border bg-white p-5
               transition-all duration-200
               ${
                 isPlaying
                   ? "border-indigo-200 shadow-md shadow-indigo-950/5"
                   : "border-slate-200/80 shadow-sm hover:border-slate-300"
               }`}
-          >
-            <div className="flex items-center gap-3">
-              <span
-                className={`grid size-11 shrink-0 place-items-center
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`grid size-11 shrink-0 place-items-center
                   rounded-2xl ${tone}`}
-              >
-                <Icon size={20} />
-              </span>
+                      >
+                        <Icon size={20} />
+                      </span>
 
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-extrabold text-slate-900">
-                  {label}
-                </h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  {subtitle}
-                </p>
-              </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-extrabold text-slate-900">
+                          {label}
+                        </h3>
+                        <p className="mt-1 text-xs text-slate-500">
+                          {subtitle}
+                        </p>
+                      </div>
 
-              <span
-                className={`rounded-full px-2.5 py-1 text-[10px]
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[10px]
                   font-bold ${
                     isPlaying
                       ? "bg-emerald-50 text-emerald-700"
                       : "bg-slate-100 text-slate-500"
                   }`}
-              >
-                {isPlaying ? "در حال پخش" : "فایل صوتی"}
-              </span>
-            </div>
-
-            <div className="mt-5 rounded-xl bg-slate-50 p-3">
-              <p className="mb-2 truncate text-xs font-semibold
-                text-slate-600"
-              >
-                {track.title}
-              </p>
-
-              <audio
-                key={track.audioUrl}
-                controls
-                preload="none"
-                className="h-10 w-full"
-                src={track.audioUrl}
-                onPlay={() => setPlayingTier(key)}
-                onPause={() =>
-                  setPlayingTier((current) =>
-                    current === key ? "" : current
-                  )
-                }
-                onEnded={() =>
-                  setPlayingTier((current) =>
-                    current === key ? "" : current
-                  )
-                }
-              />
-            </div>
-
-            <div className="mt-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h4 className="text-xs font-extrabold text-slate-800">
-                  ارزیابی این نسخه
-                </h4>
-                <span className="text-[10px] text-slate-400">
-                  بر اساس تجربه شما
-                </span>
-              </div>
-
-              <div className="space-y-1">
-                {SCORE_FIELDS.map(
-                  ({ key: field, label: fieldLabel }) => (
-                    <div
-                      key={field}
-                      className="flex flex-col gap-2 rounded-xl
-                        px-2 py-3 transition hover:bg-slate-50
-                        sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <span className="text-xs font-semibold
-                        leading-5 text-slate-600"
                       >
-                        {fieldLabel}
+                        {isPlaying ? "در حال پخش" : "فایل صوتی"}
                       </span>
+                    </div>
 
-                      <StarRow
-                        value={scores[field]}
-                        onChange={(next) =>
-                          setScores((prev) => ({
-                            ...prev,
-                            [field]: next,
-                          }))
+                    <div className="mt-5 rounded-xl bg-slate-50 p-3">
+                      <p
+                        className="mb-2 truncate text-xs font-semibold
+                text-slate-600"
+                      >
+                        {track.title}
+                      </p>
+
+                      <audio
+                        key={track.audioUrl}
+                        controls
+                        preload="none"
+                        className="h-10 w-full"
+                        src={track.audioUrl}
+                        onPlay={() => setPlayingTier(key)}
+                        onPause={() =>
+                          setPlayingTier((current) =>
+                            current === key ? "" : current,
+                          )
+                        }
+                        onEnded={() =>
+                          setPlayingTier((current) =>
+                            current === key ? "" : current,
+                          )
                         }
                       />
                     </div>
-                  )
-                )}
+
+                    <div className="mt-5">
+                      <div className="mb-3 flex items-center justify-between">
+                        <h4 className="text-xs font-extrabold text-slate-800">
+                          ارزیابی این نسخه
+                        </h4>
+                        <span className="text-[10px] text-slate-400">
+                          بر اساس تجربه شما
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        {SCORE_FIELDS.map(
+                          ({ key: field, label: fieldLabel }) => (
+                            <div
+                              key={field}
+                              className="flex flex-col gap-2 rounded-xl
+                        px-2 py-3 transition hover:bg-slate-50
+                        sm:flex-row sm:items-center sm:justify-between"
+                            >
+                              <span
+                                className="text-xs font-semibold
+                        leading-5 text-slate-600"
+                              >
+                                {fieldLabel}
+                              </span>
+
+                              <StarRow
+                                value={scores[field]}
+                                onChange={(next) =>
+                                  setScores((prev) => ({
+                                    ...prev,
+                                    [field]: next,
+                                  }))
+                                }
+                              />
+                            </div>
+                          ),
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              },
+            )}
+          </div>
+
+          {/* Preference */}
+          <div className="border-b border-slate-100 p-5 sm:p-8">
+            <div className="mb-5 flex items-start gap-3">
+              <span
+                className="grid size-11 shrink-0 place-items-center
+        rounded-2xl bg-violet-50 text-violet-600"
+              >
+                <AudioLines size={21} />
+              </span>
+
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900 sm:text-lg">
+                  کدام نسخه را ترجیح می‌دهید؟
+                </h3>
+                <p className="mt-1 text-sm leading-6 text-slate-500">
+                  تجربه خود از هر دو نسخه را در نظر بگیرید.
+                </p>
               </div>
             </div>
-          </article>
-        );
-      }
-    )}
-  </div>
 
-  {/* Preference */}
-  <div className="border-b border-slate-100 p-5 sm:p-8">
-    <div className="mb-5 flex items-start gap-3">
-      <span className="grid size-11 shrink-0 place-items-center
-        rounded-2xl bg-violet-50 text-violet-600"
-      >
-        <AudioLines size={21} />
-      </span>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                {
+                  key: "premium" as const,
+                  label: "نسخه شخصی‌سازی‌شده",
+                  description: "نسخه شخصی‌سازی‌شده بهتر است",
+                  icon: Crown,
+                  selected: preferredTier === "premium",
+                  activeClass:
+                    "border-amber-400 bg-amber-50/70 ring-2 ring-amber-400/15",
+                  iconClass: "bg-amber-100 text-amber-700",
+                },
+                {
+                  key: "free" as const,
+                  label: "نسخه شخصی‌سازی‌نشده",
+                  description: "نسخه استاندارد بهتر است",
+                  icon: Headphones,
+                  selected: preferredTier === "free",
+                  activeClass:
+                    "border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-500/10",
+                  iconClass: "bg-indigo-100 text-indigo-600",
+                },
+              ].map((option) => {
+                const Icon = option.icon;
 
-      <div>
-        <h3 className="text-base font-extrabold text-slate-900 sm:text-lg">
-          کدام نسخه را ترجیح می‌دهید؟
-        </h3>
-        <p className="mt-1 text-sm leading-6 text-slate-500">
-          تجربه خود از هر دو نسخه را در نظر بگیرید.
-        </p>
-      </div>
-    </div>
-
-    <div className="grid gap-3 sm:grid-cols-2">
-      {[
-        {
-          key: "premium" as const,
-          label: "نسخه شخصی‌سازی‌شده",
-          description: "نسخه شخصی‌سازی‌شده بهتر است",
-          icon: Crown,
-          selected: preferredTier === "premium",
-          activeClass:
-            "border-amber-400 bg-amber-50/70 ring-2 ring-amber-400/15",
-          iconClass: "bg-amber-100 text-amber-700",
-        },
-        {
-          key: "free" as const,
-          label: "نسخه شخصی‌سازی‌نشده",
-          description: "نسخه استاندارد بهتر است",
-          icon: Headphones,
-          selected: preferredTier === "free",
-          activeClass:
-            "border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-500/10",
-          iconClass: "bg-indigo-100 text-indigo-600",
-        },
-      ].map((option) => {
-        const Icon = option.icon;
-
-        return (
-          <button
-            key={option.key}
-            type="button"
-            aria-pressed={option.selected}
-            onClick={() => setPreferredTier(option.key)}
-            className={`group flex items-center gap-3 rounded-2xl
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    aria-pressed={option.selected}
+                    onClick={() => setPreferredTier(option.key)}
+                    className={`group flex items-center gap-3 rounded-2xl
               border p-4 text-right transition duration-200
               hover:-translate-y-0.5 hover:shadow-sm
               focus-visible:outline-none focus-visible:ring-4
@@ -581,106 +588,111 @@ export default function Stage2Client() {
                   ? option.activeClass
                   : "border-slate-200 bg-white hover:border-slate-300"
               }`}
-          >
-            <span className={`grid size-10 shrink-0 place-items-center
+                  >
+                    <span
+                      className={`grid size-10 shrink-0 place-items-center
               rounded-xl ${option.iconClass}`}
-            >
-              <Icon size={19} />
-            </span>
+                    >
+                      <Icon size={19} />
+                    </span>
 
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-extrabold
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className="block text-sm font-extrabold
                 text-slate-900"
-              >
-                {option.label}
-              </span>
-              <span className="mt-1 block text-xs leading-5
+                      >
+                        {option.label}
+                      </span>
+                      <span
+                        className="mt-1 block text-xs leading-5
                 text-slate-500"
-              >
-                {option.description}
-              </span>
-            </span>
+                      >
+                        {option.description}
+                      </span>
+                    </span>
 
-            <span
-              className={`grid size-5 shrink-0 place-items-center
+                    <span
+                      className={`grid size-5 shrink-0 place-items-center
                 rounded-full border transition ${
                   option.selected
                     ? "border-indigo-600 bg-indigo-600 text-white"
                     : "border-slate-300 bg-white text-transparent"
                 }`}
-            >
-              {option.selected && (
-                <Check size={12} strokeWidth={3} />
-              )}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  </div>
+                    >
+                      {option.selected && <Check size={12} strokeWidth={3} />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-  {/* Optional feedback */}
-  <div className="p-5 sm:p-8">
-    <div className="rounded-2xl border border-slate-200/80
+          {/* Optional feedback */}
+          <div className="p-5 sm:p-8">
+            <div
+              className="rounded-2xl border border-slate-200/80
       bg-slate-50/70 p-4 sm:p-5"
-    >
-      <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center
+            >
+              <div className="flex items-center gap-3">
+                <span
+                  className="grid size-10 shrink-0 place-items-center
           rounded-xl bg-white text-sky-600 shadow-sm ring-1
           ring-slate-200/70"
-        >
-          <MessageSquareText size={19} />
-        </span>
+                >
+                  <MessageSquareText size={19} />
+                </span>
 
-        <div>
-          <label
-            htmlFor="stage2-comment"
-            className="text-sm font-extrabold text-slate-900"
-          >
-            توضیح بیشتر
-          </label>
-          <p className="mt-1 text-xs text-slate-500">
-            اگر مایلید، دلیل انتخاب خود را بنویسید.
-          </p>
-        </div>
+                <div>
+                  <label
+                    htmlFor="stage2-comment"
+                    className="text-sm font-extrabold text-slate-900"
+                  >
+                    توضیح بیشتر
+                  </label>
+                  <p className="mt-1 text-xs text-slate-500">
+                    اگر مایلید، دلیل انتخاب خود را بنویسید.
+                  </p>
+                </div>
 
-        <span className="mr-auto rounded-full bg-white px-2.5
+                <span
+                  className="mr-auto rounded-full bg-white px-2.5
           py-1 text-[10px] font-medium text-slate-400 ring-1
           ring-slate-200"
-        >
-          اختیاری
-        </span>
-      </div>
+                >
+                  اختیاری
+                </span>
+              </div>
 
-      <textarea
-        id="stage2-comment"
-        value={comment}
-        onChange={(e) => setComment(e.target.value)}
-        maxLength={3000}
-        rows={4}
-        placeholder="نظر خود را درباره کیفیت صدا، لحن یا تجربه شنیدن بنویسید..."
-        className="mt-4 w-full resize-y rounded-xl border
+              <textarea
+                id="stage2-comment"
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                maxLength={3000}
+                rows={4}
+                placeholder="نظر خود را درباره کیفیت صدا، لحن یا تجربه شنیدن بنویسید..."
+                className="mt-4 w-full resize-y rounded-xl border
           border-slate-200 bg-white p-4 text-sm leading-7
           text-slate-800 placeholder:text-slate-400
           outline-none transition
           focus:border-indigo-400 focus:ring-4
           focus:ring-indigo-500/10"
-      />
+              />
 
-      <p className="mt-2 text-left text-[11px] text-slate-400">
-        {comment.length.toLocaleString("fa-IR")} از ۳۰۰۰ نویسه
-      </p>
-    </div>
-  </div>
+              <p className="mt-2 text-left text-[11px] text-slate-400">
+                {comment.length.toLocaleString("fa-IR")} از ۳۰۰۰ نویسه
+              </p>
+            </div>
+          </div>
 
-  {/* Submission */}
-  <footer className="border-t border-slate-100 bg-white
+          {/* Submission */}
+          <footer
+            className="border-t border-slate-100 bg-white
     p-5 sm:px-8 sm:py-6"
-  >
-    <button
-      type="submit"
-      disabled={!canSubmit}
-      className="flex w-full items-center justify-center gap-2
+          >
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              className="flex w-full items-center justify-center gap-2
         rounded-2xl bg-gradient-to-l from-[#303F9F] to-[#4F46C8]
         px-6 py-4 text-sm font-extrabold text-white
         shadow-lg shadow-indigo-900/15 transition duration-200
@@ -690,35 +702,36 @@ export default function Stage2Client() {
         focus-visible:ring-indigo-500/25
         disabled:cursor-not-allowed disabled:opacity-40
         disabled:shadow-none disabled:hover:translate-y-0"
-    >
-      {submitting ? (
-        <>
-          <span className="size-4 animate-spin rounded-full
+            >
+              {submitting ? (
+                <>
+                  <span
+                    className="size-4 animate-spin rounded-full
             border-2 border-white/40 border-t-white"
-          />
-          در حال ذخیره...
-        </>
-      ) : index >= groups.length - 1 ? (
-        <>
-          ثبت پاسخ‌ها و مشاهده شخصیت صوتی
-          <WandSparkles size={18} />
-        </>
-      ) : (
-        <>
-          ثبت و ادامه مقایسه
-          <ArrowLeft size={18} />
-        </>
-      )}
-    </button>
+                  />
+                  در حال ذخیره...
+                </>
+              ) : index >= groups.length - 1 ? (
+                <>
+                  ثبت پاسخ‌ها و مشاهده شخصیت صوتی
+                  <WandSparkles size={18} />
+                </>
+              ) : (
+                <>
+                  ثبت و ادامه مقایسه
+                  <ArrowLeft size={18} />
+                </>
+              )}
+            </button>
 
-    <p className="mt-3 text-center text-[11px] leading-5
+            <p
+              className="mt-3 text-center text-[11px] leading-5
       text-slate-400"
-    >
-      پاسخ‌های شما برای ارزیابی تجربه شنیداری ثبت می‌شوند.
-    </p>
-  </footer>
-</section>
-
+            >
+              پاسخ‌های شما برای ارزیابی تجربه شنیداری ثبت می‌شوند.
+            </p>
+          </footer>
+        </section>
       </form>
     </main>
   );

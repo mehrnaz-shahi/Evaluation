@@ -119,7 +119,7 @@ export default function CharactersClient({
               href="/login"
               className="text-sm font-medium text-[#3949AB] hover:underline"
             >
-              ورود / ثبت‌نام
+              ورود
             </Link>
           </div>
         </div>
@@ -226,7 +226,7 @@ export default function CharactersClient({
               href="/login"
               className="inline-flex w-full items-center justify-center rounded-2xl bg-[#FF6B5E] px-7 py-3 text-sm font-bold text-white hover:bg-[#F45F53] sm:w-auto"
             >
-              شروع ارزیابی
+              ورود به مرحله دوم
             </Link>
           )}
           <Link
