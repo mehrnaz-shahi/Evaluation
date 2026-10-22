@@ -227,23 +227,18 @@ export default function FileUploader({
         />
 
         {state === 'uploading' && (
-          <div className="relative flex min-h-34 flex-col justify-center gap-4 px-5 py-5">
-            <div className="absolute inset-x-0 top-0 h-1 overflow-hidden bg-[#3949AB]/10">
-              <div className="h-full w-1/2 animate-[fileUploaderSlide_1.1s_ease-in-out_infinite] rounded-full bg-[#3949AB]" />
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-[#3949AB] shadow-sm ring-1 ring-[#3949AB]/15">
-                <Loader2 size={22} className="animate-spin" />
+          <div className="flex min-h-34 items-center gap-3 px-4 py-4">
+            <span className="relative grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(145deg,#6674D7_0%,#3949AB_55%,#20275F_100%)] text-white">
+              <VariantGlyph variant={variant} size={24} className="opacity-35" />
+              <span className="absolute inset-0 grid place-items-center rounded-2xl bg-[#20275F]/25">
+                <Loader2 size={22} className="animate-spin text-white" />
               </span>
-              <div className="min-w-0 flex-1 text-right">
-                <p className="text-sm font-black text-[#1D2939]">{uploadingLabel}</p>
-                {displayName && (
-                  <p className="mt-1 truncate text-[11px] font-medium text-[#667085]">{displayName}</p>
-                )}
-              </div>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-[#E8EBFF]">
-              <div className="h-full w-2/3 animate-[fileUploaderPulse_1.4s_ease-in-out_infinite] rounded-full bg-[linear-gradient(90deg,#6674D7,#3949AB,#20275F)]" />
+            </span>
+            <div className="min-w-0 flex-1 text-right">
+              <p className="text-sm font-black text-[#1D2939]">{uploadingLabel}</p>
+              {displayName && (
+                <p className="mt-1 truncate text-[11px] font-medium text-[#667085]">{displayName}</p>
+              )}
             </div>
           </div>
         )}

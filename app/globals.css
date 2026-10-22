@@ -1,8 +1,6 @@
 @import "tailwindcss";
 :root{--indigo:#3949AB;--coral:#FF6B5E;--bg:#F7F8FA;--text:#1F2937;--muted:#6B7280;--star:#F5B942}
 *{box-sizing:border-box} html{direction:rtl} body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-vazirmatn),Tahoma,sans-serif} button,input,textarea,select{font:inherit}.soft-shadow{box-shadow:0 12px 40px rgba(31,41,55,.08)}
-@keyframes fileUploaderSlide{0%{transform:translateX(-120%)}100%{transform:translateX(220%)}}
-@keyframes fileUploaderPulse{0%,100%{width:28%;opacity:.75}50%{width:78%;opacity:1}}
 .file-uploader{container-type:inline-size}
 @container (max-width:359px){
   .file-uploader-row{align-items:stretch;flex-direction:column}
