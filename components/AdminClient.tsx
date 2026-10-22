@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { genderLabel } from "@/lib/profile";
 import { STAGE2_SAMPLE_COUNT } from "@/lib/sample-stage";
+import { VOICE_CHARACTERS } from "@/lib/characters";
 import AdminShell from "@/components/AdminShell";
 import ConfirmModal from "@/components/ConfirmModal";
 import ModalShell from "@/components/ModalShell";
@@ -84,6 +85,7 @@ type ParticipantRow = {
   audiobooksListened?: number | null;
   favoriteGenre?: string | null;
   gender?: string | null;
+  voiceCharacter?: string | null;
   createdAt: string;
   _count: { evaluations: number };
 };
@@ -240,6 +242,7 @@ export default function AdminClient() {
   const [stage2AssignedCount, setStage2AssignedCount] = useState(0);
   const [stage2Loading, setStage2Loading] = useState(false);
   const [stage2Saving, setStage2Saving] = useState(false);
+  const [characterSaving, setCharacterSaving] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -469,6 +472,40 @@ export default function AdminClient() {
   function closeStage2Modal() {
     if (stage2Saving) return;
     setStage2ModalOpen(false);
+  }
+
+  async function saveVoiceCharacter(nextCharacter: string) {
+    if (!selectedUser) return;
+    setCharacterSaving(true);
+    try {
+      const response = await fetch(`/api/admin/participants/${selectedUser.publicId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ voiceCharacter: nextCharacter || null }),
+      });
+      const data = await response.json().catch(() => ({ error: "" }));
+      if (response.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (!response.ok) throw new Error(data.error || "ذخیره شخصیت صوتی انجام نشد.");
+      setParticipants((current) =>
+        current.map((item) =>
+          item.publicId === selectedUser.publicId
+            ? { ...item, voiceCharacter: data.participant?.voiceCharacter ?? null }
+            : item,
+        ),
+      );
+      toastSuccess(
+        nextCharacter
+          ? `شخصیت صوتی «${nextCharacter}» تخصیص داده شد.`
+          : "شخصیت صوتی برداشته شد.",
+      );
+    } catch (e) {
+      toastError(e instanceof Error ? e.message : "ذخیره شخصیت صوتی انجام نشد.");
+    } finally {
+      setCharacterSaving(false);
+    }
   }
 
   async function saveStage2Assignments() {
@@ -1041,6 +1078,27 @@ export default function AdminClient() {
                           </p>
                         </div>
                       ))}
+                    </div>
+                    <div className="mt-4 max-w-sm">
+                      <SelectInput
+                        label="شخصیت صوتی"
+                        value={selectedUser.voiceCharacter || ""}
+                        disabled={characterSaving}
+                        onChange={(event) => void saveVoiceCharacter(event.target.value)}
+                      >
+                        <option value="">بدون شخصیت</option>
+                        {VOICE_CHARACTERS.map((character) => (
+                          <option key={character.name} value={character.name}>
+                            {character.name} · {character.desc}
+                          </option>
+                        ))}
+                      </SelectInput>
+                      {characterSaving && (
+                        <p className="mt-2 flex items-center gap-2 text-[11px] font-bold text-[#667085]">
+                          <Loader2 size={12} className="animate-spin" />
+                          در حال ذخیره شخصیت...
+                        </p>
+                      )}
                     </div>
                     <p className="mt-3 text-xs text-[#98A2B3]">
                       {userEvaluations.length} ارزیابی ثبت‌شده

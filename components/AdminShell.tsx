@@ -12,6 +12,7 @@ import {
   GitCompareArrows,
   Headphones,
   LayoutDashboard,
+  Library,
   LogOut,
   Menu,
   Mic2,
@@ -21,7 +22,16 @@ import {
 } from 'lucide-react';
 import { toastError } from '@/components/ToastHost';
 
-type AdminSection = 'submissions' | 'users' | 'samples' | 'genres' | 'narrators' | 'analytics' | 'backup' | 'stage2-groups';
+type AdminSection =
+  | 'submissions'
+  | 'users'
+  | 'samples'
+  | 'genres'
+  | 'narrators'
+  | 'analytics'
+  | 'backup'
+  | 'stage2-groups'
+  | 'suggested-books';
 
 const navItems: { id: AdminSection; href: string; label: string; hint: string; icon: LucideIcon }[] = [
   { id: 'submissions', href: '/admin', label: 'نظرات کاربران', hint: 'بازخوردها و آمار', icon: LayoutDashboard },
@@ -29,6 +39,7 @@ const navItems: { id: AdminSection; href: string; label: string; hint: string; i
   { id: 'analytics', href: '/admin/analytics', label: 'تحلیل داده‌ها', hint: 'نمودارها و آمار کلی', icon: ChartColumnIncreasing },
   { id: 'samples', href: '/admin/samples', label: 'نمونه‌های صوتی', hint: 'کتابخانه فایل‌ها', icon: Headphones },
   { id: 'stage2-groups', href: '/admin/stage2-groups', label: 'گروه‌های مرحله ۲', hint: 'مقایسه شخصی‌سازی‌شده و نشده', icon: GitCompareArrows },
+  { id: 'suggested-books', href: '/admin/suggested-books', label: 'کتاب‌های پیشنهادی', hint: 'پیشنهاد بر اساس شخصیت', icon: Library },
   { id: 'narrators', href: '/admin/narrators', label: 'راوی‌ها', hint: 'صداها و گویندگان', icon: Mic2 },
   { id: 'genres', href: '/admin/genres', label: 'ژانرها', hint: 'دسته‌بندی محتوا', icon: BookOpen },
   { id: 'backup', href: '/admin/backup', label: 'پشتیبان‌گیری', hint: 'خروجی و بازگردانی دیتابیس', icon: DatabaseBackup },

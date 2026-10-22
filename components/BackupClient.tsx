@@ -24,6 +24,7 @@ type BackupCounts = {
   stage2Groups: number;
   stage2GroupAssignments: number;
   stage2Evaluations: number;
+  suggestedBooks: number;
 };
 
 const COUNT_LABELS: { key: keyof BackupCounts; label: string }[] = [
@@ -32,6 +33,7 @@ const COUNT_LABELS: { key: keyof BackupCounts; label: string }[] = [
   { key: 'stage2Groups', label: 'گروه‌های مرحله ۲' },
   { key: 'stage2GroupAssignments', label: 'تخصیص مرحله ۲' },
   { key: 'stage2Evaluations', label: 'ارزیابی مرحله ۲' },
+  { key: 'suggestedBooks', label: 'کتاب‌های پیشنهادی' },
   { key: 'audiobookSamples', label: 'نمونه‌های صوتی' },
   { key: 'genres', label: 'ژانرها' },
   { key: 'narrators', label: 'راوی‌ها' },

@@ -173,3 +173,20 @@ model Stage2Evaluation {
   @@unique([participantId, groupId])
   @@index([participantId, createdAt])
 }
+
+model SuggestedBook {
+  id           String   @id @default(cuid())
+  name         String
+  narrator     String?
+  translator   String?
+  url          String?
+  description  String?
+  characterName String?
+  order        Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([isActive, order])
+  @@index([characterName, isActive, order])
+}

@@ -113,6 +113,19 @@ export type RestoreBackup = {
       createdAt: string;
       updatedAt: string;
     }>;
+    suggestedBooks: Array<{
+      id: string;
+      name: string;
+      narrator: string | null;
+      translator: string | null;
+      url: string | null;
+      description: string | null;
+      characterName: string | null;
+      order: number;
+      isActive: boolean;
+      createdAt: string;
+      updatedAt: string;
+    }>;
   };
 };
 
@@ -149,6 +162,7 @@ export async function collectDatabaseBackup() {
     stage2Groups,
     stage2GroupAssignments,
     stage2Evaluations,
+    suggestedBooks,
   ] = await Promise.all([
     prisma.genre.findMany({ orderBy: { name: 'asc' } }),
     prisma.narrator.findMany({ orderBy: [{ order: 'asc' }, { name: 'asc' }] }),
@@ -159,6 +173,7 @@ export async function collectDatabaseBackup() {
     prisma.stage2Group.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] }),
     prisma.participantStage2GroupAssignment.findMany({ orderBy: [{ participantId: 'asc' }, { sortOrder: 'asc' }] }),
     prisma.stage2Evaluation.findMany({ orderBy: { createdAt: 'asc' } }),
+    prisma.suggestedBook.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] }),
   ]);
 
   const restore: RestoreBackup = {
@@ -272,6 +287,19 @@ export async function collectDatabaseBackup() {
         createdAt: requiredIso(row.createdAt),
         updatedAt: requiredIso(row.updatedAt),
       })),
+      suggestedBooks: suggestedBooks.map((row) => ({
+        id: row.id,
+        name: row.name,
+        narrator: row.narrator,
+        translator: row.translator,
+        url: row.url,
+        description: row.description,
+        characterName: row.characterName,
+        order: row.order,
+        isActive: row.isActive,
+        createdAt: requiredIso(row.createdAt),
+        updatedAt: requiredIso(row.updatedAt),
+      })),
     },
   };
 
@@ -295,6 +323,7 @@ export async function collectDatabaseBackup() {
       stage2Groups: restore.tables.stage2Groups.length,
       stage2GroupAssignments: restore.tables.stage2GroupAssignments.length,
       stage2Evaluations: restore.tables.stage2Evaluations.length,
+      suggestedBooks: restore.tables.suggestedBooks.length,
     },
     sections: {
       'ژانرها': restore.tables.genres.map((row) => ({
@@ -402,6 +431,18 @@ export async function collectDatabaseBackup() {
         'تاریخ ایجاد': row.createdAt,
         'آخرین بروزرسانی': row.updatedAt,
       })),
+      'کتاب‌های پیشنهادی': restore.tables.suggestedBooks.map((row) => ({
+        شناسه: row.id,
+        نام: row.name,
+        راوی: row.narrator,
+        مترجم: row.translator,
+        لینک: row.url,
+        توضیحات: row.description,
+        شخصیت: row.characterName,
+        ترتیب: row.order,
+        فعال: row.isActive ? 'بله' : 'خیر',
+        'تاریخ ایجاد': row.createdAt,
+      })),
     },
   };
 
@@ -445,6 +486,9 @@ export function parseRestoreBackup(input: unknown): RestoreBackup {
   if (tables.stage2GroupAssignments != null && !Array.isArray(tables.stage2GroupAssignments)) {
     throw new Error('جدول stage2GroupAssignments در فایل پشتیبان معتبر نیست.');
   }
+  if (tables.suggestedBooks != null && !Array.isArray(tables.suggestedBooks)) {
+    throw new Error('جدول suggestedBooks در فایل پشتیبان معتبر نیست.');
+  }
 
   return {
     version: BACKUP_VERSION,
@@ -460,6 +504,7 @@ export function parseRestoreBackup(input: unknown): RestoreBackup {
       stage2Groups: tables.stage2Groups || [],
       stage2GroupAssignments: tables.stage2GroupAssignments || [],
       stage2Evaluations: tables.stage2Evaluations,
+      suggestedBooks: tables.suggestedBooks || [],
     },
   };
 }
@@ -724,6 +769,37 @@ export async function restoreDatabaseBackup(backup: RestoreBackup) {
         },
       });
     }
+
+    for (const row of tables.suggestedBooks || []) {
+      await tx.suggestedBook.upsert({
+        where: { id: row.id },
+        create: {
+          id: row.id,
+          name: row.name,
+          narrator: row.narrator,
+          translator: row.translator,
+          url: row.url,
+          description: row.description,
+          characterName: row.characterName,
+          order: row.order,
+          isActive: row.isActive,
+          createdAt: requiredDate(row.createdAt),
+          updatedAt: requiredDate(row.updatedAt),
+        },
+        update: {
+          name: row.name,
+          narrator: row.narrator,
+          translator: row.translator,
+          url: row.url,
+          description: row.description,
+          characterName: row.characterName,
+          order: row.order,
+          isActive: row.isActive,
+          createdAt: requiredDate(row.createdAt),
+          updatedAt: requiredDate(row.updatedAt),
+        },
+      });
+    }
   }, { timeout: 120_000 });
 
   return {
@@ -736,5 +812,6 @@ export async function restoreDatabaseBackup(backup: RestoreBackup) {
     stage2Groups: (tables.stage2Groups || []).length,
     stage2GroupAssignments: (tables.stage2GroupAssignments || []).length,
     stage2Evaluations: tables.stage2Evaluations.length,
+    suggestedBooks: (tables.suggestedBooks || []).length,
   };
 }

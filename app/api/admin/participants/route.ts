@@ -19,6 +19,7 @@ export async function GET() {
       audiobooksListened: true,
       favoriteGenre: true,
       gender: true,
+      voiceCharacter: true,
       createdAt: true,
       _count: { select: { evaluations: true } },
     },
