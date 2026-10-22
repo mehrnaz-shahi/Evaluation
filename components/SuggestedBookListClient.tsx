@@ -188,7 +188,7 @@ export default function SuggestedBookListClient() {
                 کتاب‌های پیشنهادی
               </h2>
               <p className="mt-3 text-sm leading-7 text-indigo-100/55">
-                کتاب‌های عمومی پیشنهادی را با نام، راوی، مترجم، لینک و توضیح
+                کتاب‌های عمومی پیشنهادی را با نام، نویسنده، مترجم، لینک و توضیح
                 مدیریت کنید. پیشنهادهای شخصی هر کاربر در پروفایل همان کاربر دیده
                 می‌شود.
               </p>
@@ -256,7 +256,7 @@ export default function SuggestedBookListClient() {
                     <div className="mt-3 flex flex-wrap gap-2">
                       {book.narrator && (
                         <span className="rounded-md bg-slate-50 px-2.5 py-1 text-xs text-slate-600">
-                          <span className="text-slate-400">راوی</span>
+                          <span className="text-slate-400">نویسنده</span>
                           <span className="mx-1">·</span>
                           {book.narrator}
                         </span>
@@ -272,7 +272,7 @@ export default function SuggestedBookListClient() {
 
                       {!book.narrator && !book.translator && (
                         <span className="text-xs text-slate-400">
-                          بدون راوی یا مترجم
+                          بدون نویسنده یا مترجم
                         </span>
                       )}
                     </div>
@@ -383,7 +383,7 @@ export default function SuggestedBookListClient() {
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-xs font-extrabold text-[#344054]">
-                راوی
+                نویسنده
                 <input
                   value={form.narrator}
                   onChange={(event) =>

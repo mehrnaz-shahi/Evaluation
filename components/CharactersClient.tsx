@@ -60,23 +60,32 @@ export default function CharactersClient({
 
   const initialIndex = useMemo(() => {
     if (!matchedCharacter) {
-      return DISPLAY_CHARACTERS.findIndex((item) => item.name === UNKNOWN_CHARACTER.name);
+      return DISPLAY_CHARACTERS.findIndex(
+        (item) => item.name === UNKNOWN_CHARACTER.name,
+      );
     }
-    const index = DISPLAY_CHARACTERS.findIndex((item) => item.name === matchedCharacter.name);
+    const index = DISPLAY_CHARACTERS.findIndex(
+      (item) => item.name === matchedCharacter.name,
+    );
     return index >= 0 ? index : 0;
   }, [matchedCharacter]);
 
   const [activeIndex, setActiveIndex] = useState(Math.max(0, initialIndex));
   const character = DISPLAY_CHARACTERS[activeIndex] ?? UNKNOWN_CHARACTER;
   const accent = accents[character.name] ?? accents.Unknown;
-  const summary = useMemo(() => preferenceSummary(character.ideal), [character]);
+  const summary = useMemo(
+    () => preferenceSummary(character.ideal),
+    [character],
+  );
   const mystery = isUnknownCharacter(character);
-  const isUsersCharacter = hasUserCharacter && character.name === matchedCharacter?.name;
+  const isUsersCharacter =
+    hasUserCharacter && character.name === matchedCharacter?.name;
 
   const cards = useMemo(
     () =>
       DISPLAY_CHARACTERS.map((item) => {
-        const isOwned = hasUserCharacter && item.name === matchedCharacter?.name;
+        const isOwned =
+          hasUserCharacter && item.name === matchedCharacter?.name;
         return {
           id: item.name,
           title: item.name,
@@ -89,14 +98,21 @@ export default function CharactersClient({
           image: item.src,
           tintClass: accents[item.name]?.tint ?? "from-slate-100 to-white",
           glowClass: accents[item.name]?.glow ?? "",
-          ownership: hasUserCharacter ? (isOwned ? ("owned" as const) : ("other" as const)) : undefined,
+          ownership: hasUserCharacter
+            ? isOwned
+              ? ("owned" as const)
+              : ("other" as const)
+            : undefined,
         };
       }),
     [hasUserCharacter, matchedCharacter],
   );
 
   return (
-    <main dir="rtl" className="min-h-screen overflow-x-hidden bg-[#F7F8FA] text-[#1F2937]">
+    <main
+      dir="rtl"
+      className="min-h-screen overflow-x-hidden bg-[#F7F8FA] text-[#1F2937]"
+    >
       <header className="border-b border-[#EEF0F4] bg-white/80 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
           <Link href="/" className="flex items-center gap-2">
@@ -112,7 +128,10 @@ export default function CharactersClient({
             >
               پیشنهاد کتاب
             </Link>
-            <Link href="/" className="text-sm font-medium text-[#667085] hover:text-[#3949AB]">
+            <Link
+              href="/"
+              className="text-sm font-medium text-[#667085] hover:text-[#3949AB]"
+            >
               بازگشت
             </Link>
             <Link
@@ -129,13 +148,29 @@ export default function CharactersClient({
         <p className="text-[11px] font-semibold tracking-[0.18em] text-[#3949AB]">
           VOICE CHARACTERS
         </p>
-        <h1 className="mt-2 text-2xl font-bold leading-snug sm:text-3xl">شخصیت‌های صوتی</h1>
+        <h1 className="mt-2 text-2xl font-bold leading-snug sm:text-3xl">
+          شخصیت‌های صوتی
+        </h1>
         <p className="mt-3 max-w-2xl text-sm leading-7 text-[#4B5563]">
           {hasUserCharacter
             ? `شخصیت صوتی تو «${matchedCharacter?.name}» است؛ کارت فعال را ببین و بقیه را مقایسه کن.`
             : "شش سبک شنیداری، به‌علاوه یک شخصیت ناشناس برای وقتی که هنوز معلوم نیست صدایت به کدام‌شان نزدیک است. کارت را بکشید، روی آن بزنید یا از دکمه‌ها استفاده کنید؛ ارزیابی بعداً جای علامت سؤال را پر می‌کند."}
         </p>
-
+        {hasUserCharacter ? (
+          <Link
+            href="/recommendations"
+            className="mt-4 inline-flex w-full items-center justify-center rounded-2xl bg-[#FF6B5E] px-7 py-3 text-sm font-bold text-white hover:bg-[#F45F53] sm:w-auto"
+          >
+            مشاهده پیشنهادهای کتاب
+          </Link>
+        ) : (
+          <Link
+            href="/login"
+            className="mt-4 inline-flex w-full items-center justify-center rounded-2xl bg-[#FF6B5E] px-7 py-3 text-sm font-bold text-white hover:bg-[#F45F53] sm:w-auto"
+          >
+            ورود به مرحله دوم
+          </Link>
+        )}
         <section className="mt-6 rounded-[2rem] border border-[#E8EAF0] bg-white px-3 py-6 shadow-[0_12px_40px_rgba(31,41,55,0.05)] sm:px-6">
           <FanCardCarousel
             items={cards}
@@ -148,7 +183,9 @@ export default function CharactersClient({
         <section className="mt-8 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="rounded-3xl border border-[#E8EAF0] bg-white p-6 shadow-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${character.tint}`}>
+              <span
+                className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${character.tint}`}
+              >
                 {character.name}
               </span>
               {isUsersCharacter && (
@@ -177,8 +214,9 @@ export default function CharactersClient({
               <>
                 <h3 className="text-sm font-extrabold">ویژگی‌های شنیداری</h3>
                 <p className="mt-4 text-sm leading-7">
-                  هنوز هیچ نوار لحن، سرعت یا انرژی برای این شخصیت نداریم. اول گوش بده،
-                  نظر بده، بعد این علامت سؤال تبدیل می‌شود به Nova، Luna، Pip، Rex، Zia یا Milo.
+                  هنوز هیچ نوار لحن، سرعت یا انرژی برای این شخصیت نداریم. اول
+                  گوش بده، نظر بده، بعد این علامت سؤال تبدیل می‌شود به Nova،
+                  Luna، Pip، Rex، Zia یا Milo.
                 </p>
               </>
             ) : (
@@ -214,21 +252,6 @@ export default function CharactersClient({
         </p>
 
         <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-          {hasUserCharacter ? (
-            <Link
-              href="/recommendations"
-              className="inline-flex w-full items-center justify-center rounded-2xl bg-[#FF6B5E] px-7 py-3 text-sm font-bold text-white hover:bg-[#F45F53] sm:w-auto"
-            >
-              مشاهده پیشنهادهای کتاب
-            </Link>
-          ) : (
-            <Link
-              href="/login"
-              className="inline-flex w-full items-center justify-center rounded-2xl bg-[#FF6B5E] px-7 py-3 text-sm font-bold text-white hover:bg-[#F45F53] sm:w-auto"
-            >
-              ورود به مرحله دوم
-            </Link>
-          )}
           <Link
             href="/"
             className="inline-flex w-full items-center justify-center rounded-2xl border border-[#E5E7EB] bg-white px-7 py-3 text-sm font-bold text-[#1F2937] sm:w-auto"

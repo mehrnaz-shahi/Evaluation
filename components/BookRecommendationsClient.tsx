@@ -7,7 +7,7 @@ import { ExternalLink, Loader2 } from 'lucide-react';
 type SuggestedBook = {
   id: string;
   name: string;
-  narrator: string | null;
+  author: string | null;
   translator: string | null;
   url: string | null;
   description: string | null;
@@ -21,6 +21,8 @@ type CharacterInfo = {
   tint: string;
 } | null;
 
+type Motif = 'moon' | 'maze' | 'sun' | 'waves' | 'orbit' | 'doors';
+
 const PALETTES: [string, string, string][] = [
   ['#CBC7FF', '#7569CC', '#211A4B'],
   ['#D6B28A', '#6B4131', '#1F1716'],
@@ -29,6 +31,9 @@ const PALETTES: [string, string, string][] = [
   ['#A8DFCB', '#3B9587', '#123D3A'],
   ['#E6B5E8', '#9B4E9E', '#35143F'],
 ];
+
+const MOTIFS: Motif[] = ['moon', 'maze', 'sun', 'waves', 'orbit', 'doors'];
+const INKS = ['#F8F6FF', '#FFF8EF', '#FFF9EB', '#FFF7F1', '#F1FFF9', '#FFF5FF'];
 
 function Arrow({ direction }: { direction: 'right' | 'left' }) {
   return (
@@ -42,6 +47,76 @@ function Arrow({ direction }: { direction: 'right' | 'left' }) {
     >
       <path d="M5 12h14M14 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+function CoverArt({
+  name,
+  author,
+  number,
+  colors,
+  ink,
+  motif,
+}: {
+  name: string;
+  author: string | null;
+  number: string;
+  colors: [string, string, string];
+  ink: string;
+  motif: Motif;
+}) {
+  return (
+    <div
+      className="relative h-full w-full overflow-hidden"
+      style={{ background: `linear-gradient(145deg, ${colors[0]}, ${colors[1]} 58%, ${colors[2]})` }}
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,white_0_1px,transparent_1.5px)] bg-size-[18px_18px] opacity-20" />
+      {motif === 'moon' && (
+        <>
+          <div className="absolute top-[19%] left-1/2 h-32 w-32 -translate-x-1/2 rounded-full bg-[#FFF5CE] shadow-[0_0_60px_rgba(255,245,206,.55)]" />
+          <div className="absolute top-[16%] left-[55%] h-32 w-32 rounded-full bg-[#7770CA]" />
+        </>
+      )}
+      {motif === 'maze' && (
+        <div className="absolute top-[15%] left-1/2 h-44 w-44 -translate-x-1/2 rotate-45 border-12 border-double border-[#F6D5A7]/70 shadow-[inset_0_0_0_16px_rgba(31,23,22,.25)]" />
+      )}
+      {motif === 'sun' && (
+        <>
+          <div className="absolute top-[17%] left-1/2 h-32 w-32 -translate-x-1/2 rounded-full border-18 border-[#FFF0B8]/90" />
+          <div className="absolute top-[10%] left-1/2 h-48 w-1 -translate-x-1/2 rotate-45 bg-[#FFF0B8]/70" />
+          <div className="absolute top-[10%] left-1/2 h-48 w-1 -translate-x-1/2 -rotate-45 bg-[#FFF0B8]/70" />
+        </>
+      )}
+      {motif === 'waves' && (
+        <div className="absolute top-[10%] right-[-12%] h-64 w-64 rounded-full border-20 border-[#FFE1B5]/70 shadow-[0_0_0_22px_rgba(255,225,181,.22),0_0_0_45px_rgba(255,225,181,.14)]" />
+      )}
+      {motif === 'orbit' && (
+        <>
+          <div className="absolute top-[17%] left-1/2 h-38 w-38 -translate-x-1/2 rounded-full border border-[#E7FFF4]/80" />
+          <div className="absolute top-[24%] left-1/2 h-14 w-14 -translate-x-1/2 rounded-full bg-[#E7FFF4]/85" />
+          <div className="absolute top-[31%] left-[25%] h-4 w-4 rounded-full bg-[#E7FFF4]" />
+        </>
+      )}
+      {motif === 'doors' && (
+        <>
+          <div className="absolute top-[13%] left-1/2 h-48 w-32 -translate-x-1/2 border-6 border-[#FCE2FD]/75" />
+          <div className="absolute top-[19%] left-1/2 h-36 w-20 -translate-x-1/2 bg-[#FCE2FD]/20 shadow-[inset_18px_0_35px_rgba(255,255,255,.18)]" />
+          <div className="absolute top-[34%] left-[56%] h-3 w-3 rounded-full bg-[#FCE2FD]" />
+        </>
+      )}
+
+      <div
+        className="absolute inset-x-7 top-7 flex items-center justify-between text-[9px] font-bold tracking-[.25em] uppercase"
+        style={{ color: ink }}
+      >
+        <span>Audio Pick</span>
+        <span>{number}</span>
+      </div>
+      <div className="absolute inset-x-7 bottom-8 text-right" style={{ color: ink }}>
+        <h3 className="text-3xl font-black leading-tight">{name}</h3>
+        {author && <p className="mt-3 text-xs font-semibold opacity-80">{author}</p>}
+      </div>
+    </div>
   );
 }
 
@@ -121,15 +196,25 @@ export default function BookRecommendationsClient() {
 
   const book = books[activeIndex];
   const colors = PALETTES[activeIndex % PALETTES.length];
+  const motif = MOTIFS[activeIndex % MOTIFS.length];
+  const ink = INKS[activeIndex % INKS.length];
+  const number = String(activeIndex + 1).padStart(2, '0');
 
   return (
-    <main dir="rtl" className="relative min-h-screen overflow-hidden text-white" style={{ backgroundColor: colors[2] }}>
+    <main
+      dir="rtl"
+      className="relative min-h-screen overflow-hidden text-white transition-colors duration-700"
+      style={{ backgroundColor: colors[2] }}
+    >
       <div
-        className="pointer-events-none absolute inset-0 opacity-65"
+        className="pointer-events-none absolute inset-0 opacity-65 transition-all duration-700"
         style={{
           background: `radial-gradient(circle at 67% 43%, ${colors[1]}80, transparent 37%), radial-gradient(circle at 8% 85%, ${colors[0]}25, transparent 32%)`,
         }}
       />
+      <div className="pointer-events-none absolute inset-x-0 top-[18%] overflow-hidden whitespace-nowrap text-center text-[clamp(4rem,12vw,11rem)] font-black tracking-[-.07em] text-white/[0.045]">
+        AUDIO BOOKS
+      </div>
 
       <header className="relative z-30 border-b border-white/10">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 lg:px-8">
@@ -200,7 +285,7 @@ export default function BookRecommendationsClient() {
         <div className="order-1 flex items-center justify-center lg:order-2">
           <div className="relative w-[min(72vw,340px)]">
             <div
-              className="absolute inset-3 translate-x-5 translate-y-5 rotate-4 rounded-2xl border border-white/15"
+              className="absolute inset-3 translate-x-5 translate-y-5 rotate-4 rounded-2xl border border-white/15 transition-colors duration-700"
               style={{ backgroundColor: colors[1] }}
             />
             <div
@@ -208,17 +293,21 @@ export default function BookRecommendationsClient() {
               className={`relative aspect-[.68] overflow-hidden rounded-2xl shadow-[0_40px_90px_rgba(0,0,0,.45)] ${
                 direction > 0 ? 'fx-cover-in-next' : 'fx-cover-in-prev'
               }`}
-              style={{ background: `linear-gradient(145deg, ${colors[0]}, ${colors[1]} 58%, ${colors[2]})` }}
             >
-              <div className="absolute inset-x-7 top-7 flex items-center justify-between text-[9px] font-bold tracking-[.25em] uppercase text-white/80">
-                <span>Audio Pick</span>
-                <span>{String(activeIndex + 1).padStart(2, '0')}</span>
-              </div>
-              <div className="absolute inset-x-7 bottom-8 text-right text-white">
-                <h3 className="text-3xl font-black leading-tight">{book.name}</h3>
-                {book.narrator && <p className="mt-3 text-xs font-semibold opacity-80">{book.narrator}</p>}
-              </div>
+              <CoverArt
+                name={book.name}
+                author={book.author}
+                number={number}
+                colors={colors}
+                ink={ink}
+                motif={motif}
+              />
             </div>
+            {/* {character && (
+              <div className="absolute left-1/2 bottom-7 hidden rounded-full border border-white/20 bg-black/20 px-3 py-1.5 text-[9px] font-bold tracking-[.18em] text-white/70 backdrop-blur sm:block">
+                FOR {character.name.toUpperCase()}
+              </div>
+            )} */}
           </div>
         </div>
 
@@ -235,14 +324,15 @@ export default function BookRecommendationsClient() {
           <h1 className="mt-5 max-w-xl text-4xl font-black leading-tight tracking-tight sm:text-5xl lg:text-6xl">
             {book.name}
           </h1>
+          {book.author && <p className="mt-2 text-sm font-bold text-white/55">{book.author}</p>}
           {book.description && (
             <p className="mt-7 max-w-lg text-sm leading-8 text-white/70">{book.description}</p>
           )}
 
           <dl className="mt-8 grid max-w-lg grid-cols-2 gap-3 text-xs">
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
-              <dt className="text-white/40">راوی</dt>
-              <dd className="mt-1.5 font-bold text-white/85">{book.narrator || '—'}</dd>
+              <dt className="text-white/40">نویسنده</dt>
+              <dd className="mt-1.5 font-bold text-white/85">{book.author || '—'}</dd>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
               <dt className="text-white/40">مترجم</dt>
@@ -271,7 +361,7 @@ export default function BookRecommendationsClient() {
               </Link>
             )}
             <span className="text-[10px] text-white/35">
-              {String(activeIndex + 1).padStart(2, '0')} / {String(books.length).padStart(2, '0')}
+              {number} / {String(books.length).padStart(2, '0')}
             </span>
           </div>
         </article>

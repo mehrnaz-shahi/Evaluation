@@ -27,6 +27,7 @@ export async function GET() {
         select: {
           id: true,
           name: true,
+          author: true,
           url: true,
           translator: true,
           order: true,

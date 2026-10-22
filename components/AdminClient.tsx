@@ -79,9 +79,20 @@ type Stage2Option = {
 type ParticipantBookRecommendation = {
   id: string;
   name: string;
+  author?: string | null;
   url: string | null;
   translator: string | null;
+  description?: string | null;
   order: number;
+};
+
+type SuggestedBookOption = {
+  id: string;
+  name: string;
+  narrator: string | null;
+  translator: string | null;
+  url: string | null;
+  description: string | null;
 };
 
 type ParticipantRow = {
@@ -257,6 +268,11 @@ export default function AdminClient() {
   const [userProfileTab, setUserProfileTab] = useState<"comments" | "recommendations">(
     "comments",
   );
+  const [recModalOpen, setRecModalOpen] = useState(false);
+  const [recOptions, setRecOptions] = useState<SuggestedBookOption[]>([]);
+  const [recSelectedIds, setRecSelectedIds] = useState<string[]>([]);
+  const [recLoading, setRecLoading] = useState(false);
+  const [recSaving, setRecSaving] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -301,6 +317,9 @@ export default function AdminClient() {
       setStage2Options([]);
       setStage2SelectedIds([]);
       setStage2AssignedCount(0);
+      setRecModalOpen(false);
+      setRecOptions([]);
+      setRecSelectedIds([]);
       setUserProfileTab("comments");
       return;
     }
@@ -555,6 +574,95 @@ export default function AdminClient() {
       );
     } finally {
       setStage2Saving(false);
+    }
+  }
+
+  function toggleRecommendedBook(bookId: string) {
+    setRecSelectedIds((current) =>
+      current.includes(bookId)
+        ? current.filter((id) => id !== bookId)
+        : [...current, bookId],
+    );
+  }
+
+  async function openRecommendationsModal() {
+    if (!selectedUser) return;
+    setRecModalOpen(true);
+    setRecLoading(true);
+    try {
+      const response = await fetch(
+        `/api/admin/participants/${selectedUser.publicId}/recommendations`,
+      );
+      if (response.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (!response.ok) throw new Error("خطا در دریافت کتاب‌های پیشنهادی.");
+      const data = await response.json();
+      setRecOptions(data.options || []);
+      setRecSelectedIds(data.assignedBookIds || []);
+    } catch (e) {
+      toastError(
+        e instanceof Error ? e.message : "خطا در دریافت کتاب‌های پیشنهادی.",
+      );
+      setRecModalOpen(false);
+    } finally {
+      setRecLoading(false);
+    }
+  }
+
+  function closeRecommendationsModal() {
+    if (recSaving) return;
+    setRecModalOpen(false);
+  }
+
+  async function saveRecommendedBooks() {
+    if (!selectedUser) return;
+    setRecSaving(true);
+    try {
+      const response = await fetch(
+        `/api/admin/participants/${selectedUser.publicId}/recommendations`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ bookIds: recSelectedIds }),
+        },
+      );
+      const data = await response.json().catch(() => ({ error: "" }));
+      if (response.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (!response.ok)
+        throw new Error(data.error || "ذخیره کتاب‌های پیشنهادی انجام نشد.");
+
+      const assigned: ParticipantBookRecommendation[] = (data.assigned || []).map(
+        (book: ParticipantBookRecommendation) => ({
+          id: book.id,
+          name: book.name,
+          url: book.url,
+          translator: book.translator,
+          description: book.description ?? null,
+          order: book.order,
+        }),
+      );
+
+      setParticipants((current) =>
+        current.map((item) =>
+          item.publicId === selectedUser.publicId
+            ? { ...item, bookRecommendations: assigned }
+            : item,
+        ),
+      );
+      setRecSelectedIds(data.assignedBookIds || recSelectedIds);
+      setRecModalOpen(false);
+      toastSuccess(data.message || "کتاب‌های پیشنهادی ذخیره شد.");
+    } catch (e) {
+      toastError(
+        e instanceof Error ? e.message : "ذخیره کتاب‌های پیشنهادی انجام نشد.",
+      );
+    } finally {
+      setRecSaving(false);
     }
   }
 
@@ -1151,6 +1259,19 @@ export default function AdminClient() {
                   )}
                 </button>
                 <button
+                  type="button"
+                  onClick={() => void openRecommendationsModal()}
+                  className="justify-center min-w-fit inline-flex items-center gap-2 rounded-xl border border-[#C9CCDC] bg-[#EEF0FF] px-4 py-2.5 text-xs font-bold text-[#3949AB] transition hover:bg-[#E4E7FF]"
+                >
+                  <BookOpen size={14} />
+                  تخصیص کتاب پیشنهادی
+                  {(selectedUser.bookRecommendations?.length ?? 0) > 0 && (
+                    <span className="rounded-full bg-[#3949AB] px-2 py-0.5 text-[10px] text-white">
+                      {selectedUser.bookRecommendations?.length ?? 0}
+                    </span>
+                  )}
+                </button>
+                <button
                       type="button"
                       disabled={userEvaluations.length === 0}
                       onClick={() =>
@@ -1283,45 +1404,69 @@ export default function AdminClient() {
                     ))}
                   </div>
                 )
-              ) : (selectedUser.bookRecommendations?.length ?? 0) === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
-                  <p className="text-sm font-bold text-[#667085]">
-                    هنوز کتاب پیشنهادی برای این کاربر ثبت نشده است.
-                  </p>
-                </div>
               ) : (
                 <div className="space-y-3">
-                  {(selectedUser.bookRecommendations || []).map((book, index) => (
-                    <article
-                      key={book.id}
-                      className="flex items-center justify-between gap-4 rounded-2xl border border-[#E7E9EF] bg-white px-5 py-4"
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xs font-bold text-[#667085]">
+                      {(selectedUser.bookRecommendations?.length ?? 0) > 0
+                        ? `${selectedUser.bookRecommendations?.length} کتاب تخصیص‌داده‌شده`
+                        : "هنوز کتابی تخصیص داده نشده است."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void openRecommendationsModal()}
+                      className="inline-flex items-center gap-2 rounded-xl border border-[#C9CCDC] bg-[#EEF0FF] px-4 py-2 text-xs font-bold text-[#3949AB] transition hover:bg-[#E4E7FF]"
                     >
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-bold tracking-[.16em] text-[#98A2B3]">
-                          {String(index + 1).padStart(2, "0")}
-                        </p>
+                      <BookOpen size={14} />
+                      {(selectedUser.bookRecommendations?.length ?? 0) > 0
+                        ? "ویرایش تخصیص"
+                        : "تخصیص کتاب پیشنهادی"}
+                    </button>
+                  </div>
+                  {(selectedUser.bookRecommendations?.length ?? 0) === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
+                      <p className="text-sm font-bold text-[#667085]">
+                        از کاتالوگ کتاب‌های پیشنهادی برای این کاربر انتخاب کنید.
+                      </p>
+                    </div>
+                  ) : (
+                    (selectedUser.bookRecommendations || []).map((book, index) => (
+                      <article
+                        key={book.id}
+                        className="flex items-center justify-between gap-4 rounded-2xl border border-[#E7E9EF] bg-white px-5 py-4"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold tracking-[.16em] text-[#98A2B3]">
+                            {String(index + 1).padStart(2, "0")}
+                          </p>
                         <h3 className="mt-1 truncate text-base font-extrabold text-[#111827]">
                           {book.name}
                         </h3>
-                        {book.translator && (
+                        {(book.author || book.translator) && (
                           <p className="mt-1 text-xs text-[#667085]">
-                            مترجم: {book.translator}
+                            {[
+                              book.author && `نویسنده: ${book.author}`,
+                              book.translator && `مترجم: ${book.translator}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </p>
                         )}
-                      </div>
-                      {book.url && (
-                        <a
-                          href={book.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#C9CCDC] bg-[#EEF0FF] px-3 py-2 text-xs font-bold text-[#3949AB] transition hover:bg-[#E4E7FF]"
-                        >
-                          <ExternalLink size={13} />
-                          لینک
-                        </a>
-                      )}
-                    </article>
-                  ))}
+                        </div>
+                        {book.url && (
+                          <a
+                            href={book.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#C9CCDC] bg-[#EEF0FF] px-3 py-2 text-xs font-bold text-[#3949AB] transition hover:bg-[#E4E7FF]"
+                          >
+                            <ExternalLink size={13} />
+                            لینک
+                          </a>
+                        )}
+                      </article>
+                    ))
+                  )}
                 </div>
               )}
             </>
@@ -1596,6 +1741,132 @@ export default function AdminClient() {
           >
             {stage2Saving && <Loader2 size={15} className="animate-spin" />}
             {stage2Saving ? "در حال ذخیره..." : "ثبت تخصیص"}
+          </button>
+        </div>
+      </ModalShell>
+
+      <ModalShell
+        open={recModalOpen}
+        onClose={closeRecommendationsModal}
+        closeDisabled={recSaving}
+        panelClassName="max-w-2xl"
+      >
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#EEF0F4] px-5 py-5 sm:px-6">
+          <div>
+            <p className="text-[10px] font-bold tracking-[.18em] text-[#98A2B3]">
+              SUGGESTED BOOKS
+            </p>
+            <h2 className="mt-1 text-lg font-black text-[#1D2939]">
+              تخصیص کتاب پیشنهادی
+            </h2>
+            <p className="mt-2 text-xs leading-6 text-[#667085]">
+              کتاب‌های کاتالوگ را برای «
+              {selectedUser?.username || selectedUser?.name || "این کاربر"}»
+              انتخاب کنید. ترتیب انتخاب همان ترتیب نمایش است.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="بستن"
+            disabled={recSaving}
+            onClick={closeRecommendationsModal}
+            className="grid h-9 w-9 place-items-center rounded-xl bg-[#F3F4F7] text-[#667085] transition hover:bg-[#EBECEF] disabled:opacity-40"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
+          {recLoading ? (
+            <div className="grid place-items-center py-16 text-[#667085]">
+              <Loader2 className="animate-spin text-[#3949AB]" size={24} />
+              <p className="mt-3 text-xs font-bold">در حال بارگذاری کتاب‌ها...</p>
+            </div>
+          ) : recOptions.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-[#F8F9FC] px-4 py-10 text-center">
+              <p className="text-sm font-bold text-[#667085]">
+                هنوز کتاب پیشنهادی در کاتالوگ نیست.
+              </p>
+              <p className="mt-2 text-xs text-[#98A2B3]">
+                ابتدا از بخش «کتاب‌های پیشنهادی» کتاب اضافه کنید.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-[11px] font-bold text-[#667085]">
+                {recSelectedIds.length} کتاب انتخاب شده
+              </p>
+              {recOptions.map((book) => {
+                const selected = recSelectedIds.includes(book.id);
+                const order = selected ? recSelectedIds.indexOf(book.id) + 1 : null;
+                return (
+                  <label
+                    key={book.id}
+                    className={`block cursor-pointer rounded-2xl border p-4 transition ${
+                      selected
+                        ? "border-[#3949AB]/40 bg-[#F7F8FF]"
+                        : "border-[#E7E9EF] bg-[#FBFCFE] hover:border-[#C9CCDC]"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => toggleRecommendedBook(book.id)}
+                        className="mt-1 h-4 w-4 accent-[#3949AB]"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          {order != null && (
+                            <span className="rounded-full bg-[#3949AB] px-2 py-0.5 text-[10px] font-bold text-white">
+                              {order}
+                            </span>
+                          )}
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-extrabold text-[#111827]">
+                              {book.name}
+                            </span>
+                            <span className="mt-0.5 block truncate text-[11px] font-bold text-[#667085]">
+                              {[
+                                book.narrator && `نویسنده: ${book.narrator}`,
+                                book.translator && `مترجم: ${book.translator}`,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") || "بدون جزئیات اضافه"}
+                            </span>
+                          </span>
+                        </span>
+                        {book.description && (
+                          <span className="mt-2 line-clamp-2 block text-xs leading-6 text-[#667085]">
+                            {book.description}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#EEF0F4] bg-[#FAFBFC] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <button
+            type="button"
+            disabled={recSaving}
+            onClick={closeRecommendationsModal}
+            className="rounded-xl border border-[#DDE1E8] bg-white px-5 py-3 text-sm font-bold text-[#667085] disabled:opacity-40"
+          >
+            انصراف
+          </button>
+          <button
+            type="button"
+            disabled={recLoading || recSaving || recOptions.length === 0}
+            onClick={() => void saveRecommendedBooks()}
+            className="inline-flex min-w-40 items-center justify-center gap-2 rounded-xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#303F9F] disabled:opacity-40"
+          >
+            {recSaving && <Loader2 size={15} className="animate-spin" />}
+            {recSaving ? "در حال ذخیره..." : "ثبت تخصیص"}
           </button>
         </div>
       </ModalShell>

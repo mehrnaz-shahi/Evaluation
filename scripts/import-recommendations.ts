@@ -214,6 +214,7 @@ async function main() {
         return {
           participantId: participant.id,
           name,
+          author: cleanOptional(row[`recommendation_${slot}_author`]),
           translator: cleanOptional(row[`recommendation_${slot}_translator`]),
           url: cleanOptional(row[`recommendation_${slot}_url`]),
           description: cleanOptional(row[`recommendation_${slot}_description`]),

@@ -196,6 +196,7 @@ model ParticipantBookRecommendation {
   id            String      @id @default(cuid())
   participantId String
   name          String
+  author        String?
   translator    String?
   url           String?
   description   String?
