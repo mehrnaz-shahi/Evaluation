@@ -21,6 +21,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     const group = await updateStage2Group(id, {
       title: body.title != null ? String(body.title) : undefined,
+      author: body.author != null ? String(body.author) : undefined,
       freeSampleId: body.freeSampleId != null ? String(body.freeSampleId).trim() : undefined,
       premiumSampleId: body.premiumSampleId != null ? String(body.premiumSampleId).trim() : undefined,
       order: body.order != null ? Number(body.order) : undefined,

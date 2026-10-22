@@ -34,12 +34,13 @@ export async function POST(request: NextRequest) {
   }
 
   const title = String(body.title ?? '').trim();
+  const author = String(body.author ?? '').trim();
   const freeSampleId = String(body.freeSampleId ?? '').trim();
   const premiumSampleId = String(body.premiumSampleId ?? '').trim();
 
   if (!title || !freeSampleId || !premiumSampleId) {
     return NextResponse.json(
-      { error: 'عنوان و انتخاب نمونه رایگان و ویژه الزامی است.' },
+      { error: 'نام کتاب و انتخاب هر دو نسخه الزامی است.' },
       { status: 400 },
     );
   }
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
   try {
     const group = await createStage2Group({
       title,
+      author,
       freeSampleId,
       premiumSampleId,
     });

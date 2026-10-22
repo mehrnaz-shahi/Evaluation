@@ -86,6 +86,7 @@ model AudiobookSample {
 model Stage2Group {
   id              String   @id @default(cuid())
   title           String
+  author          String?
   description     String?
   order           Int      @default(0)
   isActive        Boolean  @default(true)
@@ -163,6 +164,7 @@ model Stage2Evaluation {
   premiumMusic     Int
   premiumNarrator  Int
   premiumNarrative Int
+  comment          String      @default("")
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
   participant      Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)

@@ -24,6 +24,7 @@ type Stage2SampleOption = {
 type Stage2Group = {
   id: string;
   title: string;
+  author: string | null;
   isActive: boolean;
   freeSample: { id: string; title: string; audioUrl: string; author: string | null; narrator: string | null };
   premiumSample: { id: string; title: string; audioUrl: string; author: string | null; narrator: string | null };
@@ -42,6 +43,7 @@ export default function Stage2GroupListClient() {
   const [busyId, setBusyId] = useState('');
 
   const [title, setTitle] = useState('');
+  const [author, setAuthor] = useState('');
   const [freeSampleId, setFreeSampleId] = useState('');
   const [premiumSampleId, setPremiumSampleId] = useState('');
 
@@ -94,6 +96,7 @@ export default function Stage2GroupListClient() {
   function openCreate() {
     setEditing(null);
     setTitle('');
+    setAuthor('');
     setFreeSampleId('');
     setPremiumSampleId('');
     setModalOpen(true);
@@ -102,6 +105,7 @@ export default function Stage2GroupListClient() {
   function openEdit(group: Stage2Group) {
     setEditing(group);
     setTitle(group.title);
+    setAuthor(group.author || '');
     setFreeSampleId(group.freeSample.id);
     setPremiumSampleId(group.premiumSample.id);
     setModalOpen(true);
@@ -110,11 +114,11 @@ export default function Stage2GroupListClient() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!freeSampleId || !premiumSampleId) {
-      toastError('نمونه رایگان و ویژه را انتخاب کنید.');
+      toastError('هر دو نسخه را انتخاب کنید.');
       return;
     }
     if (freeSampleId === premiumSampleId) {
-      toastError('نسخه رایگان و ویژه باید متفاوت باشند.');
+      toastError('نسخه شخصی‌سازی‌نشده و شخصی‌سازی‌شده باید متفاوت باشند.');
       return;
     }
 
@@ -122,6 +126,7 @@ export default function Stage2GroupListClient() {
     try {
       const payload = {
         title: title.trim(),
+        author: author.trim(),
         freeSampleId,
         premiumSampleId,
       };
@@ -182,9 +187,9 @@ export default function Stage2GroupListClient() {
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-xl">
               <p className="text-[10px] font-bold tracking-[.24em] text-indigo-200/55">STAGE 2 COMPARE</p>
-              <h2 className="mt-3 text-3xl font-black leading-tight">گروه مقایسه رایگان و ویژه</h2>
+              <h2 className="mt-3 text-3xl font-black leading-tight">گروه مقایسه کتاب</h2>
               <p className="mt-3 text-sm leading-7 text-indigo-100/55">
-                ابتدا نمونه‌های مرحله دوم را در کتابخانه بسازید، بعد اینجا دو نمونه را به‌عنوان رایگان و ویژه کنار هم قرار دهید.
+                برای هر کتاب، نسخه شخصی‌سازی‌نشده و شخصی‌سازی‌شده را کنار هم قرار دهید.
               </p>
             </div>
             <button
@@ -224,6 +229,9 @@ export default function Stage2GroupListClient() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="truncate text-base font-black text-[#101828]">{group.title}</h3>
+                    {group.author && (
+                      <p className="mt-1 truncate text-xs font-bold text-[#667085]">{group.author}</p>
+                    )}
                     <p className="mt-1 text-[11px] text-[#98A2B3]">
                       {group._count.assignments} تخصیص · {group._count.evaluations} ارزیابی
                     </p>
@@ -254,7 +262,7 @@ export default function Stage2GroupListClient() {
                   <div className="rounded-2xl border border-[#E7E9EF] bg-[#F8F9FC] p-3">
                     <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold text-[#667085]">
                       <Headphones size={12} />
-                      نسخه رایگان
+                      نسخه شخصی‌سازی‌نشده
                     </p>
                     <p className="mb-2 truncate text-xs font-bold text-[#344054]">{group.freeSample.title}</p>
                     <audio controls preload="none" src={group.freeSample.audioUrl} className="h-9 w-full" />
@@ -262,7 +270,7 @@ export default function Stage2GroupListClient() {
                   <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3">
                     <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold text-amber-700">
                       <Crown size={12} />
-                      نسخه ویژه
+                      نسخه شخصی‌سازی‌شده
                     </p>
                     <p className="mb-2 truncate text-xs font-bold text-[#344054]">{group.premiumSample.title}</p>
                     <audio controls preload="none" src={group.premiumSample.audioUrl} className="h-9 w-full" />
@@ -292,7 +300,7 @@ export default function Stage2GroupListClient() {
               {editing ? 'ویرایش گروه مقایسه' : 'گروه مقایسه جدید'}
             </h2>
             <p className="mt-2 text-xs leading-6 text-[#667085]">
-              از نمونه‌های مرحله دوم، یکی را رایگان و یکی را ویژه انتخاب کنید.
+              نام و نویسنده کتاب را وارد کنید و دو نسخه صوتی را انتخاب کنید.
             </p>
           </div>
           <button
@@ -312,14 +320,24 @@ export default function Stage2GroupListClient() {
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
             <label className="block text-xs font-extrabold text-[#344054]">
-              عنوان گروه
+              نام کتاب
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 required
                 minLength={2}
                 className="mt-2 w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] px-4 py-3 text-base outline-none focus:border-[#3949AB] focus:bg-white"
-                placeholder="مثلاً فصل اول رمان"
+                placeholder="مثلاً شازده کوچولو"
+              />
+            </label>
+
+            <label className="block text-xs font-extrabold text-[#344054]">
+              نویسنده
+              <input
+                value={author}
+                onChange={(event) => setAuthor(event.target.value)}
+                className="mt-2 w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] px-4 py-3 text-base outline-none focus:border-[#3949AB] focus:bg-white"
+                placeholder="مثلاً آنتوان دو سنت‌اگزوپری"
               />
             </label>
 
@@ -331,7 +349,7 @@ export default function Stage2GroupListClient() {
             ) : (
               <>
                 <SelectInput
-                  label="نمونه رایگان"
+                  label="نسخه شخصی‌سازی‌نشده"
                   value={freeSampleId}
                   onChange={(event) => setFreeSampleId(event.target.value)}
                   required
@@ -348,7 +366,7 @@ export default function Stage2GroupListClient() {
                 )}
 
                 <SelectInput
-                  label="نمونه ویژه (Premium)"
+                  label="نسخه شخصی‌سازی‌شده"
                   value={premiumSampleId}
                   onChange={(event) => setPremiumSampleId(event.target.value)}
                   required

@@ -66,8 +66,8 @@ async function assertSamplesAvailable(
       select: { id: true, title: true },
     }),
   ]);
-  if (freeUsed) throw new Error(`نمونه رایگان قبلاً در گروه «${freeUsed.title}» استفاده شده است.`);
-  if (premiumUsed) throw new Error(`نمونه ویژه قبلاً در گروه «${premiumUsed.title}» استفاده شده است.`);
+  if (freeUsed) throw new Error(`نمونه شخصی‌سازی‌نشده قبلاً در گروه «${freeUsed.title}» استفاده شده است.`);
+  if (premiumUsed) throw new Error(`نمونه شخصی‌سازی‌شده قبلاً در گروه «${premiumUsed.title}» استفاده شده است.`);
 }
 
 export async function listStage2Groups() {
@@ -174,12 +174,13 @@ export async function setStage2GroupAssignments(participantId: string, groupIds:
 
 export async function createStage2Group(input: {
   title: string;
+  author?: string;
   freeSampleId: string;
   premiumSampleId: string;
   order?: number;
 }) {
   const title = input.title.trim();
-  if (title.length < 2) throw new Error('عنوان گروه باید حداقل ۲ کاراکتر باشد.');
+  if (title.length < 2) throw new Error('نام کتاب باید حداقل ۲ کاراکتر باشد.');
 
   const { freeSample, premiumSample } = await resolveStage2Samples(
     input.freeSampleId,
@@ -190,6 +191,7 @@ export async function createStage2Group(input: {
   return prisma.stage2Group.create({
     data: {
       title,
+      author: input.author?.trim() || null,
       genreId: freeSample.genreId,
       freeSampleId: freeSample.id,
       premiumSampleId: premiumSample.id,
@@ -204,6 +206,7 @@ export async function updateStage2Group(
   id: string,
   input: {
     title?: string;
+    author?: string | null;
     freeSampleId?: string;
     premiumSampleId?: string;
     order?: number;
@@ -222,7 +225,7 @@ export async function updateStage2Group(
 
   const title = input.title?.trim();
   if (title !== undefined && title.length < 2) {
-    throw new Error('عنوان گروه باید حداقل ۲ کاراکتر باشد.');
+    throw new Error('نام کتاب باید حداقل ۲ کاراکتر باشد.');
   }
 
   const nextFreeId = input.freeSampleId ?? current.freeSampleId;
@@ -241,6 +244,7 @@ export async function updateStage2Group(
     where: { id },
     data: {
       ...(title ? { title } : {}),
+      ...(input.author !== undefined ? { author: input.author?.trim() || null } : {}),
       ...(samplesChanged
         ? {
             freeSampleId: nextFreeId,

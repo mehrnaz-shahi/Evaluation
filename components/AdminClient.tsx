@@ -66,6 +66,7 @@ type SampleRow = {
 type Stage2Option = {
   id: string;
   title: string;
+  author?: string | null;
   description: string | null;
   genre: { id: string; name: string };
   freeSample: { id: string; title: string; audioUrl: string };
@@ -1319,7 +1320,7 @@ export default function AdminClient() {
               تخصیص گروه مقایسه مرحله دوم
             </h2>
             <p className="mt-2 text-xs leading-6 text-[#667085]">
-              گروه‌های مقایسه رایگان/ویژه را برای «
+              گروه‌های مقایسه کتاب را برای «
               {selectedUser?.username || selectedUser?.name || "این کاربر"}»
               انتخاب کنید. پیشنهاد: {STAGE2_SAMPLE_COUNT} گروه.
             </p>
@@ -1349,7 +1350,7 @@ export default function AdminClient() {
                 هنوز گروه مقایسه‌ای ساخته نشده است.
               </p>
               <p className="mt-2 text-xs text-[#98A2B3]">
-                ابتدا از بخش «گروه‌های مرحله ۲» جفت رایگان/ویژه بسازید.
+                ابتدا از بخش «گروه‌های مرحله ۲» جفت شخصی‌سازی‌نشده/شخصی‌سازی‌شده بسازید.
               </p>
             </div>
           ) : (
@@ -1385,17 +1386,24 @@ export default function AdminClient() {
                               {order}
                             </span>
                           )}
-                          <span className="truncate text-sm font-extrabold text-[#111827]">
-                            {group.title}
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-extrabold text-[#111827]">
+                              {group.title}
+                            </span>
+                            {group.author && (
+                              <span className="mt-0.5 block truncate text-[11px] font-bold text-[#667085]">
+                                {group.author}
+                              </span>
+                            )}
                           </span>
                         </span>
                         <div className="mt-3 grid gap-2 sm:grid-cols-2">
                           <span className="block rounded-xl bg-white p-2 ring-1 ring-[#E7E9EF]">
-                            <span className="mb-1 block text-[10px] font-bold text-[#667085]">رایگان</span>
+                            <span className="mb-1 block text-[10px] font-bold text-[#667085]">شخصی‌سازی‌نشده</span>
                             <audio controls preload="none" src={group.freeSample.audioUrl} className="h-8 w-full" onClick={(event) => event.stopPropagation()} />
                           </span>
                           <span className="block rounded-xl bg-amber-50 p-2 ring-1 ring-amber-200">
-                            <span className="mb-1 block text-[10px] font-bold text-amber-700">ویژه</span>
+                            <span className="mb-1 block text-[10px] font-bold text-amber-700">شخصی‌سازی‌شده</span>
                             <audio controls preload="none" src={group.premiumSample.audioUrl} className="h-8 w-full" onClick={(event) => event.stopPropagation()} />
                           </span>
                         </div>

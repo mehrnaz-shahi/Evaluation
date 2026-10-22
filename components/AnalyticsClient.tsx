@@ -737,7 +737,7 @@ export default function AnalyticsClient() {
         <div className="grid gap-6 xl:grid-cols-2">
           <ChartCard
             title="میانگین ابعاد مرحله دوم"
-            hint="موسیقی، راوی و لحن روایی (میانگین رایگان و ویژه)"
+            hint="موسیقی، راوی و لحن روایی (میانگین شخصی‌سازی‌شده و نشده)"
             icon={Activity}
             badge={overview.totalStage2Evaluations ? `${overview.totalStage2Evaluations} ارزیابی` : undefined}
           >

@@ -28,6 +28,7 @@ const evaluationSchema = z.object({
     narrator: score,
     narrative: score,
   }),
+  comment: z.string().trim().max(3000).optional().default(''),
 });
 
 type Stage2EvalRow = {
@@ -134,6 +135,7 @@ export async function GET() {
     groups: groups.map((group) => ({
       id: group.id,
       title: group.title,
+      author: group.author,
       free: {
         id: group.freeSample.id,
         title: group.freeSample.title,
@@ -154,6 +156,7 @@ export async function GET() {
     evaluations: relevant.map((item) => ({
       groupId: item.groupId,
       preferredTier: item.preferredTier as Stage2Tier,
+      comment: item.comment,
       free: {
         music: item.freeMusic,
         narrator: item.freeNarrator,
@@ -202,6 +205,7 @@ export async function POST(request: NextRequest) {
     premiumMusic: parsed.data.premium.music,
     premiumNarrator: parsed.data.premium.narrator,
     premiumNarrative: parsed.data.premium.narrative,
+    comment: parsed.data.comment,
   };
 
   await prisma.stage2Evaluation.upsert({

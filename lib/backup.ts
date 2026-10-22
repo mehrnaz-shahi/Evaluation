@@ -81,6 +81,7 @@ export type RestoreBackup = {
     stage2Groups: Array<{
       id: string;
       title: string;
+      author: string | null;
       description: string | null;
       order: number;
       isActive: boolean;
@@ -108,6 +109,7 @@ export type RestoreBackup = {
       premiumMusic: number;
       premiumNarrator: number;
       premiumNarrative: number;
+      comment: string;
       createdAt: string;
       updatedAt: string;
     }>;
@@ -238,6 +240,7 @@ export async function collectDatabaseBackup() {
       stage2Groups: stage2Groups.map((row) => ({
         id: row.id,
         title: row.title,
+        author: row.author,
         description: row.description,
         order: row.order,
         isActive: row.isActive,
@@ -265,6 +268,7 @@ export async function collectDatabaseBackup() {
         premiumMusic: row.premiumMusic,
         premiumNarrator: row.premiumNarrator,
         premiumNarrative: row.premiumNarrative,
+        comment: row.comment,
         createdAt: requiredIso(row.createdAt),
         updatedAt: requiredIso(row.updatedAt),
       })),
@@ -366,11 +370,12 @@ export async function collectDatabaseBackup() {
       })),
       'گروه‌های مقایسه مرحله دوم': restore.tables.stage2Groups.map((row) => ({
         شناسه: row.id,
-        عنوان: row.title,
+        'نام کتاب': row.title,
+        نویسنده: row.author,
         توضیحات: row.description,
         'شناسه ژانر': row.genreId,
-        'نمونه رایگان': row.freeSampleId,
-        'نمونه ویژه': row.premiumSampleId,
+        'نسخه شخصی‌سازی‌نشده': row.freeSampleId,
+        'نسخه شخصی‌سازی‌شده': row.premiumSampleId,
         فعال: row.isActive ? 'بله' : 'خیر',
         'تاریخ ایجاد': row.createdAt,
       })),
@@ -385,13 +390,15 @@ export async function collectDatabaseBackup() {
         شناسه: row.id,
         'شناسه کاربر': row.participantId,
         'شناسه گروه': row.groupId,
-        'نسخه ترجیحی': row.preferredTier === 'premium' ? 'ویژه' : 'رایگان',
-        'موسیقی رایگان': row.freeMusic,
-        'راوی رایگان': row.freeNarrator,
-        'لحن روایی رایگان': row.freeNarrative,
-        'موسیقی ویژه': row.premiumMusic,
-        'راوی ویژه': row.premiumNarrator,
-        'لحن روایی ویژه': row.premiumNarrative,
+        'نسخه ترجیحی':
+          row.preferredTier === 'premium' ? 'شخصی‌سازی‌شده' : 'شخصی‌سازی‌نشده',
+        'موسیقی شخصی‌سازی‌نشده': row.freeMusic,
+        'راوی شخصی‌سازی‌نشده': row.freeNarrator,
+        'لحن روایی شخصی‌سازی‌نشده': row.freeNarrative,
+        'موسیقی شخصی‌سازی‌شده': row.premiumMusic,
+        'راوی شخصی‌سازی‌شده': row.premiumNarrator,
+        'لحن روایی شخصی‌سازی‌شده': row.premiumNarrative,
+        توضیح: row.comment,
         'تاریخ ایجاد': row.createdAt,
         'آخرین بروزرسانی': row.updatedAt,
       })),
@@ -639,6 +646,7 @@ export async function restoreDatabaseBackup(backup: RestoreBackup) {
         create: {
           id: row.id,
           title: row.title,
+          author: row.author ?? null,
           description: row.description,
           order: row.order,
           isActive: row.isActive,
@@ -650,6 +658,7 @@ export async function restoreDatabaseBackup(backup: RestoreBackup) {
         },
         update: {
           title: row.title,
+          author: row.author ?? null,
           description: row.description,
           order: row.order,
           isActive: row.isActive,
@@ -695,6 +704,7 @@ export async function restoreDatabaseBackup(backup: RestoreBackup) {
           premiumMusic: row.premiumMusic,
           premiumNarrator: row.premiumNarrator,
           premiumNarrative: row.premiumNarrative,
+          comment: row.comment ?? '',
           createdAt: requiredDate(row.createdAt),
           updatedAt: requiredDate(row.updatedAt),
         },
@@ -708,6 +718,7 @@ export async function restoreDatabaseBackup(backup: RestoreBackup) {
           premiumMusic: row.premiumMusic,
           premiumNarrator: row.premiumNarrator,
           premiumNarrative: row.premiumNarrative,
+          comment: row.comment ?? '',
           createdAt: requiredDate(row.createdAt),
           updatedAt: requiredDate(row.updatedAt),
         },
