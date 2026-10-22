@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin';
 import { createSuggestedBook, listSuggestedBooks } from '@/lib/suggested-books';
-import { VOICE_CHARACTERS } from '@/lib/characters';
 
 export const runtime = 'nodejs';
 
@@ -10,10 +9,7 @@ export async function GET() {
   if (unauthorized) return unauthorized;
 
   const books = await listSuggestedBooks(true);
-  return NextResponse.json({
-    books,
-    characters: VOICE_CHARACTERS.map((item) => ({ name: item.name, desc: item.desc })),
-  });
+  return NextResponse.json({ books });
 }
 
 export async function POST(request: NextRequest) {
@@ -34,7 +30,7 @@ export async function POST(request: NextRequest) {
       translator: body.translator != null ? String(body.translator) : undefined,
       url: body.url != null ? String(body.url) : undefined,
       description: body.description != null ? String(body.description) : undefined,
-      characterName: body.characterName != null ? String(body.characterName) : null,
+      characterName: null,
       order: body.order != null ? Number(body.order) : undefined,
       isActive: body.isActive != null ? Boolean(body.isActive) : undefined,
     });

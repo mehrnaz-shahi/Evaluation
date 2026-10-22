@@ -25,7 +25,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       translator: body.translator != null ? String(body.translator) : undefined,
       url: body.url != null ? String(body.url) : undefined,
       description: body.description != null ? String(body.description) : undefined,
-      characterName: body.characterName != null ? String(body.characterName) : undefined,
+      characterName: null,
       order: body.order != null ? Number(body.order) : undefined,
       isActive: body.isActive != null ? Boolean(body.isActive) : undefined,
     });

@@ -83,8 +83,104 @@ function cleanOptional(value: string | undefined) {
   return trimmed ? trimmed : null;
 }
 
+type CatalogBook = {
+  name: string;
+  narrator: string | null;
+  translator: string | null;
+  url: string | null;
+  description: string | null;
+};
+
+function collectCatalogBooks(rows: CsvRow[]) {
+  const byName = new Map<string, CatalogBook>();
+
+  for (const row of rows) {
+    for (const slot of [1, 2, 3] as const) {
+      const name = cleanOptional(row[`recommendation_${slot}_name`]);
+      if (!name) continue;
+
+      const next: CatalogBook = {
+        name,
+        narrator: cleanOptional(row[`recommendation_${slot}_author`]),
+        translator: cleanOptional(row[`recommendation_${slot}_translator`]),
+        url: cleanOptional(row[`recommendation_${slot}_url`]),
+        description: cleanOptional(row[`recommendation_${slot}_description`]),
+      };
+
+      const existing = byName.get(name);
+      if (!existing) {
+        byName.set(name, next);
+        continue;
+      }
+
+      byName.set(name, {
+        name,
+        narrator: existing.narrator || next.narrator,
+        translator: existing.translator || next.translator,
+        url: existing.url || next.url,
+        description:
+          (existing.description?.length || 0) >= (next.description?.length || 0)
+            ? existing.description
+            : next.description,
+      });
+    }
+  }
+
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'fa'));
+}
+
+async function upsertSuggestedBooks(catalog: CatalogBook[]) {
+  let created = 0;
+  let updated = 0;
+
+  for (const [index, book] of catalog.entries()) {
+    const existing = await prisma.suggestedBook.findFirst({
+      where: { name: book.name },
+      select: { id: true },
+    });
+
+    if (existing) {
+      await prisma.suggestedBook.update({
+        where: { id: existing.id },
+        data: {
+          narrator: book.narrator,
+          translator: book.translator,
+          url: book.url,
+          description: book.description,
+          characterName: null,
+          order: index,
+          isActive: true,
+        },
+      });
+      updated += 1;
+      console.log(`catalog update: ${book.name}`);
+    } else {
+      await prisma.suggestedBook.create({
+        data: {
+          name: book.name,
+          narrator: book.narrator,
+          translator: book.translator,
+          url: book.url,
+          description: book.description,
+          characterName: null,
+          order: index,
+          isActive: true,
+        },
+      });
+      created += 1;
+      console.log(`catalog create: ${book.name}`);
+    }
+  }
+
+  return { created, updated };
+}
+
 async function main() {
   const rows = parseCsv(readFileSync(CSV_PATH, 'utf8'));
+  const catalog = collectCatalogBooks(rows);
+  console.log(`catalog books from CSV: ${catalog.length}`);
+  const catalogResult = await upsertSuggestedBooks(catalog);
+
   let updated = 0;
   let skippedMissing = 0;
   let skippedInvalidCharacter = 0;
@@ -144,7 +240,9 @@ async function main() {
   }
 
   console.log('\nSummary');
-  console.log(`  updated: ${updated}`);
+  console.log(`  suggested books created: ${catalogResult.created}`);
+  console.log(`  suggested books updated: ${catalogResult.updated}`);
+  console.log(`  users updated: ${updated}`);
   console.log(`  skipped (missing user): ${skippedMissing}`);
   console.log(`  skipped (invalid character): ${skippedInvalidCharacter}`);
   console.log(`  csv rows: ${rows.length}`);

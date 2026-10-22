@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   BarChart3,
   CheckCircle2,
+  BookOpen,
   Download,
+  ExternalLink,
   FileSpreadsheet,
   Headphones,
   Loader2,
@@ -74,6 +76,14 @@ type Stage2Option = {
   premiumSample: { id: string; title: string; audioUrl: string };
 };
 
+type ParticipantBookRecommendation = {
+  id: string;
+  name: string;
+  url: string | null;
+  translator: string | null;
+  order: number;
+};
+
 type ParticipantRow = {
   id: string;
   publicId: string;
@@ -88,6 +98,7 @@ type ParticipantRow = {
   voiceCharacter?: string | null;
   createdAt: string;
   _count: { evaluations: number };
+  bookRecommendations?: ParticipantBookRecommendation[];
 };
 
 const ratingLabels = ["", "خیلی ضعیف", "ضعیف", "متوسط", "خوب", "عالی"];
@@ -243,6 +254,9 @@ export default function AdminClient() {
   const [stage2Loading, setStage2Loading] = useState(false);
   const [stage2Saving, setStage2Saving] = useState(false);
   const [characterSaving, setCharacterSaving] = useState(false);
+  const [userProfileTab, setUserProfileTab] = useState<"comments" | "recommendations">(
+    "comments",
+  );
 
   useEffect(() => {
     (async () => {
@@ -287,8 +301,11 @@ export default function AdminClient() {
       setStage2Options([]);
       setStage2SelectedIds([]);
       setStage2AssignedCount(0);
+      setUserProfileTab("comments");
       return;
     }
+
+    setUserProfileTab("comments");
 
     let cancelled = false;
     (async () => {
@@ -1162,59 +1179,147 @@ export default function AdminClient() {
                       خروجی Excel
                     </button>
               </div>
-              {userEvaluations.length === 0 ? (
+
+              <div className="flex gap-2 rounded-2xl border border-[#E7E9EF] bg-white p-1.5">
+                <button
+                  type="button"
+                  onClick={() => setUserProfileTab("comments")}
+                  className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+                    userProfileTab === "comments"
+                      ? "bg-[#3949AB] text-white shadow-sm"
+                      : "text-[#667085] hover:bg-[#F7F8FC]"
+                  }`}
+                >
+                  <MessageSquareText size={14} />
+                  نظرات کاربر
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] ${
+                      userProfileTab === "comments"
+                        ? "bg-white/20 text-white"
+                        : "bg-[#EEF0F4] text-[#667085]"
+                    }`}
+                  >
+                    {userEvaluations.length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUserProfileTab("recommendations")}
+                  className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+                    userProfileTab === "recommendations"
+                      ? "bg-[#3949AB] text-white shadow-sm"
+                      : "text-[#667085] hover:bg-[#F7F8FC]"
+                  }`}
+                >
+                  <BookOpen size={14} />
+                  کتاب‌های پیشنهادی
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] ${
+                      userProfileTab === "recommendations"
+                        ? "bg-white/20 text-white"
+                        : "bg-[#EEF0F4] text-[#667085]"
+                    }`}
+                  >
+                    {selectedUser.bookRecommendations?.length ?? 0}
+                  </span>
+                </button>
+              </div>
+
+              {userProfileTab === "comments" ? (
+                userEvaluations.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
+                    <p className="text-sm font-bold text-[#667085]">
+                      این کاربر هنوز ارزیابی ثبت نکرده است.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {userEvaluations.map((item) => (
+                      <article
+                        key={item.id}
+                        className="rounded-2xl border border-[#E7E9EF] bg-white p-5 md:p-6"
+                      >
+                        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                          <div className="min-w-0">
+                            <span className="rounded-lg bg-[#3949AB]/10 px-2.5 py-1 text-[11px] font-bold text-[#3949AB]">
+                              {item.sample.genre.name}
+                            </span>
+                            <h3 className="mt-3 text-base font-extrabold text-[#111827]">
+                              {item.sample.title}
+                            </h3>
+                          </div>
+                          <div
+                            className="shrink-0 rounded-xl bg-[#FFFBEB] px-4 py-3"
+                            dir="ltr"
+                          >
+                            <div className="text-lg tracking-widest text-[#F5B942]">
+                              {"★".repeat(item.rating)}
+                              <span className="text-[#E5E7EB]">
+                                {"★".repeat(5 - item.rating)}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-right text-[11px] font-semibold text-[#8A6A14]">
+                              {ratingLabels[item.rating]} · {item.rating}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-5 border-t border-[#F0F1F5] pt-5">
+                          {item.voiceUrl && (
+                            <audio
+                              controls
+                              src={item.voiceUrl}
+                              className="mb-3 h-10 w-full"
+                            />
+                          )}
+                          {item.comment.trim() ? (
+                            <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
+                              {item.comment}
+                            </p>
+                          ) : item.voiceUrl ? (
+                            <p className="text-xs text-[#98A2B3]">نظر صوتی</p>
+                          ) : null}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )
+              ) : (selectedUser.bookRecommendations?.length ?? 0) === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
                   <p className="text-sm font-bold text-[#667085]">
-                    این کاربر هنوز ارزیابی ثبت نکرده است.
+                    هنوز کتاب پیشنهادی برای این کاربر ثبت نشده است.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {userEvaluations.map((item) => (
+                  {(selectedUser.bookRecommendations || []).map((book, index) => (
                     <article
-                      key={item.id}
-                      className="rounded-2xl border border-[#E7E9EF] bg-white p-5 md:p-6"
+                      key={book.id}
+                      className="flex items-center justify-between gap-4 rounded-2xl border border-[#E7E9EF] bg-white px-5 py-4"
                     >
-                      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                        <div className="min-w-0">
-                          <span className="rounded-lg bg-[#3949AB]/10 px-2.5 py-1 text-[11px] font-bold text-[#3949AB]">
-                            {item.sample.genre.name}
-                          </span>
-                          <h3 className="mt-3 text-base font-extrabold text-[#111827]">
-                            {item.sample.title}
-                          </h3>
-                        </div>
-                        <div
-                          className="shrink-0 rounded-xl bg-[#FFFBEB] px-4 py-3"
-                          dir="ltr"
-                        >
-                          <div className="text-lg tracking-widest text-[#F5B942]">
-                            {"★".repeat(item.rating)}
-                            <span className="text-[#E5E7EB]">
-                              {"★".repeat(5 - item.rating)}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-right text-[11px] font-semibold text-[#8A6A14]">
-                            {ratingLabels[item.rating]} · {item.rating}
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold tracking-[.16em] text-[#98A2B3]">
+                          {String(index + 1).padStart(2, "0")}
+                        </p>
+                        <h3 className="mt-1 truncate text-base font-extrabold text-[#111827]">
+                          {book.name}
+                        </h3>
+                        {book.translator && (
+                          <p className="mt-1 text-xs text-[#667085]">
+                            مترجم: {book.translator}
                           </p>
-                        </div>
-                      </div>
-                      <div className="mt-5 border-t border-[#F0F1F5] pt-5">
-                        {item.voiceUrl && (
-                          <audio
-                            controls
-                            src={item.voiceUrl}
-                            className="mb-3 h-10 w-full"
-                          />
                         )}
-                        {item.comment.trim() ? (
-                          <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
-                            {item.comment}
-                          </p>
-                        ) : item.voiceUrl ? (
-                          <p className="text-xs text-[#98A2B3]">نظر صوتی</p>
-                        ) : null}
                       </div>
+                      {book.url && (
+                        <a
+                          href={book.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#C9CCDC] bg-[#EEF0FF] px-3 py-2 text-xs font-bold text-[#3949AB] transition hover:bg-[#E4E7FF]"
+                        >
+                          <ExternalLink size={13} />
+                          لینک
+                        </a>
+                      )}
                     </article>
                   ))}
                 </div>

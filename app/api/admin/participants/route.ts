@@ -22,6 +22,16 @@ export async function GET() {
       voiceCharacter: true,
       createdAt: true,
       _count: { select: { evaluations: true } },
+      bookRecommendations: {
+        orderBy: { order: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          url: true,
+          translator: true,
+          order: true,
+        },
+      },
     },
   });
 

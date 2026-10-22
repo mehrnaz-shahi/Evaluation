@@ -39,7 +39,7 @@ const navItems: { id: AdminSection; href: string; label: string; hint: string; i
   { id: 'analytics', href: '/admin/analytics', label: 'تحلیل داده‌ها', hint: 'نمودارها و آمار کلی', icon: ChartColumnIncreasing },
   { id: 'samples', href: '/admin/samples', label: 'نمونه‌های صوتی', hint: 'کتابخانه فایل‌ها', icon: Headphones },
   { id: 'stage2-groups', href: '/admin/stage2-groups', label: 'گروه‌های مرحله ۲', hint: 'مقایسه شخصی‌سازی‌شده و نشده', icon: GitCompareArrows },
-  { id: 'suggested-books', href: '/admin/suggested-books', label: 'کتاب‌های پیشنهادی', hint: 'پیشنهاد بر اساس شخصیت', icon: Library },
+  { id: 'suggested-books', href: '/admin/suggested-books', label: 'کتاب‌های پیشنهادی', hint: 'کاتالوگ عمومی پیشنهادها', icon: Library },
   { id: 'narrators', href: '/admin/narrators', label: 'راوی‌ها', hint: 'صداها و گویندگان', icon: Mic2 },
   { id: 'genres', href: '/admin/genres', label: 'ژانرها', hint: 'دسته‌بندی محتوا', icon: BookOpen },
   { id: 'backup', href: '/admin/backup', label: 'پشتیبان‌گیری', hint: 'خروجی و بازگردانی دیتابیس', icon: DatabaseBackup },
