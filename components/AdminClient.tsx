@@ -450,14 +450,14 @@ export default function AdminClient() {
         router.replace("/admin/login");
         return;
       }
-      if (!response.ok) throw new Error("خطا در دریافت نمونه‌های مرحله دوم.");
+      if (!response.ok) throw new Error("خطا در دریافت گروه‌های مرحله دوم.");
       const data = await response.json();
         setStage2Options(data.options || []);
         setStage2SelectedIds(data.assignedGroupIds || data.assignedSampleIds || []);
         setStage2AssignedCount((data.assignedGroupIds || data.assignedSampleIds || []).length);
     } catch (e) {
       toastError(
-        e instanceof Error ? e.message : "خطا در دریافت نمونه‌های مرحله دوم.",
+        e instanceof Error ? e.message : "خطا در دریافت گروه‌های مرحله دوم.",
       );
       setStage2ModalOpen(false);
     } finally {
@@ -1067,7 +1067,7 @@ export default function AdminClient() {
                   className="justify-center min-w-fit inline-flex items-center gap-2 rounded-xl border border-[#C9CCDC] bg-[#EEF0FF] px-4 py-2.5 text-xs font-bold text-[#3949AB] transition hover:bg-[#E4E7FF]"
                 >
                   <Headphones size={14} />
-                  تخصیص صوت مرحله ۲
+                  تخصیص گروه مرحله ۲
                   {stage2AssignedCount > 0 && (
                     <span className="rounded-full bg-[#3949AB] px-2 py-0.5 text-[10px] text-white">
                       {stage2AssignedCount}
@@ -1313,13 +1313,13 @@ export default function AdminClient() {
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#EEF0F4] px-5 py-5 sm:px-6">
           <div>
             <p className="text-[10px] font-bold tracking-[.18em] text-[#98A2B3]">
-              STAGE 2 AUDIO
+              STAGE 2 GROUPS
             </p>
             <h2 className="mt-1 text-lg font-black text-[#1D2939]">
               تخصیص گروه مقایسه مرحله دوم
             </h2>
             <p className="mt-2 text-xs leading-6 text-[#667085]">
-              گروه‌های رایگان/ویژه را برای «
+              گروه‌های مقایسه رایگان/ویژه را برای «
               {selectedUser?.username || selectedUser?.name || "این کاربر"}»
               انتخاب کنید. پیشنهاد: {STAGE2_SAMPLE_COUNT} گروه.
             </p>
@@ -1385,12 +1385,9 @@ export default function AdminClient() {
                               {order}
                             </span>
                           )}
-                          <span className="rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[10px] font-bold text-[#3949AB]">
-                            {group.genre.name}
+                          <span className="truncate text-sm font-extrabold text-[#111827]">
+                            {group.title}
                           </span>
-                        </span>
-                        <span className="mt-1.5 block truncate text-sm font-extrabold text-[#111827]">
-                          {group.title}
                         </span>
                         <div className="mt-3 grid gap-2 sm:grid-cols-2">
                           <span className="block rounded-xl bg-white p-2 ring-1 ring-[#E7E9EF]">

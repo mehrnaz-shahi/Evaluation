@@ -102,13 +102,12 @@ export type RestoreBackup = {
       participantId: string;
       groupId: string;
       preferredTier: string;
-      rating: number;
-      comment: string;
-      tone: number;
-      pace: number;
-      energy: number;
-      mood: number;
-      music: number;
+      freeMusic: number;
+      freeNarrator: number;
+      freeNarrative: number;
+      premiumMusic: number;
+      premiumNarrator: number;
+      premiumNarrative: number;
       createdAt: string;
       updatedAt: string;
     }>;
@@ -260,13 +259,12 @@ export async function collectDatabaseBackup() {
         participantId: row.participantId,
         groupId: row.groupId,
         preferredTier: row.preferredTier,
-        rating: row.rating,
-        comment: row.comment,
-        tone: row.tone,
-        pace: row.pace,
-        energy: row.energy,
-        mood: row.mood,
-        music: row.music,
+        freeMusic: row.freeMusic,
+        freeNarrator: row.freeNarrator,
+        freeNarrative: row.freeNarrative,
+        premiumMusic: row.premiumMusic,
+        premiumNarrator: row.premiumNarrator,
+        premiumNarrative: row.premiumNarrative,
         createdAt: requiredIso(row.createdAt),
         updatedAt: requiredIso(row.updatedAt),
       })),
@@ -388,13 +386,12 @@ export async function collectDatabaseBackup() {
         'شناسه کاربر': row.participantId,
         'شناسه گروه': row.groupId,
         'نسخه ترجیحی': row.preferredTier === 'premium' ? 'ویژه' : 'رایگان',
-        امتیاز: row.rating,
-        نظر: row.comment,
-        لحن: row.tone,
-        سرعت: row.pace,
-        انرژی: row.energy,
-        'حالت صدا': row.mood,
-        موسیقی: row.music,
+        'موسیقی رایگان': row.freeMusic,
+        'راوی رایگان': row.freeNarrator,
+        'لحن روایی رایگان': row.freeNarrative,
+        'موسیقی ویژه': row.premiumMusic,
+        'راوی ویژه': row.premiumNarrator,
+        'لحن روایی ویژه': row.premiumNarrative,
         'تاریخ ایجاد': row.createdAt,
         'آخرین بروزرسانی': row.updatedAt,
       })),
@@ -692,13 +689,12 @@ export async function restoreDatabaseBackup(backup: RestoreBackup) {
           participantId: row.participantId,
           groupId: row.groupId,
           preferredTier: row.preferredTier,
-          rating: row.rating,
-          comment: row.comment,
-          tone: row.tone,
-          pace: row.pace,
-          energy: row.energy,
-          mood: row.mood,
-          music: row.music,
+          freeMusic: row.freeMusic,
+          freeNarrator: row.freeNarrator,
+          freeNarrative: row.freeNarrative,
+          premiumMusic: row.premiumMusic,
+          premiumNarrator: row.premiumNarrator,
+          premiumNarrative: row.premiumNarrative,
           createdAt: requiredDate(row.createdAt),
           updatedAt: requiredDate(row.updatedAt),
         },
@@ -706,13 +702,12 @@ export async function restoreDatabaseBackup(backup: RestoreBackup) {
           participantId: row.participantId,
           groupId: row.groupId,
           preferredTier: row.preferredTier,
-          rating: row.rating,
-          comment: row.comment,
-          tone: row.tone,
-          pace: row.pace,
-          energy: row.energy,
-          mood: row.mood,
-          music: row.music,
+          freeMusic: row.freeMusic,
+          freeNarrator: row.freeNarrator,
+          freeNarrative: row.freeNarrative,
+          premiumMusic: row.premiumMusic,
+          premiumNarrator: row.premiumNarrator,
+          premiumNarrative: row.premiumNarrative,
           createdAt: requiredDate(row.createdAt),
           updatedAt: requiredDate(row.updatedAt),
         },

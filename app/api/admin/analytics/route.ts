@@ -53,12 +53,12 @@ export async function GET() {
     }),
     prisma.stage2Evaluation.findMany({
       select: {
-        rating: true,
-        tone: true,
-        pace: true,
-        energy: true,
-        mood: true,
-        music: true,
+        freeMusic: true,
+        freeNarrator: true,
+        freeNarrative: true,
+        premiumMusic: true,
+        premiumNarrator: true,
+        premiumNarrative: true,
         createdAt: true,
         preferredTier: true,
         group: { select: { id: true, title: true } },
@@ -185,13 +185,25 @@ export async function GET() {
     (p) => p.contactType || 'other',
   );
 
+  const stage2ScoreValues = stage2Evaluations.flatMap((item) => [
+    item.freeMusic,
+    item.freeNarrator,
+    item.freeNarrative,
+    item.premiumMusic,
+    item.premiumNarrator,
+    item.premiumNarrative,
+  ]);
   const stage2Averages = {
-    rating: average(stage2Evaluations.map((item) => item.rating)),
-    tone: average(stage2Evaluations.map((item) => item.tone)),
-    pace: average(stage2Evaluations.map((item) => item.pace)),
-    energy: average(stage2Evaluations.map((item) => item.energy)),
-    mood: average(stage2Evaluations.map((item) => item.mood)),
-    music: average(stage2Evaluations.map((item) => item.music)),
+    rating: average(stage2ScoreValues),
+    music: average(
+      stage2Evaluations.flatMap((item) => [item.freeMusic, item.premiumMusic]),
+    ),
+    narrator: average(
+      stage2Evaluations.flatMap((item) => [item.freeNarrator, item.premiumNarrator]),
+    ),
+    narrative: average(
+      stage2Evaluations.flatMap((item) => [item.freeNarrative, item.premiumNarrative]),
+    ),
   };
 
   const participantsWithEvals = participants.filter((p) => p._count.evaluations > 0).length;

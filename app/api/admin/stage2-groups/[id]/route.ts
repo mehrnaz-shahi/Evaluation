@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin';
-import { isAllowedAudioUrl } from '@/lib/audio';
 import { deleteStage2Group, updateStage2Group, withPlayableGroupAudio } from '@/lib/stage2-groups';
 
 export const runtime = 'nodejs';
@@ -19,24 +18,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: 'درخواست معتبر نیست.' }, { status: 400 });
   }
 
-  const freeAudioUrl = body.freeAudioUrl != null ? String(body.freeAudioUrl).trim() : undefined;
-  const premiumAudioUrl = body.premiumAudioUrl != null ? String(body.premiumAudioUrl).trim() : undefined;
-  if (freeAudioUrl && !isAllowedAudioUrl(freeAudioUrl)) {
-    return NextResponse.json({ error: 'آدرس فایل رایگان معتبر نیست.' }, { status: 400 });
-  }
-  if (premiumAudioUrl && !isAllowedAudioUrl(premiumAudioUrl)) {
-    return NextResponse.json({ error: 'آدرس فایل ویژه معتبر نیست.' }, { status: 400 });
-  }
-
   try {
     const group = await updateStage2Group(id, {
       title: body.title != null ? String(body.title) : undefined,
-      description: body.description != null ? String(body.description) : undefined,
-      genreId: body.genreId != null ? String(body.genreId) : undefined,
-      author: body.author != null ? String(body.author) : undefined,
-      narrator: body.narrator != null ? String(body.narrator) : undefined,
-      freeAudioUrl,
-      premiumAudioUrl,
+      freeSampleId: body.freeSampleId != null ? String(body.freeSampleId).trim() : undefined,
+      premiumSampleId: body.premiumSampleId != null ? String(body.premiumSampleId).trim() : undefined,
       order: body.order != null ? Number(body.order) : undefined,
       isActive: body.isActive != null ? Boolean(body.isActive) : undefined,
     });

@@ -153,21 +153,20 @@ model Evaluation {
 }
 
 model Stage2Evaluation {
-  id            String      @id @default(cuid())
-  participantId String
-  groupId       String
-  preferredTier String
-  rating        Int
-  comment       String      @default("")
-  tone          Int
-  pace          Int
-  energy        Int
-  mood          Int
-  music         Int
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
-  group         Stage2Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  id               String      @id @default(cuid())
+  participantId    String
+  groupId          String
+  preferredTier    String
+  freeMusic        Int
+  freeNarrator     Int
+  freeNarrative    Int
+  premiumMusic     Int
+  premiumNarrator  Int
+  premiumNarrative Int
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  participant      Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  group            Stage2Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
   @@unique([participantId, groupId])
   @@index([participantId, createdAt])

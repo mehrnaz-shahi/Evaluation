@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin';
-import { isAllowedAudioUrl } from '@/lib/audio';
-import { prisma } from '@/lib/prisma';
-import { createStage2Group, listStage2Groups, withPlayableGroupAudioMany } from '@/lib/stage2-groups';
+import { withPlayableAudioMany } from '@/lib/audio';
+import {
+  createStage2Group,
+  listStage2Groups,
+  listStage2SampleOptions,
+  withPlayableGroupAudioMany,
+} from '@/lib/stage2-groups';
 
 export const runtime = 'nodejs';
 
@@ -10,17 +14,11 @@ export async function GET() {
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;
 
-  const [groups, genres] = await Promise.all([
-    listStage2Groups(),
-    prisma.genre.findMany({
-      orderBy: { name: 'asc' },
-      select: { id: true, name: true },
-    }),
-  ]);
+  const [groups, samples] = await Promise.all([listStage2Groups(), listStage2SampleOptions()]);
 
   return NextResponse.json({
     groups: await withPlayableGroupAudioMany(groups),
-    genres,
+    samples: await withPlayableAudioMany(samples),
   });
 }
 
@@ -36,29 +34,21 @@ export async function POST(request: NextRequest) {
   }
 
   const title = String(body.title ?? '').trim();
-  const genreId = String(body.genreId ?? '').trim();
-  const freeAudioUrl = String(body.freeAudioUrl ?? '').trim();
-  const premiumAudioUrl = String(body.premiumAudioUrl ?? '').trim();
-  const description = String(body.description ?? '').trim();
-  const author = String(body.author ?? '').trim();
-  const narrator = String(body.narrator ?? '').trim();
+  const freeSampleId = String(body.freeSampleId ?? '').trim();
+  const premiumSampleId = String(body.premiumSampleId ?? '').trim();
 
-  if (!title || !genreId || !freeAudioUrl || !premiumAudioUrl) {
-    return NextResponse.json({ error: 'عنوان، ژانر و هر دو فایل رایگان و ویژه الزامی هستند.' }, { status: 400 });
-  }
-  if (!isAllowedAudioUrl(freeAudioUrl) || !isAllowedAudioUrl(premiumAudioUrl)) {
-    return NextResponse.json({ error: 'آدرس فایل صوتی معتبر نیست.' }, { status: 400 });
+  if (!title || !freeSampleId || !premiumSampleId) {
+    return NextResponse.json(
+      { error: 'عنوان و انتخاب نمونه رایگان و ویژه الزامی است.' },
+      { status: 400 },
+    );
   }
 
   try {
     const group = await createStage2Group({
       title,
-      genreId,
-      freeAudioUrl,
-      premiumAudioUrl,
-      description,
-      author,
-      narrator,
+      freeSampleId,
+      premiumSampleId,
     });
     const [playable] = await withPlayableGroupAudioMany([group]);
     return NextResponse.json({ group: playable }, { status: 201 });

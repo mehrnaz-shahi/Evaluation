@@ -22,14 +22,74 @@ const groupInclude = {
   _count: { select: { assignments: true, evaluations: true } },
 } as const;
 
-function makeSlug(prefix: string) {
-  return `${prefix}-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
+async function resolveStage2Samples(freeSampleId: string, premiumSampleId: string) {
+  if (freeSampleId === premiumSampleId) {
+    throw new Error('نسخه رایگان و ویژه باید دو نمونه متفاوت باشند.');
+  }
+
+  const [freeSample, premiumSample] = await Promise.all([
+    prisma.audiobookSample.findFirst({
+      where: { id: freeSampleId, stage: PERSONAL_STAGE, isActive: true },
+      select: { id: true, genreId: true },
+    }),
+    prisma.audiobookSample.findFirst({
+      where: { id: premiumSampleId, stage: PERSONAL_STAGE, isActive: true },
+      select: { id: true, genreId: true },
+    }),
+  ]);
+
+  if (!freeSample || !premiumSample) {
+    throw new Error('فقط نمونه‌های فعال مرحله دوم قابل انتخاب هستند.');
+  }
+
+  return { freeSample, premiumSample };
+}
+
+async function assertSamplesAvailable(
+  freeSampleId: string,
+  premiumSampleId: string,
+  excludeGroupId?: string,
+) {
+  const [freeUsed, premiumUsed] = await Promise.all([
+    prisma.stage2Group.findFirst({
+      where: {
+        ...(excludeGroupId ? { id: { not: excludeGroupId } } : {}),
+        OR: [{ freeSampleId }, { premiumSampleId: freeSampleId }],
+      },
+      select: { id: true, title: true },
+    }),
+    prisma.stage2Group.findFirst({
+      where: {
+        ...(excludeGroupId ? { id: { not: excludeGroupId } } : {}),
+        OR: [{ freeSampleId: premiumSampleId }, { premiumSampleId }],
+      },
+      select: { id: true, title: true },
+    }),
+  ]);
+  if (freeUsed) throw new Error(`نمونه رایگان قبلاً در گروه «${freeUsed.title}» استفاده شده است.`);
+  if (premiumUsed) throw new Error(`نمونه ویژه قبلاً در گروه «${premiumUsed.title}» استفاده شده است.`);
 }
 
 export async function listStage2Groups() {
   return prisma.stage2Group.findMany({
     orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
     include: groupInclude,
+  });
+}
+
+export async function listStage2SampleOptions() {
+  return prisma.audiobookSample.findMany({
+    where: { isActive: true, stage: PERSONAL_STAGE },
+    orderBy: [{ order: 'asc' }, { title: 'asc' }],
+    select: {
+      id: true,
+      title: true,
+      author: true,
+      narrator: true,
+      audioUrl: true,
+      genreId: true,
+      genre: { select: { id: true, name: true } },
+    },
   });
 }
 
@@ -114,62 +174,29 @@ export async function setStage2GroupAssignments(participantId: string, groupIds:
 
 export async function createStage2Group(input: {
   title: string;
-  description?: string;
-  genreId: string;
-  author?: string;
-  narrator?: string;
-  freeAudioUrl: string;
-  premiumAudioUrl: string;
+  freeSampleId: string;
+  premiumSampleId: string;
   order?: number;
 }) {
   const title = input.title.trim();
   if (title.length < 2) throw new Error('عنوان گروه باید حداقل ۲ کاراکتر باشد.');
 
-  const genre = await prisma.genre.findUnique({ where: { id: input.genreId }, select: { id: true } });
-  if (!genre) throw new Error('ژانر انتخاب‌شده معتبر نیست.');
+  const { freeSample, premiumSample } = await resolveStage2Samples(
+    input.freeSampleId,
+    input.premiumSampleId,
+  );
+  await assertSamplesAvailable(freeSample.id, premiumSample.id);
 
-  return prisma.$transaction(async (tx) => {
-    const freeSample = await tx.audiobookSample.create({
-      data: {
-        slug: makeSlug('stage2-free'),
-        title: `${title} · رایگان`,
-        description: input.description?.trim() || null,
-        author: input.author?.trim() || null,
-        narrator: input.narrator?.trim() || null,
-        audioUrl: input.freeAudioUrl,
-        stage: PERSONAL_STAGE,
-        genreId: input.genreId,
-        order: input.order ?? 0,
-        isActive: true,
-      },
-    });
-    const premiumSample = await tx.audiobookSample.create({
-      data: {
-        slug: makeSlug('stage2-premium'),
-        title: `${title} · ویژه`,
-        description: input.description?.trim() || null,
-        author: input.author?.trim() || null,
-        narrator: input.narrator?.trim() || null,
-        audioUrl: input.premiumAudioUrl,
-        stage: PERSONAL_STAGE,
-        genreId: input.genreId,
-        order: (input.order ?? 0) + 1,
-        isActive: true,
-      },
-    });
-
-    return tx.stage2Group.create({
-      data: {
-        title,
-        description: input.description?.trim() || null,
-        genreId: input.genreId,
-        freeSampleId: freeSample.id,
-        premiumSampleId: premiumSample.id,
-        order: input.order ?? 0,
-        isActive: true,
-      },
-      include: groupInclude,
-    });
+  return prisma.stage2Group.create({
+    data: {
+      title,
+      genreId: freeSample.genreId,
+      freeSampleId: freeSample.id,
+      premiumSampleId: premiumSample.id,
+      order: input.order ?? 0,
+      isActive: true,
+    },
+    include: groupInclude,
   });
 }
 
@@ -177,12 +204,8 @@ export async function updateStage2Group(
   id: string,
   input: {
     title?: string;
-    description?: string | null;
-    genreId?: string;
-    author?: string | null;
-    narrator?: string | null;
-    freeAudioUrl?: string;
-    premiumAudioUrl?: string;
+    freeSampleId?: string;
+    premiumSampleId?: string;
     order?: number;
     isActive?: boolean;
   },
@@ -197,60 +220,45 @@ export async function updateStage2Group(
   });
   if (!current) throw new Error('گروه پیدا نشد.');
 
-  if (input.genreId) {
-    const genre = await prisma.genre.findUnique({ where: { id: input.genreId }, select: { id: true } });
-    if (!genre) throw new Error('ژانر انتخاب‌شده معتبر نیست.');
+  const title = input.title?.trim();
+  if (title !== undefined && title.length < 2) {
+    throw new Error('عنوان گروه باید حداقل ۲ کاراکتر باشد.');
   }
 
-  return prisma.$transaction(async (tx) => {
-    const title = input.title?.trim();
-    const sharedSampleData = {
+  const nextFreeId = input.freeSampleId ?? current.freeSampleId;
+  const nextPremiumId = input.premiumSampleId ?? current.premiumSampleId;
+  const samplesChanged =
+    nextFreeId !== current.freeSampleId || nextPremiumId !== current.premiumSampleId;
+
+  let genreId: string | undefined;
+  if (samplesChanged || input.freeSampleId || input.premiumSampleId) {
+    const { freeSample, premiumSample } = await resolveStage2Samples(nextFreeId, nextPremiumId);
+    await assertSamplesAvailable(freeSample.id, premiumSample.id, id);
+    genreId = freeSample.genreId;
+  }
+
+  return prisma.stage2Group.update({
+    where: { id },
+    data: {
       ...(title ? { title } : {}),
-      ...(input.description !== undefined ? { description: input.description?.trim() || null } : {}),
-      ...(input.author !== undefined ? { author: input.author?.trim() || null } : {}),
-      ...(input.narrator !== undefined ? { narrator: input.narrator?.trim() || null } : {}),
-      ...(input.genreId ? { genreId: input.genreId } : {}),
-    };
-
-    if (Object.keys(sharedSampleData).length > 0 || input.freeAudioUrl) {
-      await tx.audiobookSample.update({
-        where: { id: current.freeSampleId },
-        data: {
-          ...sharedSampleData,
-          ...(title ? { title: `${title} · رایگان` } : {}),
-          ...(input.freeAudioUrl ? { audioUrl: input.freeAudioUrl } : {}),
-        },
-      });
-    }
-    if (Object.keys(sharedSampleData).length > 0 || input.premiumAudioUrl) {
-      await tx.audiobookSample.update({
-        where: { id: current.premiumSampleId },
-        data: {
-          ...sharedSampleData,
-          ...(title ? { title: `${title} · ویژه` } : {}),
-          ...(input.premiumAudioUrl ? { audioUrl: input.premiumAudioUrl } : {}),
-        },
-      });
-    }
-
-    return tx.stage2Group.update({
-      where: { id },
-      data: {
-        ...(title ? { title } : {}),
-        ...(input.description !== undefined ? { description: input.description?.trim() || null } : {}),
-        ...(input.genreId ? { genreId: input.genreId } : {}),
-        ...(input.order !== undefined ? { order: input.order } : {}),
-        ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
-      },
-      include: groupInclude,
-    });
+      ...(samplesChanged
+        ? {
+            freeSampleId: nextFreeId,
+            premiumSampleId: nextPremiumId,
+            ...(genreId ? { genreId } : {}),
+          }
+        : {}),
+      ...(input.order !== undefined ? { order: input.order } : {}),
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+    },
+    include: groupInclude,
   });
 }
 
 export async function deleteStage2Group(id: string) {
   const group = await prisma.stage2Group.findUnique({
     where: { id },
-    select: { id: true, freeSampleId: true, premiumSampleId: true },
+    select: { id: true },
   });
   if (!group) throw new Error('گروه پیدا نشد.');
 
@@ -258,8 +266,5 @@ export async function deleteStage2Group(id: string) {
     await tx.stage2Evaluation.deleteMany({ where: { groupId: id } });
     await tx.participantStage2GroupAssignment.deleteMany({ where: { groupId: id } });
     await tx.stage2Group.delete({ where: { id } });
-    await tx.audiobookSample.deleteMany({
-      where: { id: { in: [group.freeSampleId, group.premiumSampleId] } },
-    });
   });
 }

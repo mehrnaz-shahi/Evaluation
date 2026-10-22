@@ -51,11 +51,9 @@ type AnalyticsPayload = {
   contactTypes: { label: string; count: number }[];
   stage2Averages: {
     rating: number;
-    tone: number;
-    pace: number;
-    energy: number;
-    mood: number;
     music: number;
+    narrator: number;
+    narrative: number;
   };
   samplesByStage: { label: string; count: number }[];
   sampleCoverage: {
@@ -77,11 +75,9 @@ const contactLabels: Record<string, string> = {
 };
 
 const stage2Labels: { key: keyof AnalyticsPayload['stage2Averages']; label: string }[] = [
-  { key: 'tone', label: 'لحن' },
-  { key: 'pace', label: 'سرعت' },
-  { key: 'energy', label: 'انرژی' },
-  { key: 'mood', label: 'حالت صدا' },
   { key: 'music', label: 'موسیقی' },
+  { key: 'narrator', label: 'راوی' },
+  { key: 'narrative', label: 'لحن و ویژگی‌های روایی' },
 ];
 
 const COLORS = ['#3949AB', '#5C6BC0', '#7986CB', '#9FA8DA', '#C5CAE9', '#26A69A', '#FFA726', '#EF5350'];
@@ -741,7 +737,7 @@ export default function AnalyticsClient() {
         <div className="grid gap-6 xl:grid-cols-2">
           <ChartCard
             title="میانگین ابعاد مرحله دوم"
-            hint="لحن، سرعت، انرژی، حالت صدا و موسیقی"
+            hint="موسیقی، راوی و لحن روایی (میانگین رایگان و ویژه)"
             icon={Activity}
             badge={overview.totalStage2Evaluations ? `${overview.totalStage2Evaluations} ارزیابی` : undefined}
           >

@@ -1,24 +1,30 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Crown, Headphones, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { Crown, Headphones, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import AdminShell from '@/components/AdminShell';
 import ConfirmModal from '@/components/ConfirmModal';
-import FileUploader from '@/components/FileUploader';
 import ModalShell from '@/components/ModalShell';
 import SelectInput from '@/components/SelectInput';
-import { storeAudio } from '@/lib/admin-audio-client';
 import { toastError, toastSuccess } from '@/components/ToastHost';
 
 type Genre = { id: string; name: string };
 
+type Stage2SampleOption = {
+  id: string;
+  title: string;
+  author: string | null;
+  narrator: string | null;
+  audioUrl: string;
+  genreId: string;
+  genre: Genre;
+};
+
 type Stage2Group = {
   id: string;
   title: string;
-  description: string | null;
   isActive: boolean;
-  genre: Genre;
   freeSample: { id: string; title: string; audioUrl: string; author: string | null; narrator: string | null };
   premiumSample: { id: string; title: string; audioUrl: string; author: string | null; narrator: string | null };
   _count: { assignments: number; evaluations: number };
@@ -27,21 +33,43 @@ type Stage2Group = {
 export default function Stage2GroupListClient() {
   const router = useRouter();
   const [groups, setGroups] = useState<Stage2Group[]>([]);
-  const [genres, setGenres] = useState<Genre[]>([]);
+  const [samples, setSamples] = useState<Stage2SampleOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Stage2Group | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [submitLabel, setSubmitLabel] = useState('');
   const [pendingDelete, setPendingDelete] = useState<Stage2Group | null>(null);
   const [busyId, setBusyId] = useState('');
 
   const [title, setTitle] = useState('');
-  const [genreId, setGenreId] = useState('');
-  const [description, setDescription] = useState('');
-  const [author, setAuthor] = useState('');
-  const [narrator, setNarrator] = useState('');
-  const [freeFile, setFreeFile] = useState<File | null>(null);
-  const [premiumFile, setPremiumFile] = useState<File | null>(null);
+  const [freeSampleId, setFreeSampleId] = useState('');
+  const [premiumSampleId, setPremiumSampleId] = useState('');
+
+  const usedByOtherGroups = useMemo(() => {
+    const ids = new Set<string>();
+    for (const group of groups) {
+      if (editing && group.id === editing.id) continue;
+      ids.add(group.freeSample.id);
+      ids.add(group.premiumSample.id);
+    }
+    return ids;
+  }, [groups, editing]);
+
+  const availableSamples = useMemo(
+    () =>
+      samples.filter(
+        (sample) =>
+          !usedByOtherGroups.has(sample.id) ||
+          sample.id === freeSampleId ||
+          sample.id === premiumSampleId,
+      ),
+    [samples, usedByOtherGroups, freeSampleId, premiumSampleId],
+  );
+
+  const freeOptions = availableSamples.filter((sample) => sample.id !== premiumSampleId);
+  const premiumOptions = availableSamples.filter((sample) => sample.id !== freeSampleId);
+  const freePreview = samples.find((sample) => sample.id === freeSampleId);
+  const premiumPreview = samples.find((sample) => sample.id === premiumSampleId);
 
   useEffect(() => {
     (async () => {
@@ -54,8 +82,7 @@ export default function Stage2GroupListClient() {
         if (!response.ok) throw new Error('خطا در دریافت گروه‌های مرحله دوم.');
         const data = await response.json();
         setGroups(data.groups || []);
-        setGenres(data.genres || []);
-        setGenreId(data.genres?.[0]?.id || '');
+        setSamples(data.samples || []);
       } catch (error) {
         toastError(error instanceof Error ? error.message : 'خطای ناشناخته');
       } finally {
@@ -65,57 +92,68 @@ export default function Stage2GroupListClient() {
   }, [router]);
 
   function openCreate() {
+    setEditing(null);
     setTitle('');
-    setDescription('');
-    setAuthor('');
-    setNarrator('');
-    setFreeFile(null);
-    setPremiumFile(null);
-    setGenreId(genres[0]?.id || '');
+    setFreeSampleId('');
+    setPremiumSampleId('');
+    setModalOpen(true);
+  }
+
+  function openEdit(group: Stage2Group) {
+    setEditing(group);
+    setTitle(group.title);
+    setFreeSampleId(group.freeSample.id);
+    setPremiumSampleId(group.premiumSample.id);
     setModalOpen(true);
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!freeFile || !premiumFile) {
-      toastError('هر دو نسخه رایگان و ویژه را آپلود کنید.');
+    if (!freeSampleId || !premiumSampleId) {
+      toastError('نمونه رایگان و ویژه را انتخاب کنید.');
       return;
     }
-    if (!genreId) {
-      toastError('ژانر را انتخاب کنید.');
+    if (freeSampleId === premiumSampleId) {
+      toastError('نسخه رایگان و ویژه باید متفاوت باشند.');
       return;
     }
 
     setSubmitting(true);
     try {
-      setSubmitLabel('بارگذاری نسخه رایگان...');
-      const freeAudioUrl = await storeAudio(freeFile);
-      setSubmitLabel('بارگذاری نسخه ویژه...');
-      const premiumAudioUrl = await storeAudio(premiumFile);
-      setSubmitLabel('در حال ذخیره گروه...');
-      const response = await fetch('/api/admin/stage2-groups', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: title.trim(),
-          genreId,
-          description: description.trim(),
-          author: author.trim(),
-          narrator: narrator.trim(),
-          freeAudioUrl,
-          premiumAudioUrl,
-        }),
-      });
-      const data = await response.json().catch(() => ({ error: '' }));
-      if (!response.ok) throw new Error(data.error || 'ایجاد گروه انجام نشد.');
-      setGroups((current) => [data.group, ...current]);
+      const payload = {
+        title: title.trim(),
+        freeSampleId,
+        premiumSampleId,
+      };
+
+      if (editing) {
+        const response = await fetch(`/api/admin/stage2-groups/${editing.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json().catch(() => ({ error: '' }));
+        if (!response.ok) throw new Error(data.error || 'ویرایش گروه انجام نشد.');
+        setGroups((current) => current.map((item) => (item.id === editing.id ? data.group : item)));
+        toastSuccess('گروه به‌روزرسانی شد.');
+      } else {
+        const response = await fetch('/api/admin/stage2-groups', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json().catch(() => ({ error: '' }));
+        if (!response.ok) throw new Error(data.error || 'ایجاد گروه انجام نشد.');
+        setGroups((current) => [data.group, ...current]);
+        toastSuccess('گروه مقایسه مرحله دوم ساخته شد.');
+      }
+
       setModalOpen(false);
-      toastSuccess('گروه مقایسه مرحله دوم ساخته شد.');
+      setEditing(null);
     } catch (error) {
-      toastError(error instanceof Error ? error.message : 'ایجاد گروه انجام نشد.');
+      toastError(error instanceof Error ? error.message : 'ذخیره گروه انجام نشد.');
     } finally {
       setSubmitting(false);
-      setSubmitLabel('');
     }
   }
 
@@ -128,7 +166,7 @@ export default function Stage2GroupListClient() {
       if (!response.ok) throw new Error(data.error || 'حذف گروه انجام نشد.');
       setGroups((current) => current.filter((item) => item.id !== pendingDelete.id));
       setPendingDelete(null);
-      toastSuccess('گروه حذف شد.');
+      toastSuccess('گروه حذف شد. نمونه‌های صوتی در کتابخانه باقی ماندند.');
     } catch (error) {
       toastError(error instanceof Error ? error.message : 'حذف گروه انجام نشد.');
     } finally {
@@ -146,7 +184,7 @@ export default function Stage2GroupListClient() {
               <p className="text-[10px] font-bold tracking-[.24em] text-indigo-200/55">STAGE 2 COMPARE</p>
               <h2 className="mt-3 text-3xl font-black leading-tight">گروه مقایسه رایگان و ویژه</h2>
               <p className="mt-3 text-sm leading-7 text-indigo-100/55">
-                برای هر مقایسه، دو نسخه صوتی (رایگان و ویژه) آپلود کنید. کاربر در مرحله دوم هر دو را کنار هم می‌شنود و مقایسه می‌کند.
+                ابتدا نمونه‌های مرحله دوم را در کتابخانه بسازید، بعد اینجا دو نمونه را به‌عنوان رایگان و ویژه کنار هم قرار دهید.
               </p>
             </div>
             <button
@@ -170,7 +208,11 @@ export default function Stage2GroupListClient() {
               <Headphones size={28} />
             </span>
             <h3 className="mt-5 font-black text-[#101828]">هنوز گروهی ساخته نشده</h3>
-            <p className="mt-2 text-sm text-[#98A2B3]">اولین جفت رایگان/ویژه را برای مقایسه بسازید.</p>
+            <p className="mt-2 text-sm text-[#98A2B3]">
+              {samples.length === 0
+                ? 'ابتدا در نمونه‌های صوتی، فایل‌هایی با مرحله دوم بسازید.'
+                : 'دو نمونه مرحله دوم را برای مقایسه انتخاب کنید.'}
+            </p>
             <button type="button" onClick={openCreate} className="mt-5 rounded-xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white">
               ساخت گروه
             </button>
@@ -181,38 +223,48 @@ export default function Stage2GroupListClient() {
               <article key={group.id} className="rounded-3xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_28px_rgba(31,41,55,.04)]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <span className="rounded-full bg-[#EEF0FF] px-2.5 py-1 text-[10px] font-bold text-[#3949AB]">
-                      {group.genre.name}
-                    </span>
-                    <h3 className="mt-2 truncate text-base font-black text-[#101828]">{group.title}</h3>
+                    <h3 className="truncate text-base font-black text-[#101828]">{group.title}</h3>
                     <p className="mt-1 text-[11px] text-[#98A2B3]">
                       {group._count.assignments} تخصیص · {group._count.evaluations} ارزیابی
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    aria-label={`حذف ${group.title}`}
-                    disabled={busyId === group.id}
-                    onClick={() => setPendingDelete(group)}
-                    className="grid h-9 w-9 place-items-center rounded-xl text-red-500 transition hover:bg-red-50 disabled:opacity-40"
-                  >
-                    {busyId === group.id ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label={`ویرایش ${group.title}`}
+                      disabled={busyId === group.id}
+                      onClick={() => openEdit(group)}
+                      className="grid h-9 w-9 place-items-center rounded-xl text-[#3949AB] transition hover:bg-[#EEF0FF] disabled:opacity-40"
+                    >
+                      <Pencil size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`حذف ${group.title}`}
+                      disabled={busyId === group.id}
+                      onClick={() => setPendingDelete(group)}
+                      className="grid h-9 w-9 place-items-center rounded-xl text-red-500 transition hover:bg-red-50 disabled:opacity-40"
+                    >
+                      {busyId === group.id ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl border border-[#E7E9EF] bg-[#F8F9FC] p-3">
-                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold text-[#667085]">
+                    <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold text-[#667085]">
                       <Headphones size={12} />
                       نسخه رایگان
                     </p>
+                    <p className="mb-2 truncate text-xs font-bold text-[#344054]">{group.freeSample.title}</p>
                     <audio controls preload="none" src={group.freeSample.audioUrl} className="h-9 w-full" />
                   </div>
                   <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3">
-                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold text-amber-700">
+                    <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold text-amber-700">
                       <Crown size={12} />
                       نسخه ویژه
                     </p>
+                    <p className="mb-2 truncate text-xs font-bold text-[#344054]">{group.premiumSample.title}</p>
                     <audio controls preload="none" src={group.premiumSample.audioUrl} className="h-9 w-full" />
                   </div>
                 </div>
@@ -222,13 +274,37 @@ export default function Stage2GroupListClient() {
         )}
       </div>
 
-      <ModalShell open={modalOpen} onClose={() => !submitting && setModalOpen(false)} closeDisabled={submitting} panelClassName="max-w-2xl">
+      <ModalShell
+        open={modalOpen}
+        onClose={() => {
+          if (!submitting) {
+            setModalOpen(false);
+            setEditing(null);
+          }
+        }}
+        closeDisabled={submitting}
+        panelClassName="max-w-2xl"
+      >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#EEF0F4] px-5 py-5 sm:px-6">
           <div>
             <p className="text-[10px] font-bold tracking-[.18em] text-[#98A2B3]">COMPARE PAIR</p>
-            <h2 className="mt-1 text-lg font-black text-[#1D2939]">گروه مقایسه جدید</h2>
+            <h2 className="mt-1 text-lg font-black text-[#1D2939]">
+              {editing ? 'ویرایش گروه مقایسه' : 'گروه مقایسه جدید'}
+            </h2>
+            <p className="mt-2 text-xs leading-6 text-[#667085]">
+              از نمونه‌های مرحله دوم، یکی را رایگان و یکی را ویژه انتخاب کنید.
+            </p>
           </div>
-          <button type="button" aria-label="بستن" disabled={submitting} onClick={() => setModalOpen(false)} className="grid h-9 w-9 place-items-center rounded-xl bg-[#F3F4F7] text-[#667085] disabled:opacity-40">
+          <button
+            type="button"
+            aria-label="بستن"
+            disabled={submitting}
+            onClick={() => {
+              setModalOpen(false);
+              setEditing(null);
+            }}
+            className="grid h-9 w-9 place-items-center rounded-xl bg-[#F3F4F7] text-[#667085] disabled:opacity-40"
+          >
             <X size={16} />
           </button>
         </div>
@@ -247,69 +323,69 @@ export default function Stage2GroupListClient() {
               />
             </label>
 
-            <SelectInput label="ژانر" value={genreId} onChange={(event) => setGenreId(event.target.value)} required>
-              {genres.map((genre) => (
-                <option key={genre.id} value={genre.id}>{genre.name}</option>
-              ))}
-            </SelectInput>
+            {samples.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-[#F8F9FC] px-4 py-8 text-center">
+                <p className="text-sm font-bold text-[#667085]">نمونه مرحله دومی در کتابخانه نیست.</p>
+                <p className="mt-2 text-xs text-[#98A2B3]">از بخش نمونه‌های صوتی، فایل‌هایی با «مرحله دوم» بسازید.</p>
+              </div>
+            ) : (
+              <>
+                <SelectInput
+                  label="نمونه رایگان"
+                  value={freeSampleId}
+                  onChange={(event) => setFreeSampleId(event.target.value)}
+                  required
+                >
+                  <option value="">انتخاب کنید...</option>
+                  {freeOptions.map((sample) => (
+                    <option key={sample.id} value={sample.id}>
+                      {sample.title}
+                    </option>
+                  ))}
+                </SelectInput>
+                {freePreview && (
+                  <audio controls preload="none" src={freePreview.audioUrl} className="h-9 w-full" />
+                )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-xs font-extrabold text-[#344054]">
-                نویسنده
-                <input value={author} onChange={(event) => setAuthor(event.target.value)} className="mt-2 w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] px-4 py-3 text-base outline-none focus:border-[#3949AB]" />
-              </label>
-              <label className="block text-xs font-extrabold text-[#344054]">
-                راوی
-                <input value={narrator} onChange={(event) => setNarrator(event.target.value)} className="mt-2 w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] px-4 py-3 text-base outline-none focus:border-[#3949AB]" />
-              </label>
-            </div>
-
-            <label className="block text-xs font-extrabold text-[#344054]">
-              توضیحات
-              <textarea
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                rows={2}
-                className="mt-2 w-full resize-none rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] px-4 py-3 text-base outline-none focus:border-[#3949AB]"
-              />
-            </label>
-
-            <FileUploader
-              label="نسخه رایگان"
-              variant="audio"
-              accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm,audio/aac,.mp3,.wav,.ogg,.m4a,.webm,.aac"
-              value={freeFile}
-              onChange={setFreeFile}
-              required
-              disabled={submitting}
-              uploading={submitting && Boolean(freeFile) && submitLabel.includes('رایگان')}
-              uploadingLabel={submitLabel || 'در حال بارگذاری...'}
-              emptyLabel="فایل نسخه رایگان را انتخاب کنید"
-              formatsHint="MP3, WAV, M4A, OGG, WEBM"
-            />
-
-            <FileUploader
-              label="نسخه ویژه (Premium)"
-              variant="audio"
-              accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm,audio/aac,.mp3,.wav,.ogg,.m4a,.webm,.aac"
-              value={premiumFile}
-              onChange={setPremiumFile}
-              required
-              disabled={submitting}
-              uploading={submitting && Boolean(premiumFile) && submitLabel.includes('ویژه')}
-              uploadingLabel={submitLabel || 'در حال بارگذاری...'}
-              emptyLabel="فایل نسخه ویژه را انتخاب کنید"
-              formatsHint="MP3, WAV, M4A, OGG, WEBM"
-            />
+                <SelectInput
+                  label="نمونه ویژه (Premium)"
+                  value={premiumSampleId}
+                  onChange={(event) => setPremiumSampleId(event.target.value)}
+                  required
+                >
+                  <option value="">انتخاب کنید...</option>
+                  {premiumOptions.map((sample) => (
+                    <option key={sample.id} value={sample.id}>
+                      {sample.title}
+                    </option>
+                  ))}
+                </SelectInput>
+                {premiumPreview && (
+                  <audio controls preload="none" src={premiumPreview.audioUrl} className="h-9 w-full" />
+                )}
+              </>
+            )}
           </div>
 
           <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#EEF0F4] bg-[#FAFBFC] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-            <button type="button" disabled={submitting} onClick={() => setModalOpen(false)} className="rounded-xl border border-[#DDE1E8] bg-white px-5 py-3 text-sm font-bold text-[#667085] disabled:opacity-40">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setModalOpen(false);
+                setEditing(null);
+              }}
+              className="rounded-xl border border-[#DDE1E8] bg-white px-5 py-3 text-sm font-bold text-[#667085] disabled:opacity-40"
+            >
               انصراف
             </button>
-            <button type="submit" disabled={submitting || genres.length === 0} className="inline-flex min-w-40 items-center justify-center gap-2 rounded-xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">
+            <button
+              type="submit"
+              disabled={submitting || samples.length < 2}
+              className="inline-flex min-w-40 items-center justify-center gap-2 rounded-xl bg-[#3949AB] px-5 py-3 text-sm font-bold text-white disabled:opacity-40"
+            >
               {submitting && <Loader2 size={15} className="animate-spin" />}
-              {submitting ? submitLabel || 'در حال ذخیره...' : 'ساخت گروه'}
+              {submitting ? 'در حال ذخیره...' : editing ? 'ذخیره تغییرات' : 'ساخت گروه'}
             </button>
           </div>
         </form>
@@ -318,7 +394,11 @@ export default function Stage2GroupListClient() {
       <ConfirmModal
         open={Boolean(pendingDelete)}
         title="حذف گروه مقایسه"
-        description={pendingDelete ? `گروه «${pendingDelete.title}» و فایل‌های مرتبط حذف شود؟` : ''}
+        description={
+          pendingDelete
+            ? `گروه «${pendingDelete.title}» حذف شود؟ نمونه‌های صوتی در کتابخانه باقی می‌مانند.`
+            : ''
+        }
         confirmLabel="حذف گروه"
         loading={Boolean(pendingDelete && busyId === pendingDelete.id)}
         onConfirm={() => void confirmDelete()}

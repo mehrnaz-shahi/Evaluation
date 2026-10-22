@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   AudioLines,
@@ -9,23 +9,20 @@ import {
   Crown,
   Headphones,
   LogOut,
-  MessageSquareText,
   SlidersHorizontal,
   Sparkles,
   Star,
   UserRound,
   WandSparkles,
-} from "lucide-react";
-import { genderLabel } from "@/lib/profile";
+} from 'lucide-react';
+import { genderLabel } from '@/lib/profile';
 import {
-  AUDIO_ASPECTS,
   UNKNOWN_CHARACTER,
   type AspectKey,
   type AspectValues,
-  emptyAspects,
   isUnknownCharacter,
-} from "@/lib/characters";
-import { toastError, toastSuccess } from "@/components/ToastHost";
+} from '@/lib/characters';
+import { toastError, toastSuccess } from '@/components/ToastHost';
 
 type Track = {
   id: string;
@@ -33,25 +30,27 @@ type Track = {
   author: string | null;
   narrator: string | null;
   audioUrl: string;
-  tier: "free" | "premium";
+  tier: 'free' | 'premium';
 };
 
 type CompareGroup = {
   id: string;
   title: string;
-  description: string | null;
-  genre: { name: string };
   free: Track;
   premium: Track;
-  aspects: AspectValues;
+};
+
+type SampleScores = {
+  music: number;
+  narrator: number;
+  narrative: number;
 };
 
 type SavedEvaluation = {
   groupId: string;
-  preferredTier: "free" | "premium";
-  rating: number;
-  comment: string;
-  aspects: AspectValues;
+  preferredTier: 'free' | 'premium';
+  free: SampleScores;
+  premium: SampleScores;
 };
 
 type Result = {
@@ -77,7 +76,57 @@ type Result = {
   character: { name: string; src: string; desc: string; tint: string } | null;
 };
 
-const ratingLabels = ["", "خیلی ضعیف", "ضعیف", "متوسط", "خوب", "عالی"];
+const ratingLabels = ['', 'خیلی ضعیف', 'ضعیف', 'متوسط', 'خوب', 'عالی'];
+
+const SCORE_FIELDS: { key: keyof SampleScores; label: string }[] = [
+  { key: 'music', label: 'موسیقی' },
+  { key: 'narrator', label: 'راوی' },
+  { key: 'narrative', label: 'لحن و دیگر ویژگی‌های روایی' },
+];
+
+function emptyScores(): SampleScores {
+  return { music: 0, narrator: 0, narrative: 0 };
+}
+
+function scoresComplete(scores: SampleScores) {
+  return SCORE_FIELDS.every(({ key }) => scores[key] >= 1 && scores[key] <= 5);
+}
+
+function StarRow({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (next: number) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1" dir="ltr">
+      {[1, 2, 3, 4, 5].map((n) => {
+        const active = n <= value;
+        return (
+          <button
+            key={n}
+            type="button"
+            aria-label={`${n} از ۵`}
+            onClick={() => onChange(n)}
+            className="grid h-8 w-8 place-items-center rounded-lg transition hover:bg-[#F3F4F7]"
+          >
+            <Star
+              size={18}
+              fill={active ? 'currentColor' : 'none'}
+              className={active ? 'text-[#F5B942]' : 'text-[#C9CDD6]'}
+            />
+          </button>
+        );
+      })}
+      {value > 0 && (
+        <span className="mr-2 text-[10px] font-bold text-[#667085]" dir="rtl">
+          {ratingLabels[value]}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export default function Stage2Client() {
   const router = useRouter();
@@ -85,39 +134,42 @@ export default function Stage2Client() {
   const [evaluations, setEvaluations] = useState<SavedEvaluation[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [index, setIndex] = useState(0);
-  const [preferredTier, setPreferredTier] = useState<"free" | "premium" | "">("");
-  const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState("");
-  const [aspects, setAspects] = useState<AspectValues>(emptyAspects());
+  const [preferredTier, setPreferredTier] = useState<'free' | 'premium' | ''>('');
+  const [freeScores, setFreeScores] = useState<SampleScores>(emptyScores);
+  const [premiumScores, setPremiumScores] = useState<SampleScores>(emptyScores);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [showResult, setShowResult] = useState(false);
-  const [playingTier, setPlayingTier] = useState<"free" | "premium" | "">("");
+  const [playingTier, setPlayingTier] = useState<'free' | 'premium' | ''>('');
 
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch("/api/stage2");
+        const res = await fetch('/api/stage2');
         if (res.status === 401) {
-          router.replace("/login");
+          router.replace('/login');
           return;
         }
-        if (!res.ok) throw new Error("خطا در دریافت مرحله دوم.");
+        if (!res.ok) throw new Error('خطا در دریافت مرحله دوم.');
         const data = await res.json();
         setGroups(data.groups || []);
         setEvaluations(data.evaluations || []);
         setResult(data.result || null);
         const savedIds = new Set((data.evaluations || []).map((item: SavedEvaluation) => item.groupId));
         const next = (data.groups || []).findIndex((group: CompareGroup) => !savedIds.has(group.id));
-        if (next === -1 && (data.groups || []).length > 0 && (data.evaluations || []).length >= (data.groups || []).length) {
+        if (
+          next === -1 &&
+          (data.groups || []).length > 0 &&
+          (data.evaluations || []).length >= (data.groups || []).length
+        ) {
           setShowResult(true);
           setIndex(Math.max((data.groups || []).length - 1, 0));
         } else {
           setIndex(next === -1 ? 0 : next);
         }
       } catch (e) {
-        const message = e instanceof Error ? e.message : "خطای ناشناخته";
+        const message = e instanceof Error ? e.message : 'خطای ناشناخته';
         setError(message);
         toastError(message);
       } finally {
@@ -135,19 +187,21 @@ export default function Stage2Client() {
 
   useEffect(() => {
     if (!group) return;
-    setPreferredTier(saved?.preferredTier ?? "");
-    setRating(saved?.rating ?? 0);
-    setComment(saved?.comment ?? "");
-    setAspects(saved?.aspects ?? group.aspects);
-    setPlayingTier("");
+    setPreferredTier(saved?.preferredTier ?? '');
+    setFreeScores(saved?.free ?? emptyScores());
+    setPremiumScores(saved?.premium ?? emptyScores());
+    setPlayingTier('');
   }, [group, saved]);
 
   const canSubmit =
-    Boolean(preferredTier) && rating >= 1 && comment.trim().length >= 5 && !submitting;
+    Boolean(preferredTier) &&
+    scoresComplete(freeScores) &&
+    scoresComplete(premiumScores) &&
+    !submitting;
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/");
+    await fetch('/api/auth/logout', { method: 'POST' });
+    router.replace('/');
     router.refresh();
   }
 
@@ -156,33 +210,31 @@ export default function Stage2Client() {
     if (!group || !preferredTier) return;
     setSubmitting(true);
     try {
-      const res = await fetch("/api/stage2", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const res = await fetch('/api/stage2', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           groupId: group.id,
           preferredTier,
-          rating,
-          comment: comment.trim(),
-          aspects,
+          free: freeScores,
+          premium: premiumScores,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "ثبت نظر انجام نشد.");
+      if (!res.ok) throw new Error(data.error || 'ثبت نظر انجام نشد.');
 
       const nextEvaluation: SavedEvaluation = {
         groupId: group.id,
         preferredTier,
-        rating,
-        comment: comment.trim(),
-        aspects,
+        free: freeScores,
+        premium: premiumScores,
       };
       setEvaluations((current) => {
         const without = current.filter((item) => item.groupId !== group.id);
         return [...without, nextEvaluation];
       });
       if (data.result) setResult(data.result);
-      toastSuccess("پاسخ شما ثبت شد.");
+      toastSuccess('پاسخ شما ثبت شد.');
 
       if (data.complete || index >= groups.length - 1) {
         setShowResult(true);
@@ -190,7 +242,7 @@ export default function Stage2Client() {
         setIndex((value) => value + 1);
       }
     } catch (e) {
-      toastError(e instanceof Error ? e.message : "ثبت نظر انجام نشد.");
+      toastError(e instanceof Error ? e.message : 'ثبت نظر انجام نشد.');
     } finally {
       setSubmitting(false);
     }
@@ -224,11 +276,11 @@ export default function Stage2Client() {
     const character = result.character ?? UNKNOWN_CHARACTER;
     const mystery = isUnknownCharacter(character);
     const profileRows: [string, string][] = [
-      ["نام", result.profile.name || "—"],
-      ["نام کاربری", result.profile.username || "—"],
-      ["سن", result.profile.age != null ? String(result.profile.age) : "—"],
-      ["جنسیت", result.profile.genderLabel || genderLabel(result.profile.gender)],
-      ["ژانر محبوب", result.profile.favoriteGenre || "—"],
+      ['نام', result.profile.name || '—'],
+      ['نام کاربری', result.profile.username || '—'],
+      ['سن', result.profile.age != null ? String(result.profile.age) : '—'],
+      ['جنسیت', result.profile.genderLabel || genderLabel(result.profile.gender)],
+      ['ژانر محبوب', result.profile.favoriteGenre || '—'],
     ];
     return (
       <main dir="rtl" className="min-h-screen bg-[radial-gradient(circle_at_top_right,#EEF0FF_0,transparent_30%),#F6F7FB] text-[#1F2937]">
@@ -256,7 +308,7 @@ export default function Stage2Client() {
               <div>
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white/85">
                   <Sparkles size={13} />
-                  {mystery ? "شخصیت صوتی هنوز مشخص نیست" : "شخصیت صوتی شما آماده است"}
+                  {mystery ? 'شخصیت صوتی هنوز مشخص نیست' : 'شخصیت صوتی شما آماده است'}
                 </span>
                 <h1 className="mt-5 text-3xl font-black leading-tight sm:text-4xl">{character.name}</h1>
                 <span className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold ${character.tint}`}>{character.desc}</span>
@@ -362,17 +414,17 @@ export default function Stage2Client() {
                     onClick={() => setIndex(itemIndex)}
                     className={`relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-black transition ${
                       current
-                        ? "bg-[#3949AB] text-white shadow-[0_0_0_4px_rgba(57,73,171,.13)]"
+                        ? 'bg-[#3949AB] text-white shadow-[0_0_0_4px_rgba(57,73,171,.13)]'
                         : done
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "border-2 border-[#D5D8E0] bg-white text-[#9CA3AF]"
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'border-2 border-[#D5D8E0] bg-white text-[#9CA3AF]'
                     }`}
                   >
                     {done && !current ? <Check size={14} strokeWidth={3} /> : itemIndex + 1}
                   </button>
                   {itemIndex < groups.length - 1 && (
                     <div className="mx-1.5 h-1 min-w-3 flex-1 overflow-hidden rounded-full bg-[#E5E7EB]">
-                      <div className="h-full rounded-full bg-[#3949AB]" style={{ width: itemIndex < index || done ? "100%" : "0%" }} />
+                      <div className="h-full rounded-full bg-[#3949AB]" style={{ width: itemIndex < index || done ? '100%' : '0%' }} />
                     </div>
                   )}
                 </div>
@@ -388,42 +440,47 @@ export default function Stage2Client() {
             <Sparkles size={18} />
           </span>
           <div>
-            <h1 className="text-sm font-black text-[#273273] sm:text-base">هر دو نسخه را گوش دهید و مقایسه کنید</h1>
+            <h1 className="text-sm font-black text-[#273273] sm:text-base">هر دو نسخه را گوش دهید، امتیاز دهید، بعد مقایسه کنید</h1>
             <p className="mt-1 text-xs leading-6 text-[#69719A]">
-              نسخه رایگان و ویژه را پشت سر هم بشنوید، بعد بگویید کدام را ترجیح می‌دهید.
+              برای هر نسخه موسیقی، راوی و لحن روایی را امتیاز دهید؛ سپس بگویید کدام را ترجیح می‌دهید.
             </p>
           </div>
         </div>
 
         <section className="overflow-hidden rounded-4xl border border-white bg-white shadow-[0_20px_60px_rgba(31,41,55,.08)]">
           <div className="relative overflow-hidden bg-linear-to-l from-[#1D2458] via-[#3949AB] to-[#6977DB] p-5 text-white md:p-8">
-            <div className="relative">
-              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-bold text-white/80">
-                {group.genre.name}
-              </span>
-              <h2 className="mt-4 text-2xl font-black leading-9 sm:text-3xl">{group.title}</h2>
-              {group.description && <p className="mt-3 max-w-2xl text-xs leading-6 text-white/60">{group.description}</p>}
-            </div>
+            <h2 className="text-2xl font-black leading-9 sm:text-3xl">{group.title}</h2>
           </div>
 
           <div className="grid gap-4 border-b border-[#EEF0F4] bg-[#F8F9FC] p-5 md:grid-cols-2 md:p-7">
             {([
-              { key: "free" as const, track: group.free, label: "نسخه رایگان", icon: Headphones, tone: "bg-[#EEF0FF] text-[#3949AB]", ring: preferredTier === "free" },
-              { key: "premium" as const, track: group.premium, label: "نسخه ویژه", icon: Crown, tone: "bg-amber-50 text-amber-700", ring: preferredTier === "premium" },
-            ]).map(({ key, track, label, icon: Icon, tone, ring }) => (
-              <div
-                key={key}
-                className={`rounded-3xl border bg-white p-4 shadow-sm transition ${
-                  ring ? "border-[#3949AB] shadow-[0_10px_28px_rgba(57,73,171,.12)]" : "border-[#E4E7ED]"
-                }`}
-              >
+              {
+                key: 'free' as const,
+                track: group.free,
+                label: 'نسخه رایگان',
+                icon: Headphones,
+                tone: 'bg-[#EEF0FF] text-[#3949AB]',
+                scores: freeScores,
+                setScores: setFreeScores,
+              },
+              {
+                key: 'premium' as const,
+                track: group.premium,
+                label: 'نسخه ویژه',
+                icon: Crown,
+                tone: 'bg-amber-50 text-amber-700',
+                scores: premiumScores,
+                setScores: setPremiumScores,
+              },
+            ]).map(({ key, track, label, icon: Icon, tone, scores, setScores }) => (
+              <div key={key} className="rounded-3xl border border-[#E4E7ED] bg-white p-4 shadow-sm">
                 <div className="mb-3 flex items-center gap-3">
                   <span className={`grid h-10 w-10 place-items-center rounded-xl ${tone}`}>
-                    <Icon size={18} className={playingTier === key ? "animate-pulse" : ""} />
+                    <Icon size={18} className={playingTier === key ? 'animate-pulse' : ''} />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-black">{label}</p>
-                    <p className="mt-0.5 text-[11px] text-[#98A2B3]">{playingTier === key ? "در حال پخش..." : "برای مقایسه پخش کنید"}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-[#98A2B3]">{track.title}</p>
                   </div>
                 </div>
                 <audio
@@ -433,29 +490,42 @@ export default function Stage2Client() {
                   className="h-11 w-full"
                   src={track.audioUrl}
                   onPlay={() => setPlayingTier(key)}
-                  onPause={() => setPlayingTier((current) => (current === key ? "" : current))}
-                  onEnded={() => setPlayingTier((current) => (current === key ? "" : current))}
+                  onPause={() => setPlayingTier((current) => (current === key ? '' : current))}
+                  onEnded={() => setPlayingTier((current) => (current === key ? '' : current))}
                 />
+                <div className="mt-4 space-y-3 border-t border-[#EEF0F4] pt-4">
+                  {SCORE_FIELDS.map(({ key: field, label: fieldLabel }) => (
+                    <div key={field} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+                      <span className="text-xs font-bold text-[#344054]">{fieldLabel}</span>
+                      <StarRow
+                        value={scores[field]}
+                        onChange={(next) => setScores((prev) => ({ ...prev, [field]: next }))}
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
 
-          <div className="border-b border-[#EEF0F4] p-5 md:p-8">
+          <div className="p-5 md:p-8">
             <div className="mb-5 flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#EEF0FF] text-[#3949AB]"><AudioLines size={19} /></span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#EEF0FF] text-[#3949AB]">
+                <AudioLines size={19} />
+              </span>
               <div>
                 <h3 className="text-base font-black sm:text-lg">کدام نسخه را ترجیح می‌دهید؟</h3>
-                <p className="mt-1 text-sm text-[#9CA3AF]">پس از شنیدن هر دو، انتخاب کنید.</p>
+                <p className="mt-1 text-sm text-[#9CA3AF]">پس از امتیازدهی به هر دو نسخه، انتخاب کنید.</p>
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => setPreferredTier("free")}
+                onClick={() => setPreferredTier('free')}
                 className={`rounded-2xl border px-4 py-4 text-right transition ${
-                  preferredTier === "free"
-                    ? "border-[#3949AB] bg-[#EEF0FF] shadow-[0_8px_22px_rgba(57,73,171,.12)]"
-                    : "border-[#E7E9EF] bg-white hover:border-[#C7CBE0]"
+                  preferredTier === 'free'
+                    ? 'border-[#3949AB] bg-[#EEF0FF] shadow-[0_8px_22px_rgba(57,73,171,.12)]'
+                    : 'border-[#E7E9EF] bg-white hover:border-[#C7CBE0]'
                 }`}
               >
                 <span className="flex items-center gap-2 text-sm font-black text-[#111827]">
@@ -465,11 +535,11 @@ export default function Stage2Client() {
               </button>
               <button
                 type="button"
-                onClick={() => setPreferredTier("premium")}
+                onClick={() => setPreferredTier('premium')}
                 className={`rounded-2xl border px-4 py-4 text-right transition ${
-                  preferredTier === "premium"
-                    ? "border-amber-500 bg-amber-50 shadow-[0_8px_22px_rgba(245,158,11,.14)]"
-                    : "border-[#E7E9EF] bg-white hover:border-[#C7CBE0]"
+                  preferredTier === 'premium'
+                    ? 'border-amber-500 bg-amber-50 shadow-[0_8px_22px_rgba(245,158,11,.14)]'
+                    : 'border-[#E7E9EF] bg-white hover:border-[#C7CBE0]'
                 }`}
               >
                 <span className="flex items-center gap-2 text-sm font-black text-[#111827]">
@@ -477,88 +547,6 @@ export default function Stage2Client() {
                   نسخه ویژه بهتر است
                 </span>
               </button>
-            </div>
-          </div>
-
-          <div className="border-b border-[#EEF0F4] p-5 md:p-8">
-            <div className="mb-5 flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-500"><Star size={19} /></span>
-              <div>
-                <h3 className="text-base font-black sm:text-lg">امتیاز کلی این مقایسه</h3>
-                <p className="mt-1 text-sm text-[#9CA3AF]">تجربه شنیدن و مقایسه‌تان را امتیاز دهید.</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-5 gap-1.5 sm:gap-3" dir="ltr">
-              {[1, 2, 3, 4, 5].map((n) => {
-                const active = n === rating;
-                return (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setRating(n)}
-                    className={`group flex min-h-20 flex-col items-center justify-center rounded-2xl border transition-all ${
-                      active ? "border-[#3949AB] bg-[#EEF0FF]" : "border-[#E7E9EF] bg-white hover:bg-[#FAFAFC]"
-                    }`}
-                  >
-                    <Star size={22} fill={active ? "currentColor" : "none"} className={active ? "text-[#F5B942]" : "text-[#C9CDD6]"} />
-                    <span className={`mt-1.5 hidden text-[10px] font-bold sm:block ${active ? "text-[#3949AB]" : "text-[#9CA3AF]"}`}>{ratingLabels[n]}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="border-b border-[#EEF0F4] p-5 md:p-8">
-            <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-600"><SlidersHorizontal size={19} /></span>
-              <div>
-                <h3 className="text-base font-black sm:text-lg">ویژگی‌های نسخه ترجیحی</h3>
-                <p className="mt-1 text-sm leading-6 text-[#9CA3AF]">بر اساس نسخه‌ای که انتخاب کردید تنظیم کنید.</p>
-              </div>
-            </div>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {AUDIO_ASPECTS.map((aspect) => (
-                <label key={aspect.key} className="block rounded-2xl border border-[#E8EAF0] bg-[#FAFBFC] p-4">
-                  <div className="mb-3 flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#344054]">{aspect.label}</span>
-                    <span className="rounded-md bg-white px-2 py-1 font-black tabular-nums text-[#3949AB] shadow-sm">{aspects[aspect.key]}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={aspects[aspect.key]}
-                    onChange={(e) => setAspects((prev) => ({ ...prev, [aspect.key]: Number(e.target.value) }))}
-                    className="h-2 w-full cursor-pointer accent-[#3949AB]"
-                  />
-                  <div className="mt-2 flex justify-between text-[11px] font-medium text-[#98A2B3]">
-                    <span>{aspect.low}</span>
-                    <span>{aspect.high}</span>
-                  </div>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-5 md:p-8">
-            <div className="rounded-3xl border border-[#ECEEF3] bg-[#F8F9FC] p-4 sm:p-6">
-              <div className="flex items-start gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-600"><MessageSquareText size={19} /></span>
-                <div>
-                  <label htmlFor="stage2-comment" className="text-base font-black sm:text-lg">تفاوت این دو نسخه را بنویسید</label>
-                  <p className="mt-1 text-sm leading-6 text-[#8B919D]">چه چیزی باعث شد یکی را به دیگری ترجیح دهید؟</p>
-                </div>
-              </div>
-              <textarea
-                id="stage2-comment"
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                minLength={5}
-                maxLength={3000}
-                rows={5}
-                placeholder="مثلاً: نسخه ویژه مکث‌های طبیعی‌تری داشت و احساس صمیمیت بیشتری می‌داد..."
-                className="mt-4 w-full resize-none rounded-2xl border border-[#E4E7ED] bg-white p-4 text-sm leading-8 outline-none focus:border-[#3949AB] focus:ring-4 focus:ring-[#3949AB]/10"
-              />
             </div>
           </div>
 
