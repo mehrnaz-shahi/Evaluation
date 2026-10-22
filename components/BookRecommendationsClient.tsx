@@ -264,7 +264,7 @@ export default function BookRecommendationsClient() {
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-3 rounded-full bg-white px-6 py-3 text-xs font-black text-black transition hover:scale-[1.03]"
+                className="inline-flex items-center gap-3 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-xs font-black text-white transition hover:bg-white/15"
               >
                 پیدا کردن پیشنهاد من
                 <Arrow direction="left" />

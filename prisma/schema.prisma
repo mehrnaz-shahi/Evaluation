@@ -30,6 +30,7 @@ model Participant {
   assignments          ParticipantAssignment[]
   stage2GroupAssignments ParticipantStage2GroupAssignment[]
   stage2Evaluations    Stage2Evaluation[]
+  bookRecommendations  ParticipantBookRecommendation[]
   voiceCharacter       String?
 }
 
@@ -189,4 +190,20 @@ model SuggestedBook {
 
   @@index([isActive, order])
   @@index([characterName, isActive, order])
+}
+
+model ParticipantBookRecommendation {
+  id            String      @id @default(cuid())
+  participantId String
+  name          String
+  translator    String?
+  url           String?
+  description   String?
+  order         Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@unique([participantId, order])
+  @@index([participantId, order])
 }

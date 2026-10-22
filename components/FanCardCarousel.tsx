@@ -11,6 +11,8 @@ export type FanCardItem = {
   image: string;
   tintClass: string;
   glowClass: string;
+  /** When set, dim cards that are not the user's matched character. */
+  ownership?: "owned" | "other";
 };
 
 type FanMetrics = {
@@ -283,8 +285,16 @@ export default function FanCardCarousel({
               }}
             >
               <article
-                className={`flex h-full flex-col overflow-hidden rounded-[28px] border border-white/70 bg-white text-right shadow-[0_18px_40px_rgba(31,41,55,0.12)] transition-shadow duration-300 ${
-                  isActive ? `shadow-[0_28px_55px_rgba(31,41,55,0.2)] ${item.glowClass}` : ""
+                className={`flex h-full flex-col overflow-hidden rounded-[28px] border bg-white text-right shadow-[0_18px_40px_rgba(31,41,55,0.12)] transition-all duration-300 ${
+                  item.ownership === "other"
+                    ? "border-[#E5E7EB] opacity-45 grayscale"
+                    : "border-white/70"
+                } ${
+                  isActive
+                    ? item.ownership === "owned"
+                      ? `opacity-100 grayscale-0 shadow-[0_28px_55px_rgba(31,41,55,0.28)] ring-2 ring-[#3949AB]/40 ${item.glowClass}`
+                      : `shadow-[0_28px_55px_rgba(31,41,55,0.2)] ${item.glowClass}`
+                    : ""
                 }`}
                 dir="rtl"
               >
@@ -305,7 +315,13 @@ export default function FanCardCarousel({
                 </div>
                 <div className="bg-white px-4 pt-3 pb-4">
                   {item.tag && (
-                    <span className="inline-flex rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[10px] font-bold text-[#667085]">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        item.ownership === "owned"
+                          ? "bg-[#3949AB] text-white"
+                          : "bg-[#F3F4F6] text-[#667085]"
+                      }`}
+                    >
                       {item.tag}
                     </span>
                   )}

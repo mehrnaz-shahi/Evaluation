@@ -7,6 +7,7 @@ import {
   AUDIO_ASPECTS,
   DISPLAY_CHARACTERS,
   UNKNOWN_CHARACTER,
+  getVoiceCharacter,
   isUnknownCharacter,
   preferenceSummary,
 } from "@/lib/characters";
@@ -49,25 +50,49 @@ const accents: Record<string, { tint: string; glow: string; panel: string }> = {
   },
 };
 
-export default function CharactersClient() {
-  const [activeIndex, setActiveIndex] = useState(0);
+export default function CharactersClient({
+  userCharacter = null,
+}: {
+  userCharacter?: string | null;
+}) {
+  const matchedCharacter = getVoiceCharacter(userCharacter);
+  const hasUserCharacter = Boolean(matchedCharacter);
+
+  const initialIndex = useMemo(() => {
+    if (!matchedCharacter) {
+      return DISPLAY_CHARACTERS.findIndex((item) => item.name === UNKNOWN_CHARACTER.name);
+    }
+    const index = DISPLAY_CHARACTERS.findIndex((item) => item.name === matchedCharacter.name);
+    return index >= 0 ? index : 0;
+  }, [matchedCharacter]);
+
+  const [activeIndex, setActiveIndex] = useState(Math.max(0, initialIndex));
   const character = DISPLAY_CHARACTERS[activeIndex] ?? UNKNOWN_CHARACTER;
   const accent = accents[character.name] ?? accents.Unknown;
   const summary = useMemo(() => preferenceSummary(character.ideal), [character]);
   const mystery = isUnknownCharacter(character);
+  const isUsersCharacter = hasUserCharacter && character.name === matchedCharacter?.name;
 
   const cards = useMemo(
     () =>
-      DISPLAY_CHARACTERS.map((item) => ({
-        id: item.name,
-        title: item.name,
-        subtitle: item.desc,
-        tag: item.name === UNKNOWN_CHARACTER.name ? "شخصیت مرموز" : "شخصیت صوتی",
-        image: item.src,
-        tintClass: accents[item.name]?.tint ?? "from-slate-100 to-white",
-        glowClass: accents[item.name]?.glow ?? "",
-      })),
-    [],
+      DISPLAY_CHARACTERS.map((item) => {
+        const isOwned = hasUserCharacter && item.name === matchedCharacter?.name;
+        return {
+          id: item.name,
+          title: item.name,
+          subtitle: item.desc,
+          tag: isOwned
+            ? "شخصیت تو"
+            : item.name === UNKNOWN_CHARACTER.name
+              ? "شخصیت مرموز"
+              : "شخصیت صوتی",
+          image: item.src,
+          tintClass: accents[item.name]?.tint ?? "from-slate-100 to-white",
+          glowClass: accents[item.name]?.glow ?? "",
+          ownership: hasUserCharacter ? (isOwned ? ("owned" as const) : ("other" as const)) : undefined,
+        };
+      }),
+    [hasUserCharacter, matchedCharacter],
   );
 
   return (
@@ -106,9 +131,9 @@ export default function CharactersClient() {
         </p>
         <h1 className="mt-2 text-2xl font-bold leading-snug sm:text-3xl">شخصیت‌های صوتی</h1>
         <p className="mt-3 max-w-2xl text-sm leading-7 text-[#4B5563]">
-          شش سبک شنیداری، به‌علاوه یک شخصیت ناشناس برای وقتی که هنوز معلوم نیست
-          صدایت به کدام‌شان نزدیک است. کارت را بکشید، روی آن بزنید یا از دکمه‌ها
-          استفاده کنید؛ ارزیابی بعداً جای علامت سؤال را پر می‌کند.
+          {hasUserCharacter
+            ? `شخصیت صوتی تو «${matchedCharacter?.name}» است؛ کارت فعال را ببین و بقیه را مقایسه کن.`
+            : "شش سبک شنیداری، به‌علاوه یک شخصیت ناشناس برای وقتی که هنوز معلوم نیست صدایت به کدام‌شان نزدیک است. کارت را بکشید، روی آن بزنید یا از دکمه‌ها استفاده کنید؛ ارزیابی بعداً جای علامت سؤال را پر می‌کند."}
         </p>
 
         <section className="mt-6 rounded-[2rem] border border-[#E8EAF0] bg-white px-3 py-6 shadow-[0_12px_40px_rgba(31,41,55,0.05)] sm:px-6">
@@ -116,20 +141,34 @@ export default function CharactersClient() {
             items={cards}
             activeIndex={activeIndex}
             onActiveChange={setActiveIndex}
-            focusId={UNKNOWN_CHARACTER.name}
+            focusId={matchedCharacter?.name ?? UNKNOWN_CHARACTER.name}
           />
         </section>
 
         <section className="mt-8 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="rounded-3xl border border-[#E8EAF0] bg-white p-6 shadow-sm">
-            <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${character.tint}`}>
-              {character.name}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${character.tint}`}>
+                {character.name}
+              </span>
+              {isUsersCharacter && (
+                <span className="inline-flex rounded-full bg-[#3949AB] px-3 py-1 text-xs font-bold text-white">
+                  شخصیت تو
+                </span>
+              )}
+              {hasUserCharacter && !isUsersCharacter && !mystery && (
+                <span className="inline-flex rounded-full bg-[#F3F4F6] px-3 py-1 text-xs font-bold text-[#667085]">
+                  غیرفعال
+                </span>
+              )}
+            </div>
             <h2 className="mt-3 text-xl font-black">{character.desc}</h2>
             <p className="mt-3 text-sm leading-7 text-[#6B7280]">
               {mystery
                 ? "این کارت مال وقتی است که شخصیت صوتی‌ات هنوز پیدا نشده. بعد از ارزیابی، یکی از شش شخصیت جای این علامت سؤال را می‌گیرد."
-                : "این شخصیت نماینده یکی از سبک‌های صوتی پژوهش است. ویژگی‌های زیر از روی لحن، سرعت، انرژی، حالت صدا و موسیقی این کاراکتر آمده‌اند."}
+                : isUsersCharacter
+                  ? "این همان شخصیت صوتی‌ای است که با سبک شنیداری تو هم‌خوان شده؛ پیشنهادهای کتاب بر اساس همین کارت ساخته می‌شوند."
+                  : "این شخصیت نماینده یکی از سبک‌های صوتی پژوهش است. ویژگی‌های زیر از روی لحن، سرعت، انرژی، حالت صدا و موسیقی این کاراکتر آمده‌اند."}
             </p>
           </div>
 
@@ -175,12 +214,21 @@ export default function CharactersClient() {
         </p>
 
         <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-          <Link
-            href="/login"
-            className="inline-flex w-full items-center justify-center rounded-2xl bg-[#FF6B5E] px-7 py-3 text-sm font-bold text-white hover:bg-[#F45F53] sm:w-auto"
-          >
-            شروع ارزیابی
-          </Link>
+          {hasUserCharacter ? (
+            <Link
+              href="/recommendations"
+              className="inline-flex w-full items-center justify-center rounded-2xl bg-[#FF6B5E] px-7 py-3 text-sm font-bold text-white hover:bg-[#F45F53] sm:w-auto"
+            >
+              پیشنهادهای کتاب من
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex w-full items-center justify-center rounded-2xl bg-[#FF6B5E] px-7 py-3 text-sm font-bold text-white hover:bg-[#F45F53] sm:w-auto"
+            >
+              شروع ارزیابی
+            </Link>
+          )}
           <Link
             href="/"
             className="inline-flex w-full items-center justify-center rounded-2xl border border-[#E5E7EB] bg-white px-7 py-3 text-sm font-bold text-[#1F2937] sm:w-auto"
