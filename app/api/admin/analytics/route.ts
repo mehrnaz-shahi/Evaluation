@@ -60,7 +60,8 @@ export async function GET() {
         mood: true,
         music: true,
         createdAt: true,
-        sample: { select: { id: true, title: true } },
+        preferredTier: true,
+        group: { select: { id: true, title: true } },
       },
     }),
     prisma.participant.findMany({
@@ -81,7 +82,7 @@ export async function GET() {
         isActive: true,
         stage: true,
         genre: { select: { name: true } },
-        _count: { select: { evaluations: true, stage2Evaluations: true } },
+        _count: { select: { evaluations: true } },
       },
     }),
     prisma.genre.findMany({
@@ -234,7 +235,7 @@ export async function GET() {
         genre: sample.genre.name,
         stage: sample.stage,
         evaluations: sample._count.evaluations,
-        stage2Evaluations: sample._count.stage2Evaluations,
+        stage2Evaluations: 0,
       }))
       .sort((a, b) => b.evaluations - a.evaluations)
       .slice(0, 10),

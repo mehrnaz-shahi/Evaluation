@@ -78,10 +78,30 @@ export type RestoreBackup = {
       createdAt: string;
       updatedAt: string;
     }>;
+    stage2Groups: Array<{
+      id: string;
+      title: string;
+      description: string | null;
+      order: number;
+      isActive: boolean;
+      genreId: string;
+      freeSampleId: string;
+      premiumSampleId: string;
+      createdAt: string;
+      updatedAt: string;
+    }>;
+    stage2GroupAssignments: Array<{
+      id: string;
+      participantId: string;
+      groupId: string;
+      sortOrder: number;
+      createdAt: string;
+    }>;
     stage2Evaluations: Array<{
       id: string;
       participantId: string;
-      sampleId: string;
+      groupId: string;
+      preferredTier: string;
       rating: number;
       comment: string;
       tone: number;
@@ -125,6 +145,8 @@ export async function collectDatabaseBackup() {
     audiobookSamples,
     participantAssignments,
     evaluations,
+    stage2Groups,
+    stage2GroupAssignments,
     stage2Evaluations,
   ] = await Promise.all([
     prisma.genre.findMany({ orderBy: { name: 'asc' } }),
@@ -133,6 +155,8 @@ export async function collectDatabaseBackup() {
     prisma.audiobookSample.findMany({ orderBy: [{ order: 'asc' }, { title: 'asc' }] }),
     prisma.participantAssignment.findMany({ orderBy: [{ participantId: 'asc' }, { sortOrder: 'asc' }] }),
     prisma.evaluation.findMany({ orderBy: { createdAt: 'asc' } }),
+    prisma.stage2Group.findMany({ orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] }),
+    prisma.participantStage2GroupAssignment.findMany({ orderBy: [{ participantId: 'asc' }, { sortOrder: 'asc' }] }),
     prisma.stage2Evaluation.findMany({ orderBy: { createdAt: 'asc' } }),
   ]);
 
@@ -212,10 +236,30 @@ export async function collectDatabaseBackup() {
         createdAt: requiredIso(row.createdAt),
         updatedAt: requiredIso(row.updatedAt),
       })),
+      stage2Groups: stage2Groups.map((row) => ({
+        id: row.id,
+        title: row.title,
+        description: row.description,
+        order: row.order,
+        isActive: row.isActive,
+        genreId: row.genreId,
+        freeSampleId: row.freeSampleId,
+        premiumSampleId: row.premiumSampleId,
+        createdAt: requiredIso(row.createdAt),
+        updatedAt: requiredIso(row.updatedAt),
+      })),
+      stage2GroupAssignments: stage2GroupAssignments.map((row) => ({
+        id: row.id,
+        participantId: row.participantId,
+        groupId: row.groupId,
+        sortOrder: row.sortOrder,
+        createdAt: requiredIso(row.createdAt),
+      })),
       stage2Evaluations: stage2Evaluations.map((row) => ({
         id: row.id,
         participantId: row.participantId,
-        sampleId: row.sampleId,
+        groupId: row.groupId,
+        preferredTier: row.preferredTier,
         rating: row.rating,
         comment: row.comment,
         tone: row.tone,
@@ -246,6 +290,8 @@ export async function collectDatabaseBackup() {
       audiobookSamples: restore.tables.audiobookSamples.length,
       participantAssignments: restore.tables.participantAssignments.length,
       evaluations: restore.tables.evaluations.length,
+      stage2Groups: restore.tables.stage2Groups.length,
+      stage2GroupAssignments: restore.tables.stage2GroupAssignments.length,
       stage2Evaluations: restore.tables.stage2Evaluations.length,
     },
     sections: {
@@ -320,10 +366,28 @@ export async function collectDatabaseBackup() {
         'تاریخ ایجاد': row.createdAt,
         'آخرین بروزرسانی': row.updatedAt,
       })),
+      'گروه‌های مقایسه مرحله دوم': restore.tables.stage2Groups.map((row) => ({
+        شناسه: row.id,
+        عنوان: row.title,
+        توضیحات: row.description,
+        'شناسه ژانر': row.genreId,
+        'نمونه رایگان': row.freeSampleId,
+        'نمونه ویژه': row.premiumSampleId,
+        فعال: row.isActive ? 'بله' : 'خیر',
+        'تاریخ ایجاد': row.createdAt,
+      })),
+      'تخصیص گروه‌های مرحله دوم': restore.tables.stage2GroupAssignments.map((row) => ({
+        شناسه: row.id,
+        'شناسه کاربر': row.participantId,
+        'شناسه گروه': row.groupId,
+        ترتیب: row.sortOrder,
+        'تاریخ ایجاد': row.createdAt,
+      })),
       'ارزیابی‌های مرحله دوم': restore.tables.stage2Evaluations.map((row) => ({
         شناسه: row.id,
         'شناسه کاربر': row.participantId,
-        'شناسه نمونه': row.sampleId,
+        'شناسه گروه': row.groupId,
+        'نسخه ترجیحی': row.preferredTier === 'premium' ? 'ویژه' : 'رایگان',
         امتیاز: row.rating,
         نظر: row.comment,
         لحن: row.tone,
@@ -371,6 +435,12 @@ export function parseRestoreBackup(input: unknown): RestoreBackup {
       throw new Error(`جدول ${key} در فایل پشتیبان موجود نیست.`);
     }
   }
+  if (tables.stage2Groups != null && !Array.isArray(tables.stage2Groups)) {
+    throw new Error('جدول stage2Groups در فایل پشتیبان معتبر نیست.');
+  }
+  if (tables.stage2GroupAssignments != null && !Array.isArray(tables.stage2GroupAssignments)) {
+    throw new Error('جدول stage2GroupAssignments در فایل پشتیبان معتبر نیست.');
+  }
 
   return {
     version: BACKUP_VERSION,
@@ -383,6 +453,8 @@ export function parseRestoreBackup(input: unknown): RestoreBackup {
       audiobookSamples: tables.audiobookSamples,
       participantAssignments: tables.participantAssignments,
       evaluations: tables.evaluations,
+      stage2Groups: tables.stage2Groups || [],
+      stage2GroupAssignments: tables.stage2GroupAssignments || [],
       stage2Evaluations: tables.stage2Evaluations,
     },
   };
@@ -564,13 +636,62 @@ export async function restoreDatabaseBackup(backup: RestoreBackup) {
       });
     }
 
+    for (const row of tables.stage2Groups || []) {
+      await tx.stage2Group.upsert({
+        where: { id: row.id },
+        create: {
+          id: row.id,
+          title: row.title,
+          description: row.description,
+          order: row.order,
+          isActive: row.isActive,
+          genreId: row.genreId,
+          freeSampleId: row.freeSampleId,
+          premiumSampleId: row.premiumSampleId,
+          createdAt: requiredDate(row.createdAt),
+          updatedAt: requiredDate(row.updatedAt),
+        },
+        update: {
+          title: row.title,
+          description: row.description,
+          order: row.order,
+          isActive: row.isActive,
+          genreId: row.genreId,
+          freeSampleId: row.freeSampleId,
+          premiumSampleId: row.premiumSampleId,
+          createdAt: requiredDate(row.createdAt),
+          updatedAt: requiredDate(row.updatedAt),
+        },
+      });
+    }
+
+    for (const row of tables.stage2GroupAssignments || []) {
+      await tx.participantStage2GroupAssignment.upsert({
+        where: { id: row.id },
+        create: {
+          id: row.id,
+          participantId: row.participantId,
+          groupId: row.groupId,
+          sortOrder: row.sortOrder,
+          createdAt: requiredDate(row.createdAt),
+        },
+        update: {
+          participantId: row.participantId,
+          groupId: row.groupId,
+          sortOrder: row.sortOrder,
+          createdAt: requiredDate(row.createdAt),
+        },
+      });
+    }
+
     for (const row of tables.stage2Evaluations) {
       await tx.stage2Evaluation.upsert({
         where: { id: row.id },
         create: {
           id: row.id,
           participantId: row.participantId,
-          sampleId: row.sampleId,
+          groupId: row.groupId,
+          preferredTier: row.preferredTier,
           rating: row.rating,
           comment: row.comment,
           tone: row.tone,
@@ -583,7 +704,8 @@ export async function restoreDatabaseBackup(backup: RestoreBackup) {
         },
         update: {
           participantId: row.participantId,
-          sampleId: row.sampleId,
+          groupId: row.groupId,
+          preferredTier: row.preferredTier,
           rating: row.rating,
           comment: row.comment,
           tone: row.tone,
@@ -605,6 +727,8 @@ export async function restoreDatabaseBackup(backup: RestoreBackup) {
     audiobookSamples: tables.audiobookSamples.length,
     participantAssignments: tables.participantAssignments.length,
     evaluations: tables.evaluations.length,
+    stage2Groups: (tables.stage2Groups || []).length,
+    stage2GroupAssignments: (tables.stage2GroupAssignments || []).length,
     stage2Evaluations: tables.stage2Evaluations.length,
   };
 }

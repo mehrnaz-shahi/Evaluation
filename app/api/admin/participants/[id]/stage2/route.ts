@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
-import {
-  getStage2Samples,
-  listStage2AssignmentOptions,
-  setStage2Assignments,
-} from '@/lib/assignments';
-import { withPlayableAudioMany } from '@/lib/audio';
 import { STAGE2_SAMPLE_COUNT } from '@/lib/sample-stage';
+import {
+  getAssignedStage2Groups,
+  listActiveStage2Groups,
+  setStage2GroupAssignments,
+  withPlayableGroupAudioMany,
+} from '@/lib/stage2-groups';
 
 export const runtime = 'nodejs';
 
@@ -29,16 +29,16 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   if (!participant) return NextResponse.json({ error: 'کاربر پیدا نشد.' }, { status: 404 });
 
   const [assigned, options] = await Promise.all([
-    getStage2Samples(participant.id),
-    listStage2AssignmentOptions(),
+    getAssignedStage2Groups(participant.id),
+    listActiveStage2Groups(),
   ]);
 
   return NextResponse.json({
     participant,
     recommendedCount: STAGE2_SAMPLE_COUNT,
-    assignedSampleIds: assigned.map((sample) => sample.id),
-    assigned: await withPlayableAudioMany(assigned),
-    options: await withPlayableAudioMany(options),
+    assignedGroupIds: assigned.map((group) => group.id),
+    assigned: await withPlayableGroupAudioMany(assigned),
+    options: await withPlayableGroupAudioMany(options),
   });
 }
 
@@ -52,25 +52,26 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const participant = await findParticipant(id);
   if (!participant) return NextResponse.json({ error: 'کاربر پیدا نشد.' }, { status: 404 });
 
-  let body: { sampleIds?: unknown };
+  let body: { groupIds?: unknown; sampleIds?: unknown };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'درخواست معتبر نیست.' }, { status: 400 });
   }
 
-  if (!Array.isArray(body.sampleIds) || body.sampleIds.some((item) => typeof item !== 'string')) {
-    return NextResponse.json({ error: 'لیست نمونه‌ها معتبر نیست.' }, { status: 400 });
+  const rawIds = body.groupIds ?? body.sampleIds;
+  if (!Array.isArray(rawIds) || rawIds.some((item) => typeof item !== 'string')) {
+    return NextResponse.json({ error: 'لیست گروه‌ها معتبر نیست.' }, { status: 400 });
   }
 
   try {
-    const assigned = await setStage2Assignments(participant.id, body.sampleIds as string[]);
+    const assigned = await setStage2GroupAssignments(participant.id, rawIds as string[]);
     return NextResponse.json({
       ok: true,
-      assignedSampleIds: assigned.map((sample) => sample.id),
-      assigned: await withPlayableAudioMany(assigned),
+      assignedGroupIds: assigned.map((group) => group.id),
+      assigned: await withPlayableGroupAudioMany(assigned),
       message: assigned.length
-        ? `${assigned.length} نمونه برای مرحله دوم این کاربر ذخیره شد.`
+        ? `${assigned.length} گروه مقایسه برای مرحله دوم این کاربر ذخیره شد.`
         : 'تخصیص مرحله دوم این کاربر پاک شد.',
     });
   } catch (error) {

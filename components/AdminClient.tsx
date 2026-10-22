@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { genderLabel } from "@/lib/profile";
-import { PERSONAL_STAGE, STAGE2_SAMPLE_COUNT } from "@/lib/sample-stage";
+import { STAGE2_SAMPLE_COUNT } from "@/lib/sample-stage";
 import AdminShell from "@/components/AdminShell";
 import ConfirmModal from "@/components/ConfirmModal";
 import ModalShell from "@/components/ModalShell";
@@ -66,10 +66,10 @@ type SampleRow = {
 type Stage2Option = {
   id: string;
   title: string;
-  author: string | null;
-  narrator: string | null;
-  audioUrl: string;
+  description: string | null;
   genre: { id: string; name: string };
+  freeSample: { id: string; title: string; audioUrl: string };
+  premiumSample: { id: string; title: string; audioUrl: string };
 };
 
 type ParticipantRow = {
@@ -299,7 +299,7 @@ export default function AdminClient() {
         if (!response.ok) return;
         const data = await response.json();
         if (cancelled) return;
-        setStage2AssignedCount((data.assignedSampleIds || []).length);
+        setStage2AssignedCount((data.assignedGroupIds || data.assignedSampleIds || []).length);
       } catch {
         if (!cancelled) setStage2AssignedCount(0);
       }
@@ -428,27 +428,13 @@ export default function AdminClient() {
     };
   }
 
-  const stage2Pool = useMemo(() => {
-    if (stage2Options.length > 0) return stage2Options;
-    return samples
-      .filter(
-        (sample) => sample.isActive && (sample.stage ?? 1) === PERSONAL_STAGE,
-      )
-      .map((sample) => ({
-        id: sample.id,
-        title: sample.title,
-        author: sample.author,
-        narrator: sample.narrator,
-        audioUrl: sample.audioUrl,
-        genre: sample.genre,
-      }));
-  }, [samples, stage2Options]);
+  const stage2Pool = stage2Options;
 
-  function toggleStage2Sample(sampleId: string) {
+  function toggleStage2Sample(groupId: string) {
     setStage2SelectedIds((current) =>
-      current.includes(sampleId)
-        ? current.filter((id) => id !== sampleId)
-        : [...current, sampleId],
+      current.includes(groupId)
+        ? current.filter((id) => id !== groupId)
+        : [...current, groupId],
     );
   }
 
@@ -466,9 +452,9 @@ export default function AdminClient() {
       }
       if (!response.ok) throw new Error("خطا در دریافت نمونه‌های مرحله دوم.");
       const data = await response.json();
-      setStage2Options(data.options || []);
-      setStage2SelectedIds(data.assignedSampleIds || []);
-      setStage2AssignedCount((data.assignedSampleIds || []).length);
+        setStage2Options(data.options || []);
+        setStage2SelectedIds(data.assignedGroupIds || data.assignedSampleIds || []);
+        setStage2AssignedCount((data.assignedGroupIds || data.assignedSampleIds || []).length);
     } catch (e) {
       toastError(
         e instanceof Error ? e.message : "خطا در دریافت نمونه‌های مرحله دوم.",
@@ -493,7 +479,7 @@ export default function AdminClient() {
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sampleIds: stage2SelectedIds }),
+          body: JSON.stringify({ groupIds: stage2SelectedIds }),
         },
       );
       const data = await response.json().catch(() => ({ error: "" }));
@@ -503,7 +489,7 @@ export default function AdminClient() {
       }
       if (!response.ok)
         throw new Error(data.error || "ذخیره تخصیص مرحله دوم انجام نشد.");
-      const savedIds = data.assignedSampleIds || stage2SelectedIds;
+      const savedIds = data.assignedGroupIds || stage2SelectedIds;
       setStage2SelectedIds(savedIds);
       setStage2AssignedCount(savedIds.length);
       setStage2ModalOpen(false);
@@ -1330,12 +1316,12 @@ export default function AdminClient() {
               STAGE 2 AUDIO
             </p>
             <h2 className="mt-1 text-lg font-black text-[#1D2939]">
-              تخصیص صوت مرحله دوم
+              تخصیص گروه مقایسه مرحله دوم
             </h2>
             <p className="mt-2 text-xs leading-6 text-[#667085]">
-              نمونه‌های مرحله دوم را انتخاب کنید تا فقط برای «
+              گروه‌های رایگان/ویژه را برای «
               {selectedUser?.username || selectedUser?.name || "این کاربر"}»
-              نمایش داده شوند. پیشنهاد: {STAGE2_SAMPLE_COUNT} نمونه.
+              انتخاب کنید. پیشنهاد: {STAGE2_SAMPLE_COUNT} گروه.
             </p>
           </div>
           <button
@@ -1354,31 +1340,31 @@ export default function AdminClient() {
             <div className="grid place-items-center py-16 text-[#667085]">
               <Loader2 className="animate-spin text-[#3949AB]" size={24} />
               <p className="mt-3 text-xs font-bold">
-                در حال بارگذاری نمونه‌های مرحله دوم...
+                در حال بارگذاری گروه‌های مرحله دوم...
               </p>
             </div>
           ) : stage2Pool.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-[#F8F9FC] px-4 py-10 text-center">
               <p className="text-sm font-bold text-[#667085]">
-                هنوز نمونه فعالی با مرحله دوم در کتابخانه نیست.
+                هنوز گروه مقایسه‌ای ساخته نشده است.
               </p>
               <p className="mt-2 text-xs text-[#98A2B3]">
-                ابتدا در بخش نمونه‌های صوتی، فایل‌هایی با «مرحله دوم» بسازید.
+                ابتدا از بخش «گروه‌های مرحله ۲» جفت رایگان/ویژه بسازید.
               </p>
             </div>
           ) : (
             <div className="space-y-3">
               <p className="text-[11px] font-bold text-[#667085]">
-                {stage2SelectedIds.length} ترک انتخاب شده
+                {stage2SelectedIds.length} گروه انتخاب شده
               </p>
-              {stage2Pool.map((sample) => {
-                const selected = stage2SelectedIds.includes(sample.id);
+              {stage2Pool.map((group) => {
+                const selected = stage2SelectedIds.includes(group.id);
                 const order = selected
-                  ? stage2SelectedIds.indexOf(sample.id) + 1
+                  ? stage2SelectedIds.indexOf(group.id) + 1
                   : null;
                 return (
                   <label
-                    key={sample.id}
+                    key={group.id}
                     className={`block cursor-pointer rounded-2xl border p-4 transition ${
                       selected
                         ? "border-[#3949AB]/40 bg-[#F7F8FF]"
@@ -1389,7 +1375,7 @@ export default function AdminClient() {
                       <input
                         type="checkbox"
                         checked={selected}
-                        onChange={() => toggleStage2Sample(sample.id)}
+                        onChange={() => toggleStage2Sample(group.id)}
                         className="mt-1 h-4 w-4 accent-[#3949AB]"
                       />
                       <span className="min-w-0 flex-1">
@@ -1400,26 +1386,22 @@ export default function AdminClient() {
                             </span>
                           )}
                           <span className="rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[10px] font-bold text-[#3949AB]">
-                            {sample.genre.name}
+                            {group.genre.name}
                           </span>
                         </span>
                         <span className="mt-1.5 block truncate text-sm font-extrabold text-[#111827]">
-                          {sample.title}
+                          {group.title}
                         </span>
-                        <span className="mt-1 block truncate text-[11px] text-[#98A2B3]">
-                          {[sample.author, sample.narrator]
-                            .filter(Boolean)
-                            .join(" · ") || "بدون اطلاعات تکمیلی"}
-                        </span>
-                        {sample.audioUrl && (
-                          <audio
-                            controls
-                            preload="none"
-                            src={sample.audioUrl}
-                            className="mt-3 h-9 w-full"
-                            onClick={(event) => event.stopPropagation()}
-                          />
-                        )}
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                          <span className="block rounded-xl bg-white p-2 ring-1 ring-[#E7E9EF]">
+                            <span className="mb-1 block text-[10px] font-bold text-[#667085]">رایگان</span>
+                            <audio controls preload="none" src={group.freeSample.audioUrl} className="h-8 w-full" onClick={(event) => event.stopPropagation()} />
+                          </span>
+                          <span className="block rounded-xl bg-amber-50 p-2 ring-1 ring-amber-200">
+                            <span className="mb-1 block text-[10px] font-bold text-amber-700">ویژه</span>
+                            <audio controls preload="none" src={group.premiumSample.audioUrl} className="h-8 w-full" onClick={(event) => event.stopPropagation()} />
+                          </span>
+                        </div>
                       </span>
                     </div>
                   </label>

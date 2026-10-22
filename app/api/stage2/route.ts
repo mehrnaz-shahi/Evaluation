@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireParticipant } from '@/lib/session';
-import { getStage2Samples } from '@/lib/assignments';
-import { withPlayableAudioMany } from '@/lib/audio';
+import { getAssignedStage2Groups, withPlayableGroupAudioMany, type Stage2Tier } from '@/lib/stage2-groups';
 import { genderLabel } from '@/lib/profile';
 import {
   AUDIO_ASPECTS,
@@ -14,11 +13,11 @@ import {
   preferenceSummary,
   sampleAspects,
 } from '@/lib/characters';
-
 import { STAGE2_SAMPLE_COUNT } from '@/lib/sample-stage';
 
 const evaluationSchema = z.object({
-  sampleId: z.string().min(1).max(100),
+  groupId: z.string().min(1).max(100),
+  preferredTier: z.enum(['free', 'premium']),
   rating: z.number().int().min(1).max(5),
   comment: z.string().trim().min(5).max(3000),
   aspects: z.object({
@@ -30,9 +29,9 @@ const evaluationSchema = z.object({
   }),
 });
 
-async function stage2Samples(participantId: string) {
-  const samples = await getStage2Samples(participantId);
-  return withPlayableAudioMany(samples);
+async function stage2Groups(participantId: string) {
+  const groups = await getAssignedStage2Groups(participantId);
+  return withPlayableGroupAudioMany(groups);
 }
 
 function resultPayload(
@@ -89,22 +88,45 @@ export async function GET() {
   const { participant, error } = await requireParticipant();
   if (error || !participant) return error;
 
-  const [samples, evaluations] = await Promise.all([
-    stage2Samples(participant.id),
+  const [groups, evaluations] = await Promise.all([
+    stage2Groups(participant.id),
     prisma.stage2Evaluation.findMany({
       where: { participantId: participant.id },
       orderBy: { createdAt: 'asc' },
     }),
   ]);
 
-  const sampleIds = new Set(samples.map((item) => item.id));
-  const relevant = evaluations.filter((item) => sampleIds.has(item.sampleId));
+  const groupIds = new Set(groups.map((item) => item.id));
+  const relevant = evaluations.filter((item) => groupIds.has(item.groupId));
 
   return NextResponse.json({
     aspects: AUDIO_ASPECTS,
-    samples: samples.map((sample) => ({ ...sample, aspects: sampleAspects(sample.id) })),
+    groups: groups.map((group) => ({
+      id: group.id,
+      title: group.title,
+      description: group.description,
+      genre: group.genre,
+      free: {
+        id: group.freeSample.id,
+        title: group.freeSample.title,
+        author: group.freeSample.author,
+        narrator: group.freeSample.narrator,
+        audioUrl: group.freeSample.audioUrl,
+        tier: 'free' as Stage2Tier,
+      },
+      premium: {
+        id: group.premiumSample.id,
+        title: group.premiumSample.title,
+        author: group.premiumSample.author,
+        narrator: group.premiumSample.narrator,
+        audioUrl: group.premiumSample.audioUrl,
+        tier: 'premium' as Stage2Tier,
+      },
+      aspects: sampleAspects(group.id),
+    })),
     evaluations: relevant.map((item) => ({
-      sampleId: item.sampleId,
+      groupId: item.groupId,
+      preferredTier: item.preferredTier as Stage2Tier,
       rating: item.rating,
       comment: item.comment,
       aspects: {
@@ -115,7 +137,7 @@ export async function GET() {
         music: item.music,
       },
     })),
-    result: resultPayload(participant, relevant, samples.length || STAGE2_SAMPLE_COUNT),
+    result: resultPayload(participant, relevant, groups.length || STAGE2_SAMPLE_COUNT),
   });
 }
 
@@ -132,28 +154,30 @@ export async function POST(request: NextRequest) {
 
   const parsed = evaluationSchema.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: 'لطفاً امتیاز، ویژگی‌ها و نظر خود را کامل کنید.' }, { status: 400 });
+    return NextResponse.json({ error: 'لطفاً نسخه ترجیحی، امتیاز، ویژگی‌ها و نظر خود را کامل کنید.' }, { status: 400 });
   }
 
-  const samples = await stage2Samples(participant.id);
-  const sample = samples.find((item) => item.id === parsed.data.sampleId);
-  if (!sample) {
-    return NextResponse.json({ error: 'این نمونه برای مرحله دوم انتخاب نشده است.' }, { status: 404 });
+  const groups = await stage2Groups(participant.id);
+  const group = groups.find((item) => item.id === parsed.data.groupId);
+  if (!group) {
+    return NextResponse.json({ error: 'این گروه برای مرحله دوم شما انتخاب نشده است.' }, { status: 404 });
   }
 
   const aspects = parseAspects(parsed.data.aspects);
   await prisma.stage2Evaluation.upsert({
     where: {
-      participantId_sampleId: { participantId: participant.id, sampleId: sample.id },
+      participantId_groupId: { participantId: participant.id, groupId: group.id },
     },
     create: {
       participantId: participant.id,
-      sampleId: sample.id,
+      groupId: group.id,
+      preferredTier: parsed.data.preferredTier,
       rating: parsed.data.rating,
       comment: parsed.data.comment,
       ...aspects,
     },
     update: {
+      preferredTier: parsed.data.preferredTier,
       rating: parsed.data.rating,
       comment: parsed.data.comment,
       ...aspects,
@@ -163,12 +187,12 @@ export async function POST(request: NextRequest) {
   const evaluations = await prisma.stage2Evaluation.findMany({
     where: {
       participantId: participant.id,
-      sampleId: { in: samples.map((item) => item.id) },
+      groupId: { in: groups.map((item) => item.id) },
     },
   });
 
   let voiceCharacter = participant.voiceCharacter;
-  if (evaluations.length >= samples.length && samples.length > 0) {
+  if (evaluations.length >= groups.length && groups.length > 0) {
     const preference = averageAspects(
       evaluations.map((item) => ({
         rating: item.rating,
@@ -190,11 +214,11 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({
     ok: true,
-    complete: samples.length > 0 && evaluations.length >= samples.length,
+    complete: groups.length > 0 && evaluations.length >= groups.length,
     result: resultPayload(
       { ...participant, voiceCharacter },
       evaluations,
-      samples.length || STAGE2_SAMPLE_COUNT,
+      groups.length || STAGE2_SAMPLE_COUNT,
     ),
   });
 }
