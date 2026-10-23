@@ -384,7 +384,7 @@ export default function Stage2Client() {
       tracking-wide text-indigo-100/80"
             >
               <span className="size-1.5 rounded-full bg-indigo-200" />
-              کتاب · مقایسه صوتی
+               مقایسه صوتی
             </div>
 
             <h2
