@@ -377,7 +377,7 @@ export default function UserAuth({
                   />
                   <Field
                     id="contactValue"
-                    label="اطلاعات تماس"
+                    label="راه ارتباطی نوشته شده در مرحله اول"
                     value={contactValue}
                     onChange={setContactValue}
                     placeholder="تلفن، ایمیل یا شناسه ثبت‌شده"
