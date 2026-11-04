@@ -4,6 +4,36 @@ Persian-first (RTL) research app for discovering a listener’s preferred audiob
 
 Live stack on Vercel: Next.js, Neon PostgreSQL, and Vercel Blob for audio and images.
 
+## Screenshots
+
+| Characters | Narrators |
+| --- | --- |
+| ![Characters](public/screenshots/characters.png) | ![Narrators](public/screenshots/narrators.png) |
+
+| Recommendations | Comments preview |
+| --- | --- |
+| ![Recommendations](public/screenshots/recommendations.png) | ![Comments preview](public/screenshots/commentsPreview.png) |
+
+| Audio samples | Admin analytics |
+| --- | --- |
+| ![Audio samples](public/screenshots/audio-samples.png) | ![Admin analytics](public/screenshots/admin-analytics.png) |
+
+
+## Theme
+
+Soft light UI with indigo primary actions, coral accents, and gold star ratings. Layout is RTL; body type is Vazirmatn (fallback Tahoma).
+
+| Token | Value | Use |
+| --- | --- | --- |
+| Indigo | `#3949AB` | Primary actions, links, focus |
+| Coral | `#FF6B5E` | Accents and highlights |
+| Background | `#F7F8FA` | Page background |
+| Text | `#1F2937` | Body copy |
+| Muted | `#6B7280` | Secondary labels |
+| Star | `#F5B942` | Rating stars |
+
+CSS variables live in `app/globals.css` (`--indigo`, `--coral`, `--bg`, `--text`, `--muted`, `--star`). Soft elevation uses `.soft-shadow` (`0 12px 40px rgba(31,41,55,.08)`).
+
 ## Features
 
 **Participants**
