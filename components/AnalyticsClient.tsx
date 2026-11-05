@@ -7,6 +7,8 @@ import type { ApexOptions } from 'apexcharts';
 import {
   Activity,
   BarChart3,
+  BookOpen,
+  Crown,
   Headphones,
   Loader2,
   Mic2,
@@ -18,9 +20,19 @@ import {
 } from 'lucide-react';
 import AdminShell from '@/components/AdminShell';
 import { genderLabel } from '@/lib/profile';
+import { formatFaNumber, toFaDigits } from '@/lib/fa-digits';
 import { toastError } from '@/components/ToastHost';
 
 const ApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
+
+type Stage2SideStats = {
+  music: number;
+  narrator: number;
+  narrative: number;
+  overall: number;
+  users: number;
+  selections: number;
+};
 
 type AnalyticsPayload = {
   overview: {
@@ -29,17 +41,24 @@ type AnalyticsPayload = {
     totalParticipants: number;
     activeParticipants: number;
     stage2Participants: number;
+    stage2AssignedParticipants: number;
     averageRating: number;
     averageStage2Rating: number;
+    averageStage2Free: number;
+    averageStage2Premium: number;
     totalSamples: number;
     activeSamples: number;
     stage1Samples: number;
     stage2Samples: number;
+    totalStage2Groups: number;
+    activeStage2Groups: number;
     totalGenres: number;
     totalNarrators: number;
     activeNarrators: number;
     voiceComments: number;
     textComments: number;
+    stage2Comments: number;
+    voiceCharacterCount: number;
   };
   ratingDistribution: { rating: number; count: number }[];
   ratingsByGenre: { name: string; count: number; average: number }[];
@@ -50,21 +69,43 @@ type AnalyticsPayload = {
   favoriteGenres: { label: string; count: number }[];
   contactTypes: { label: string; count: number }[];
   stage2Comparison: {
-    personalized: {
-      music: number;
-      narrator: number;
-      narrative: number;
-      users: number;
-      selections: number;
-    };
-    formal: {
-      music: number;
-      narrator: number;
-      narrative: number;
-      users: number;
-      selections: number;
-    };
+    personalized: Stage2SideStats;
+    formal: Stage2SideStats;
   };
+  stage2Preference: { personalized: number; formal: number };
+  stage2Timeline: { date: string; count: number }[];
+  stage2ScoreDistribution: { rating: number; free: number; premium: number }[];
+  stage2AspectDeltas: {
+    key: 'music' | 'narrator' | 'narrative';
+    label: string;
+    freeAverage: number;
+    premiumAverage: number;
+    delta: number;
+    premiumWins: number;
+    freeWins: number;
+    ties: number;
+  }[];
+  stage2ByGroup: {
+    title: string;
+    genre: string;
+    evaluations: number;
+    premiumSelections: number;
+    freeSelections: number;
+    premiumShare: number;
+    freeAverage: number;
+    premiumAverage: number;
+  }[];
+  stage2ByGenre: {
+    name: string;
+    premium: number;
+    free: number;
+    total: number;
+    premiumShare: number;
+    freeAverage: number;
+    premiumAverage: number;
+  }[];
+  stage2ScoreLeads: { premium: number; free: number; tie: number };
+  voiceCharacters: { label: string; count: number }[];
   samplesByStage: { label: string; count: number }[];
   sampleCoverage: {
     title: string;
@@ -72,6 +113,12 @@ type AnalyticsPayload = {
     stage: number;
     evaluations: number;
     stage2Evaluations: number;
+  }[];
+  stage2GroupCoverage: {
+    title: string;
+    genre: string;
+    assignments: number;
+    evaluations: number;
   }[];
 };
 
@@ -92,9 +139,12 @@ const stage2Aspects: { key: 'music' | 'narrator' | 'narrative'; label: string }[
 
 const COLORS = ['#3949AB', '#5C6BC0', '#7986CB', '#9FA8DA', '#C5CAE9', '#26A69A', '#FFA726', '#EF5350'];
 
+const chartFont =
+  'var(--font-vazirmatn), Vazirmatn, Tahoma, sans-serif';
+
 const baseChart: ApexOptions = {
   chart: {
-    fontFamily: 'inherit',
+    fontFamily: chartFont,
     toolbar: { show: false },
     zoom: { enabled: false },
     animations: { enabled: true, speed: 650 },
@@ -103,7 +153,7 @@ const baseChart: ApexOptions = {
   dataLabels: { enabled: false },
   tooltip: {
     theme: 'light',
-    style: { fontSize: '12px' },
+    style: { fontSize: '12px', fontFamily: chartFont },
   },
 };
 
@@ -120,7 +170,6 @@ function formatDay(value: string | number | null | undefined) {
   return new Intl.DateTimeFormat('fa-IR', {
     month: 'short',
     day: 'numeric',
-    numberingSystem: 'latn',
   }).format(date);
 }
 
@@ -154,14 +203,21 @@ function DonutChart({
           labels: {
             show: true,
             name: { show: true, fontSize: '11px', fontWeight: 700, color: '#98A2B3', offsetY: 18 },
-            value: { show: true, fontSize: '24px', fontWeight: 900, color: '#111827', offsetY: -8 },
+            value: {
+              show: true,
+              fontSize: '24px',
+              fontWeight: 900,
+              color: '#111827',
+              offsetY: -8,
+              formatter: (value) => toFaDigits(value),
+            },
             total: {
               show: true,
               label: centerLabel,
               fontSize: '11px',
               fontWeight: 700,
               color: '#98A2B3',
-              formatter: () => centerValue,
+              formatter: () => toFaDigits(centerValue),
             },
           },
         },
@@ -169,7 +225,7 @@ function DonutChart({
     },
     tooltip: {
       ...baseChart.tooltip,
-      y: { formatter: (value) => `${value}` },
+      y: { formatter: (value) => toFaDigits(value) },
     },
   };
 
@@ -185,7 +241,7 @@ function DonutChart({
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: slice.color }} />
               <span className="truncate font-bold text-[#475467]">{slice.label}</span>
             </span>
-            <span className="shrink-0 font-black text-[#111827]">{slice.value}</span>
+            <span className="shrink-0 font-black text-[#111827]">{toFaDigits(slice.value)}</span>
           </li>
         ))}
       </ul>
@@ -210,9 +266,12 @@ function HorizontalBars({
 
   const values = items.map((item) => (valueKey === 'average' ? item.average || 0 : item.count));
   const labels = items.map((item) => item.label);
-  const displayValues = items.map((item) =>
-    formatValue ? formatValue(item) : String(valueKey === 'average' ? item.average || 0 : item.count),
-  );
+  const displayValues = items.map((item) => {
+    const raw = formatValue
+      ? formatValue(item)
+      : String(valueKey === 'average' ? item.average || 0 : item.count);
+    return toFaDigits(raw);
+  });
 
   const options: ApexOptions = {
     ...baseChart,
@@ -310,7 +369,7 @@ function AreaChart({ points }: { points: { date: string; count: number }[] }) {
     },
     yaxis: {
       labels: {
-        formatter: (value) => String(Math.round(value)),
+        formatter: (value) => toFaDigits(Math.round(value)),
         style: { colors: '#98A2B3', fontSize: '10px' },
       },
     },
@@ -319,7 +378,7 @@ function AreaChart({ points }: { points: { date: string; count: number }[] }) {
       x: {
         formatter: (_value, opts) => categories[opts?.dataPointIndex ?? 0] || '',
       },
-      y: { formatter: (value) => `${value}`, title: { formatter: () => 'ارزیابی' } },
+      y: { formatter: (value) => toFaDigits(value), title: { formatter: () => 'ارزیابی' } },
     },
   };
 
@@ -350,6 +409,7 @@ function VerticalBars({ items }: { items: { label: string; count: number; color?
     dataLabels: {
       enabled: true,
       offsetY: -18,
+      formatter: (value) => toFaDigits(value),
       style: { colors: ['#111827'], fontSize: '11px', fontWeight: 800 },
       background: { enabled: false },
     },
@@ -364,7 +424,7 @@ function VerticalBars({ items }: { items: { label: string; count: number; color?
     grid: { ...baseChart.grid, yaxis: { lines: { show: true } }, xaxis: { lines: { show: false } } },
     tooltip: {
       ...baseChart.tooltip,
-      y: { formatter: (value) => `${value}`, title: { formatter: () => 'کاربر' } },
+      y: { formatter: (value) => toFaDigits(value), title: { formatter: () => 'کاربر' } },
     },
   };
 
@@ -393,18 +453,18 @@ function SampleCoverageChart({
       ...baseChart.chart,
       type: 'bar',
     },
-    colors: ['#3949AB', '#26A69A'],
+    colors: ['#3949AB'],
     plotOptions: {
       bar: {
         horizontal: true,
         borderRadius: 6,
         borderRadiusApplication: 'end',
-        barHeight: '68%',
+        barHeight: '52%',
       },
     },
     dataLabels: {
       enabled: true,
-      formatter: (value) => Number(value) > 0 ? String(value) : '',
+      formatter: (value) => (Number(value) > 0 ? toFaDigits(value) : ''),
       style: {
         colors: ['#FFFFFF'],
         fontSize: '10px',
@@ -412,20 +472,11 @@ function SampleCoverageChart({
       },
       dropShadow: { enabled: false },
     },
-    legend: {
-      show: true,
-      position: 'top',
-      horizontalAlign: 'right',
-      fontSize: '11px',
-      fontWeight: 700,
-      labels: { colors: '#475467' },
-      markers: { size: 5 },
-      itemMargin: { horizontal: 10 },
-    },
+    legend: { show: false },
     xaxis: {
       categories: items.map((item) => item.title),
       labels: {
-        formatter: (value) => String(Math.round(Number(value))),
+        formatter: (value) => toFaDigits(Math.round(Number(value))),
         style: { colors: '#98A2B3', fontSize: '10px' },
       },
       axisBorder: { show: false },
@@ -451,8 +502,8 @@ function SampleCoverageChart({
         },
       },
       y: {
-        formatter: (value) => String(value),
-        title: { formatter: (seriesName) => `${seriesName}: ` },
+        formatter: (value) => toFaDigits(value),
+        title: { formatter: () => 'ارزیابی' },
       },
     },
   };
@@ -461,11 +512,8 @@ function SampleCoverageChart({
     <div dir="ltr">
       <ApexChart
         type="bar"
-        height={Math.max(320, items.length * 58)}
-        series={[
-          { name: 'مرحله ۱', data: items.map((item) => item.evaluations) },
-          { name: 'مرحله ۲', data: items.map((item) => item.stage2Evaluations) },
-        ]}
+        height={Math.max(280, items.length * 48)}
+        series={[{ name: 'ارزیابی', data: items.map((item) => item.evaluations) }]}
         options={options}
       />
     </div>
@@ -498,7 +546,7 @@ function Stage2AspectCompare({
     },
     dataLabels: {
       enabled: true,
-      formatter: (value) => Number(value).toFixed(2),
+      formatter: (value) => toFaDigits(Number(value).toFixed(2)),
       offsetX: 18,
       style: { colors: ['#344054'], fontSize: '10px', fontWeight: 800 },
       background: { enabled: false },
@@ -535,7 +583,7 @@ function Stage2AspectCompare({
     tooltip: {
       ...baseChart.tooltip,
       y: {
-        formatter: (value) => Number(value).toFixed(2),
+        formatter: (value) => toFaDigits(Number(value).toFixed(2)),
       },
     },
   };
@@ -545,16 +593,18 @@ function Stage2AspectCompare({
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-[#F6F3FC] px-4 py-3">
           <p className="text-[11px] font-bold text-[#7E57C2]">انتخاب شخصی‌سازی‌شده</p>
-          <p className="mt-1 text-2xl font-black text-[#111827]">{personalized.users}</p>
+          <p className="mt-1 text-2xl font-black text-[#111827]">{toFaDigits(personalized.users)}</p>
           <p className="text-[10px] font-bold text-[#98A2B3]">
-            کاربر · {personalized.selections} انتخاب
+            کاربر · {toFaDigits(personalized.selections)} انتخاب · میانگین{' '}
+            {formatFaNumber(personalized.overall || null)}
           </p>
         </div>
         <div className="rounded-2xl bg-[#F4F6FF] px-4 py-3">
           <p className="text-[11px] font-bold text-[#3949AB]">انتخاب رسمی</p>
-          <p className="mt-1 text-2xl font-black text-[#111827]">{formal.users}</p>
+          <p className="mt-1 text-2xl font-black text-[#111827]">{toFaDigits(formal.users)}</p>
           <p className="text-[10px] font-bold text-[#98A2B3]">
-            کاربر · {formal.selections} انتخاب
+            کاربر · {toFaDigits(formal.selections)} انتخاب · میانگین{' '}
+            {formatFaNumber(formal.overall || null)}
           </p>
         </div>
       </div>
@@ -569,6 +619,336 @@ function Stage2AspectCompare({
           options={options}
         />
       </div>
+    </div>
+  );
+}
+
+function Stage2ScoreDistChart({
+  items,
+}: {
+  items: AnalyticsPayload['stage2ScoreDistribution'];
+}) {
+  if (!items.some((item) => item.free + item.premium > 0)) {
+    return <EmptyState message="هنوز امتیاز مرحله دومی ثبت نشده است." />;
+  }
+
+  const options: ApexOptions = {
+    ...baseChart,
+    colors: ['#3949AB', '#7E57C2'],
+    plotOptions: {
+      bar: {
+        borderRadius: 8,
+        borderRadiusApplication: 'end',
+        columnWidth: '55%',
+      },
+    },
+    dataLabels: { enabled: false },
+    legend: {
+      show: true,
+      position: 'top',
+      horizontalAlign: 'right',
+      fontSize: '11px',
+      fontWeight: 700,
+      labels: { colors: '#475467' },
+      markers: { size: 5 },
+    },
+    xaxis: {
+      categories: items.map((item) => ratingLabels[item.rating] || String(item.rating)),
+      labels: { style: { colors: '#667085', fontSize: '10px', fontWeight: 700 } },
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+    },
+    yaxis: {
+      labels: {
+        formatter: (value) => toFaDigits(Math.round(value)),
+        style: { colors: '#98A2B3', fontSize: '10px' },
+      },
+    },
+    tooltip: {
+      ...baseChart.tooltip,
+      y: { formatter: (value) => toFaDigits(value), title: { formatter: (name) => `${name}: ` } },
+    },
+  };
+
+  return (
+    <div dir="ltr">
+      <ApexChart
+        type="bar"
+        height={260}
+        series={[
+          { name: 'رسمی', data: items.map((item) => item.free) },
+          { name: 'شخصی‌سازی‌شده', data: items.map((item) => item.premium) },
+        ]}
+        options={options}
+      />
+    </div>
+  );
+}
+
+function Stage2GenrePrefChart({ items }: { items: AnalyticsPayload['stage2ByGenre'] }) {
+  if (!items.length) return <EmptyState message="هنوز ارزیابی مرحله دومی ثبت نشده است." />;
+
+  const options: ApexOptions = {
+    ...baseChart,
+    colors: ['#7E57C2', '#3949AB'],
+    plotOptions: {
+      bar: {
+        horizontal: true,
+        borderRadius: 6,
+        borderRadiusApplication: 'end',
+        barHeight: '68%',
+      },
+    },
+    dataLabels: {
+      enabled: true,
+      formatter: (value) => (Number(value) > 0 ? toFaDigits(value) : ''),
+      style: { colors: ['#FFFFFF'], fontSize: '10px', fontWeight: 800 },
+    },
+    legend: {
+      show: true,
+      position: 'top',
+      horizontalAlign: 'right',
+      fontSize: '11px',
+      fontWeight: 700,
+      labels: { colors: '#475467' },
+      markers: { size: 5 },
+    },
+    xaxis: {
+      categories: items.map((item) => item.name),
+      labels: {
+        formatter: (value) => toFaDigits(Math.round(Number(value))),
+        style: { colors: '#98A2B3', fontSize: '10px' },
+      },
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+    },
+    yaxis: {
+      labels: {
+        maxWidth: 110,
+        style: { colors: '#475467', fontSize: '10px', fontWeight: 700 },
+      },
+    },
+    grid: {
+      ...baseChart.grid,
+      xaxis: { lines: { show: true } },
+      yaxis: { lines: { show: false } },
+    },
+    tooltip: {
+      ...baseChart.tooltip,
+      y: { formatter: (value) => toFaDigits(value), title: { formatter: (name) => `${name}: ` } },
+    },
+  };
+
+  return (
+    <div dir="ltr">
+      <ApexChart
+        type="bar"
+        height={Math.max(240, items.length * 52)}
+        series={[
+          { name: 'شخصی‌سازی‌شده', data: items.map((item) => item.premium) },
+          { name: 'رسمی', data: items.map((item) => item.free) },
+        ]}
+        options={options}
+      />
+    </div>
+  );
+}
+
+function Stage2GroupCoverageChart({
+  items,
+}: {
+  items: AnalyticsPayload['stage2GroupCoverage'];
+}) {
+  if (!items.length) return <EmptyState message="گروه مرحله دومی ثبت نشده است." />;
+
+  const options: ApexOptions = {
+    ...baseChart,
+    colors: ['#26A69A', '#7E57C2'],
+    plotOptions: {
+      bar: {
+        horizontal: true,
+        borderRadius: 6,
+        borderRadiusApplication: 'end',
+        barHeight: '68%',
+      },
+    },
+    dataLabels: {
+      enabled: true,
+      formatter: (value) => (Number(value) > 0 ? toFaDigits(value) : ''),
+      style: { colors: ['#FFFFFF'], fontSize: '10px', fontWeight: 800 },
+    },
+    legend: {
+      show: true,
+      position: 'top',
+      horizontalAlign: 'right',
+      fontSize: '11px',
+      fontWeight: 700,
+      labels: { colors: '#475467' },
+      markers: { size: 5 },
+    },
+    xaxis: {
+      categories: items.map((item) => item.title),
+      labels: {
+        formatter: (value) => toFaDigits(Math.round(Number(value))),
+        style: { colors: '#98A2B3', fontSize: '10px' },
+      },
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+    },
+    yaxis: {
+      labels: {
+        maxWidth: 130,
+        style: { colors: '#475467', fontSize: '10px', fontWeight: 700 },
+      },
+    },
+    grid: {
+      ...baseChart.grid,
+      xaxis: { lines: { show: true } },
+      yaxis: { lines: { show: false } },
+    },
+    tooltip: {
+      ...baseChart.tooltip,
+      x: {
+        formatter: (_value, opts) => {
+          const item = items[opts?.dataPointIndex ?? 0];
+          return item ? `${item.title} · ${item.genre}` : '';
+        },
+      },
+      y: { formatter: (value) => toFaDigits(value), title: { formatter: (name) => `${name}: ` } },
+    },
+  };
+
+  return (
+    <div dir="ltr">
+      <ApexChart
+        type="bar"
+        height={Math.max(280, items.length * 52)}
+        series={[
+          { name: 'تخصیص', data: items.map((item) => item.assignments) },
+          { name: 'ارزیابی', data: items.map((item) => item.evaluations) },
+        ]}
+        options={options}
+      />
+    </div>
+  );
+}
+
+function Stage2AspectDeltas({
+  items,
+}: {
+  items: AnalyticsPayload['stage2AspectDeltas'];
+}) {
+  if (!items.length) return <EmptyState message="هنوز ارزیابی مرحله دومی ثبت نشده است." />;
+
+  return (
+    <div className="space-y-4">
+      <p className="rounded-xl bg-[#F8F9FB] px-3 py-2.5 text-[11px] leading-6 font-bold text-[#667085]">
+        برای هر بُعد: میانگین دو نسخه، اختلاف آن‌ها، و اینکه در چند ارزیابی کدام نسخه امتیاز بالاتری گرفته است.
+      </p>
+      {items.map((item) => {
+        const total = item.premiumWins + item.freeWins + item.ties || 1;
+        const premiumPct = Math.round((item.premiumWins / total) * 100);
+        const freePct = Math.round((item.freeWins / total) * 100);
+        const tiePct = Math.max(0, 100 - premiumPct - freePct);
+        const deltaPositive = item.delta > 0;
+        const deltaNegative = item.delta < 0;
+        const deltaText = deltaPositive
+          ? `شخصی‌سازی‌شده به‌طور میانگین ${formatFaNumber(item.delta)} امتیاز بالاتر`
+          : deltaNegative
+            ? `رسمی به‌طور میانگین ${formatFaNumber(Math.abs(item.delta))} امتیاز بالاتر`
+            : 'میانگین دو نسخه برابر است';
+
+        return (
+          <article key={item.key} className="rounded-2xl border border-[#EEF0F4] bg-white p-4">
+            <p className="text-sm font-extrabold text-[#111827]">{item.label}</p>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-[#F4F6FF] px-3 py-3">
+                <p className="text-[10px] font-bold text-[#3949AB]">نسخه رسمی</p>
+                <p className="mt-1 text-xl font-black text-[#111827]">{formatFaNumber(item.freeAverage)}</p>
+                <p className="mt-0.5 text-[10px] font-bold text-[#98A2B3]">میانگین از ۵</p>
+              </div>
+              <div className="rounded-xl bg-[#F6F3FC] px-3 py-3">
+                <p className="text-[10px] font-bold text-[#7E57C2]">نسخه شخصی‌سازی‌شده</p>
+                <p className="mt-1 text-xl font-black text-[#111827]">{formatFaNumber(item.premiumAverage)}</p>
+                <p className="mt-0.5 text-[10px] font-bold text-[#98A2B3]">میانگین از ۵</p>
+              </div>
+            </div>
+
+            <p
+              className={`mt-3 rounded-xl px-3 py-2 text-[11px] font-extrabold ${
+                deltaPositive
+                  ? 'bg-[#F6F3FC] text-[#7E57C2]'
+                  : deltaNegative
+                    ? 'bg-[#F4F6FF] text-[#3949AB]'
+                    : 'bg-[#F5F6F8] text-[#667085]'
+              }`}
+            >
+              {deltaText}
+            </p>
+
+            <div className="mt-3">
+              <p className="text-[10px] font-bold text-[#98A2B3]">در چند ارزیابی امتیاز بالاتر بوده؟</p>
+              <div className="mt-2 flex h-2.5 overflow-hidden rounded-full bg-[#E7E9EF]">
+                <span className="bg-[#7E57C2]" style={{ width: `${premiumPct}%` }} title="شخصی‌سازی‌شده" />
+                <span className="bg-[#C9CDD6]" style={{ width: `${tiePct}%` }} title="مساوی" />
+                <span className="bg-[#3949AB]" style={{ width: `${freePct}%` }} title="رسمی" />
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                <div className="rounded-lg bg-[#F6F3FC] px-2 py-2 text-center">
+                  <p className="text-sm font-black text-[#7E57C2]">{toFaDigits(item.premiumWins)}</p>
+                  <p className="mt-0.5 text-[9px] leading-4 font-bold text-[#98A2B3]">برتری شخصی</p>
+                </div>
+                <div className="rounded-lg bg-[#F5F6F8] px-2 py-2 text-center">
+                  <p className="text-sm font-black text-[#667085]">{toFaDigits(item.ties)}</p>
+                  <p className="mt-0.5 text-[9px] leading-4 font-bold text-[#98A2B3]">مساوی</p>
+                </div>
+                <div className="rounded-lg bg-[#F4F6FF] px-2 py-2 text-center">
+                  <p className="text-sm font-black text-[#3949AB]">{toFaDigits(item.freeWins)}</p>
+                  <p className="mt-0.5 text-[9px] leading-4 font-bold text-[#98A2B3]">برتری رسمی</p>
+                </div>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+function Stage2GroupTable({ items }: { items: AnalyticsPayload['stage2ByGroup'] }) {
+  if (!items.length) return <EmptyState message="هنوز ارزیابی مرحله دومی ثبت نشده است." />;
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[640px] text-right text-sm">
+        <thead>
+          <tr className="border-b border-[#EEF0F4] text-[11px] font-bold text-[#98A2B3]">
+            <th className="px-2 py-2 font-bold">گروه</th>
+            <th className="px-2 py-2 font-bold">ژانر</th>
+            <th className="px-2 py-2 font-bold">ارزیابی</th>
+            <th className="px-2 py-2 font-bold">ترجیح شخصی</th>
+            <th className="px-2 py-2 font-bold">میانگین رسمی</th>
+            <th className="px-2 py-2 font-bold">میانگین شخصی</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={`${item.title}-${item.genre}`} className="border-b border-[#F5F6F8]">
+              <td className="max-w-40 truncate px-2 py-3 font-extrabold text-[#111827]">{item.title}</td>
+              <td className="px-2 py-3 text-xs font-bold text-[#667085]">{item.genre}</td>
+              <td className="px-2 py-3 font-black text-[#111827]">{toFaDigits(item.evaluations)}</td>
+              <td className="px-2 py-3">
+                <span className="rounded-lg bg-[#F6F3FC] px-2 py-1 text-xs font-black text-[#7E57C2]">
+                  {toFaDigits(item.premiumShare)}٪
+                </span>
+              </td>
+              <td className="px-2 py-3 font-bold text-[#3949AB]">{formatFaNumber(item.freeAverage)}</td>
+              <td className="px-2 py-3 font-bold text-[#7E57C2]">{formatFaNumber(item.premiumAverage)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -685,6 +1065,21 @@ export default function AnalyticsClient() {
 
   const { overview } = data;
   const timelineTotal = data.evaluationsTimeline.reduce((sum, item) => sum + item.count, 0);
+  const stage2TimelineTotal = data.stage2Timeline.reduce((sum, item) => sum + item.count, 0);
+  const stage2PreferenceTotal =
+    data.stage2Preference.personalized + data.stage2Preference.formal;
+  const stage2PreferenceSlices = [
+    {
+      label: 'شخصی‌سازی‌شده',
+      value: data.stage2Preference.personalized,
+      color: '#7E57C2',
+    },
+    {
+      label: 'رسمی',
+      value: data.stage2Preference.formal,
+      color: '#3949AB',
+    },
+  ].filter((slice) => slice.value > 0);
 
   return (
     <AdminShell active="analytics" title="تحلیل داده‌ها">
@@ -707,23 +1102,23 @@ export default function AnalyticsClient() {
           {[
             {
               label: 'کل ارزیابی‌ها',
-              value: overview.totalEvaluations,
-              hint: `${overview.totalStage2Evaluations} ارزیابی مرحله ۲`,
+              value: formatFaNumber(overview.totalEvaluations, { maximumFractionDigits: 0 }),
+              hint: `${toFaDigits(overview.totalStage2Evaluations)} ارزیابی مرحله ۲`,
               icon: BarChart3,
               color: 'bg-indigo-50 text-indigo-600',
               accent: 'bg-indigo-500',
             },
             {
               label: 'کاربران',
-              value: overview.totalParticipants,
-              hint: `${overview.activeParticipants} فعال در ارزیابی`,
+              value: formatFaNumber(overview.totalParticipants, { maximumFractionDigits: 0 }),
+              hint: `${toFaDigits(overview.activeParticipants)} فعال در ارزیابی`,
               icon: Users,
               color: 'bg-emerald-50 text-emerald-600',
               accent: 'bg-emerald-500',
             },
             {
               label: 'میانگین امتیاز',
-              value: overview.averageRating || '—',
+              value: formatFaNumber(overview.averageRating || null),
               hint: 'از ۵ امتیاز مرحله اول',
               icon: Star,
               color: 'bg-amber-50 text-amber-600',
@@ -731,8 +1126,8 @@ export default function AnalyticsClient() {
             },
             {
               label: 'نمونه‌های صوتی',
-              value: overview.totalSamples,
-              hint: `${overview.activeSamples} فعال · ${overview.totalGenres} ژانر`,
+              value: formatFaNumber(overview.totalSamples, { maximumFractionDigits: 0 }),
+              hint: `${toFaDigits(overview.activeSamples)} فعال · ${toFaDigits(overview.totalGenres)} ژانر`,
               icon: Headphones,
               color: 'bg-rose-50 text-rose-600',
               accent: 'bg-rose-500',
@@ -758,15 +1153,15 @@ export default function AnalyticsClient() {
         </div>
 
         <div className="grid gap-6 xl:grid-cols-2">
-          <ChartCard title="روند ارزیابی‌ها" hint="تعداد ارزیابی‌های ثبت‌شده در ۳۰ روز اخیر" icon={TrendingUp} badge={`${timelineTotal} مورد`}>
+          <ChartCard title="روند ارزیابی‌ها" hint="تعداد ارزیابی‌های ثبت‌شده در ۳۰ روز اخیر" icon={TrendingUp} badge={`${toFaDigits(timelineTotal)} مورد`}>
             <AreaChart points={data.evaluationsTimeline} />
           </ChartCard>
 
-          <ChartCard title="توزیع امتیازها" hint="پراکندگی امتیاز ۱ تا ۵ در ارزیابی‌ها" icon={PieChart} badge={`${overview.totalEvaluations} ارزیابی`}>
+          <ChartCard title="توزیع امتیازها" hint="پراکندگی امتیاز ۱ تا ۵ در ارزیابی‌ها" icon={PieChart} badge={`${toFaDigits(overview.totalEvaluations)} ارزیابی`}>
             {ratingSlices.length ? (
               <DonutChart
                 slices={ratingSlices}
-                centerValue={String(overview.averageRating || '—')}
+                centerValue={formatFaNumber(overview.averageRating || null)}
                 centerLabel="میانگین"
               />
             ) : (
@@ -807,11 +1202,11 @@ export default function AnalyticsClient() {
         </div>
 
         <div className="grid gap-6 xl:grid-cols-2">
-          <ChartCard title="ترکیب جنسیتی کاربران" hint="بر اساس پروفایل تکمیل‌شده" icon={Users} badge={`${overview.totalParticipants} کاربر`}>
+          <ChartCard title="ترکیب جنسیتی کاربران" hint="بر اساس پروفایل تکمیل‌شده" icon={Users} badge={`${toFaDigits(overview.totalParticipants)} کاربر`}>
             {genderSlices.length ? (
               <DonutChart
                 slices={genderSlices}
-                centerValue={String(genderSlices.reduce((sum, s) => sum + s.value, 0))}
+                centerValue={toFaDigits(genderSlices.reduce((sum, s) => sum + s.value, 0))}
                 centerLabel="پاسخ‌ها"
               />
             ) : (
@@ -845,40 +1240,204 @@ export default function AnalyticsClient() {
           </ChartCard>
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-2">
-          <ChartCard
-            title="میانگین ابعاد مرحله دوم"
-            hint="مقایسه موسیقی، راوی و لحن بین نسخه شخصی‌سازی‌شده و نسخه رسمی"
-            icon={Activity}
-            badge={overview.totalStage2Evaluations ? `${overview.totalStage2Evaluations} ارزیابی` : undefined}
-          >
-            {overview.totalStage2Evaluations ? (
-              <Stage2AspectCompare
-                personalized={data.stage2Comparison.personalized}
-                formal={data.stage2Comparison.formal}
-              />
-            ) : (
-              <div className="rounded-xl border border-dashed border-[#DDE1E8] bg-[#FAFBFC] px-5 py-10 text-center text-sm font-bold text-[#667085]">
-                هنوز ارزیابی مرحله دومی ثبت نشده است.
-              </div>
-            )}
-          </ChartCard>
+        <ChartCard title="پوشش نمونه‌ها" hint="تعداد ارزیابی هر نمونه در مرحله ۱" icon={Headphones}>
+          <SampleCoverageChart items={data.sampleCoverage} />
+        </ChartCard>
 
-          <ChartCard title="پوشش نمونه‌ها" hint="تعداد ارزیابی هر نمونه در مرحله ۱ و ۲" icon={Headphones}>
-            <SampleCoverageChart items={data.sampleCoverage} />
+        <section className="space-y-6 rounded-4xl border border-[#E7E9EF] bg-[#FBFCFE] p-5 md:p-7">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#7E57C2]">
+                <Crown size={14} />
+                STAGE 2 ANALYTICS
+              </div>
+              <h2 className="mt-2 text-xl font-black text-[#111827]">تحلیل نتایج مرحله دوم</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-7 text-[#667085]">
+                ترجیح نسخه، اختلاف امتیاز ابعاد، عملکرد گروه‌ها و شخصیت‌های صوتی حاصل از ارزیابی‌ها.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                { label: 'ارزیابی', value: overview.totalStage2Evaluations },
+                { label: 'کاربران', value: overview.stage2Participants },
+                { label: 'گروه‌ها', value: overview.totalStage2Groups },
+                { label: 'نظرات', value: overview.stage2Comments },
+              ].map((item) => (
+                <article
+                  key={item.label}
+                  className="min-w-24 rounded-2xl border border-[#E7E9EF] bg-white px-3 py-3 text-center"
+                >
+                  <p className="text-[10px] font-bold text-[#98A2B3]">{item.label}</p>
+                  <p className="mt-1 text-xl font-black text-[#111827]">{toFaDigits(item.value)}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              {
+                label: 'میانگین شخصی‌سازی‌شده',
+                value: formatFaNumber(overview.averageStage2Premium || null),
+                hint: 'از تمام ابعاد نسخه شخصی',
+              },
+              {
+                label: 'میانگین رسمی',
+                value: formatFaNumber(overview.averageStage2Free || null),
+                hint: 'از تمام ابعاد نسخه رسمی',
+              },
+              {
+                label: 'ترجیح شخصی‌سازی‌شده',
+                value: stage2PreferenceTotal
+                  ? `${toFaDigits(Math.round((data.stage2Preference.personalized / stage2PreferenceTotal) * 100))}٪`
+                  : '—',
+                hint: `${toFaDigits(data.stage2Preference.personalized)} از ${toFaDigits(stage2PreferenceTotal)} انتخاب`,
+              },
+              {
+                label: 'کاربران تخصیص‌داده‌شده',
+                value: toFaDigits(overview.stage2AssignedParticipants),
+                hint: `${toFaDigits(overview.stage2Participants)} نفر حداقل یک ارزیابی دارند`,
+              },
+            ].map((item) => (
+              <article
+                key={item.label}
+                className="rounded-2xl border border-[#E7E9EF] bg-white px-5 py-4 shadow-[0_8px_30px_rgba(31,41,55,.03)]"
+              >
+                <p className="text-[11px] font-bold text-[#98A2B3]">{item.label}</p>
+                <p className="mt-2 text-2xl font-black text-[#111827]">{item.value}</p>
+                <p className="mt-1 text-[10px] font-bold text-[#98A2B3]">{item.hint}</p>
+              </article>
+            ))}
+          </div>
+
+          <div className="grid gap-6 xl:grid-cols-2">
+            <ChartCard
+              title="میانگین ابعاد مرحله دوم"
+              hint="مقایسه موسیقی، راوی و لحن بین نسخه شخصی‌سازی‌شده و نسخه رسمی"
+              icon={Activity}
+              badge={overview.totalStage2Evaluations ? `${toFaDigits(overview.totalStage2Evaluations)} ارزیابی` : undefined}
+            >
+              {overview.totalStage2Evaluations ? (
+                <Stage2AspectCompare
+                  personalized={data.stage2Comparison.personalized}
+                  formal={data.stage2Comparison.formal}
+                />
+              ) : (
+                <EmptyState message="هنوز ارزیابی مرحله دومی ثبت نشده است." />
+              )}
+            </ChartCard>
+
+            <ChartCard
+              title="توزیع ترجیح نسخه"
+              hint="کدام نسخه بیشتر به‌عنوان ترجیح نهایی انتخاب شده است"
+              icon={PieChart}
+              badge={stage2PreferenceTotal ? `${toFaDigits(stage2PreferenceTotal)} انتخاب` : undefined}
+            >
+              {stage2PreferenceSlices.length ? (
+                <div className="space-y-4">
+                  <DonutChart
+                    slices={stage2PreferenceSlices}
+                    centerValue={toFaDigits(stage2PreferenceTotal)}
+                    centerLabel="انتخاب"
+                  />
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { label: 'امتیاز بالاتر شخصی', value: data.stage2ScoreLeads.premium, color: 'text-[#7E57C2]' },
+                      { label: 'مساوی', value: data.stage2ScoreLeads.tie, color: 'text-[#667085]' },
+                      { label: 'امتیاز بالاتر رسمی', value: data.stage2ScoreLeads.free, color: 'text-[#3949AB]' },
+                    ].map((item) => (
+                      <div key={item.label} className="rounded-xl bg-[#F8F9FB] px-3 py-3 text-center">
+                        <p className={`text-lg font-black ${item.color}`}>{toFaDigits(item.value)}</p>
+                        <p className="mt-1 text-[10px] font-bold text-[#98A2B3]">{item.label}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <EmptyState message="هنوز ارزیابی مرحله دومی ثبت نشده است." />
+              )}
+            </ChartCard>
+          </div>
+
+          <div className="grid gap-6 xl:grid-cols-2">
+            <ChartCard
+              title="روند ارزیابی مرحله دوم"
+              hint="تعداد ارزیابی‌های مرحله دوم در ۳۰ روز اخیر"
+              icon={TrendingUp}
+              badge={`${toFaDigits(stage2TimelineTotal)} مورد`}
+            >
+              <AreaChart points={data.stage2Timeline} />
+            </ChartCard>
+
+            <ChartCard
+              title="توزیع امتیاز ابعاد"
+              hint="فراوانی امتیاز ۱ تا ۵ برای ابعاد رسمی و شخصی‌سازی‌شده"
+              icon={BarChart3}
+            >
+              <Stage2ScoreDistChart items={data.stage2ScoreDistribution} />
+            </ChartCard>
+          </div>
+
+          <div className="grid gap-6 xl:grid-cols-2">
+            <ChartCard
+              title="مقایسه امتیاز هر بُعد"
+              hint="میانگین نسخه رسمی و شخصی‌سازی‌شده، اختلاف آن‌ها، و تعداد دفعات برتری هر نسخه"
+              icon={Crown}
+            >
+              <Stage2AspectDeltas items={data.stage2AspectDeltas} />
+            </ChartCard>
+
+            <ChartCard
+              title="ترجیح نسخه بر اساس ژانر"
+              hint="انتخاب شخصی‌سازی‌شده در برابر رسمی در هر ژانر"
+              icon={BookOpen}
+            >
+              <Stage2GenrePrefChart items={data.stage2ByGenre} />
+            </ChartCard>
+          </div>
+
+          <div className="grid gap-6 xl:grid-cols-2">
+            <ChartCard
+              title="پوشش گروه‌های مرحله دوم"
+              hint="تعداد تخصیص و ارزیابی ثبت‌شده برای هر گروه"
+              icon={Headphones}
+            >
+              <Stage2GroupCoverageChart items={data.stage2GroupCoverage} />
+            </ChartCard>
+
+            <ChartCard
+              title="شخصیت‌های صوتی"
+              hint="توزیع شخصیت‌های حاصل از اتمام مرحله دوم"
+              icon={Sparkles}
+              badge={overview.voiceCharacterCount ? `${toFaDigits(overview.voiceCharacterCount)} کاربر` : undefined}
+            >
+              <HorizontalBars
+                items={data.voiceCharacters.map((item) => ({ label: item.label, count: item.count }))}
+                accent="#7E57C2"
+              />
+            </ChartCard>
+          </div>
+
+          <ChartCard
+            title="عملکرد گروه‌های مقایسه"
+            hint="میانگین امتیاز و سهم ترجیح شخصی‌سازی‌شده در هر گروه"
+            icon={Activity}
+            badge={data.stage2ByGroup.length ? `${toFaDigits(data.stage2ByGroup.length)} گروه` : undefined}
+          >
+            <Stage2GroupTable items={data.stage2ByGroup} />
           </ChartCard>
-        </div>
+        </section>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { label: 'نظرات متنی', value: overview.textComments },
+            { label: 'نظرات متنی مرحله ۱', value: overview.textComments },
             { label: 'نظرات صوتی', value: overview.voiceComments },
             { label: 'راوی‌های فعال', value: overview.activeNarrators },
-            { label: 'کاربران مرحله ۲', value: overview.stage2Participants },
+            { label: 'گروه‌های فعال مرحله ۲', value: overview.activeStage2Groups },
           ].map((item) => (
             <article key={item.label} className="rounded-2xl border border-[#E7E9EF] bg-white px-5 py-4 shadow-[0_8px_30px_rgba(31,41,55,.04)]">
               <p className="text-[11px] font-bold text-[#98A2B3]">{item.label}</p>
-              <p className="mt-2 text-2xl font-black text-[#111827]">{item.value}</p>
+              <p className="mt-2 text-2xl font-black text-[#111827]">{toFaDigits(item.value)}</p>
             </article>
           ))}
         </div>
