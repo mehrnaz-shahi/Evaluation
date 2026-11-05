@@ -423,7 +423,7 @@ export default function Stage2Client() {
                 label: "نسخه اول",
                 subtitle: "",
                 icon: Crown,
-                tone: "bg-amber-50 text-amber-600",
+                tone: "bg-amber-50 text-amber-700",
                 scores: premiumScores,
                 setScores: setPremiumScores,
                 accent: "amber",
@@ -493,12 +493,6 @@ export default function Stage2Client() {
                     </div>
 
                     <div className="mt-5 rounded-xl bg-slate-50 p-3">
-                      <p
-                        className="mb-2 truncate text-xs font-semibold
-                text-slate-600"
-                      >
-                        {track.title}
-                      </p>
 
                       <audio
                         key={track.audioUrl}
@@ -599,6 +593,7 @@ export default function Stage2Client() {
                   selected: preferredTier === "premium",
                   activeClass:
                     "border-amber-400 bg-amber-50/70 ring-2 ring-amber-400/15",
+                  iconClass: "bg-amber-100 text-amber-700",
                 },
                 {
                   key: "free" as const,

@@ -26,7 +26,15 @@ function firstDefined(values: Array<string | undefined>) {
 }
 
 export function loadDatabaseEnv() {
-  for (const file of ['.env', '.env.local', '.env.development.local', '.env.production.local']) {
+  // Match Next.js env loading: never apply .env.production.local in development
+  // (it was overriding STAGE2_DEV_PREVIEW and other local flags).
+  const isProd = process.env.NODE_ENV === 'production';
+  const files = [
+    '.env',
+    '.env.local',
+    isProd ? '.env.production.local' : '.env.development.local',
+  ];
+  for (const file of files) {
     if (existsSync(file)) config({ path: file, override: file !== '.env' });
   }
 
