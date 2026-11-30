@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ByeLottie from "./ByeLottie";
-import { participantHomePath } from "@/lib/evaluation-flow";
+import { STAGE2_OPEN } from "@/lib/evaluation-flow";
 
 export default function CompleteClient() {
   const router = useRouter();
@@ -35,7 +35,7 @@ export default function CompleteClient() {
         </p>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Link
-            href={participantHomePath()}
+            href={STAGE2_OPEN ? "/evaluate/stage-2" : "/"}
             className="inline-flex justify-center rounded-2xl bg-[#3949AB] px-7 py-3 font-bold text-white"
           >
             ادامه مرحله دوم

@@ -156,12 +156,12 @@ export default function AdminShell({
   return (
     <main dir="rtl" className="min-h-screen bg-[#F6F7FB] text-[#111827]">
       <div className="flex min-h-screen">
-        <aside className="rounded-l-2xl sticky top-0 hidden h-screen w-70 shrink-0 flex-col overflow-hidden bg-[#171D48] lg:flex">
+        <aside className="admin-print-hide rounded-l-2xl sticky top-0 hidden h-screen w-70 shrink-0 flex-col overflow-hidden bg-[#171D48] lg:flex">
           <SidebarContent active={active} onLogout={logout} />
         </aside>
 
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 border-b border-[#E8EAF0]/80 bg-[#F6F7FB]/88 backdrop-blur-xl">
+          <header className="admin-print-hide sticky top-0 z-30 border-b border-[#E8EAF0]/80 bg-[#F6F7FB]/88 backdrop-blur-xl">
             <div className="flex h-18 items-center justify-between px-4 sm:px-6 md:h-20 md:px-8">
               <div className="flex min-w-0 items-center gap-3">
                 <button
@@ -188,14 +188,14 @@ export default function AdminShell({
             </div>
           </header>
 
-          <div className="mx-auto max-w-350 px-4 py-5 sm:px-6 md:px-8 md:py-8">
+          <div className="mx-auto max-w-350 px-4 py-5 sm:px-6 md:px-8 md:py-8 print:max-w-none print:px-0 print:py-0">
             {children}
           </div>
         </div>
       </div>
 
       <div
-        className={`fixed inset-0 z-50 bg-[#0B0E28]/60 backdrop-blur-sm transition lg:hidden ${
+        className={`admin-print-hide fixed inset-0 z-50 bg-[#0B0E28]/60 backdrop-blur-sm transition lg:hidden ${
           drawerOpen ? 'visible opacity-100' : 'invisible opacity-0'
         }`}
         onMouseDown={(event) => {

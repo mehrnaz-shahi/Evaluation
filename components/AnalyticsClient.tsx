@@ -13,6 +13,7 @@ import {
   Loader2,
   Mic2,
   PieChart,
+  Printer,
   Sparkles,
   Star,
   TrendingUp,
@@ -148,6 +149,7 @@ const baseChart: ApexOptions = {
     toolbar: { show: false },
     zoom: { enabled: false },
     animations: { enabled: true, speed: 650 },
+    print: { enabled: true, width: 680 },
   },
   grid: { borderColor: '#EEF0F4', strokeDashArray: 0 },
   dataLabels: { enabled: false },
@@ -967,7 +969,7 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-[#E7E9EF] bg-white shadow-[0_8px_30px_rgba(31,41,55,.04)]">
+    <section className="analytics-print-card rounded-2xl border border-[#E7E9EF] bg-white shadow-[0_8px_30px_rgba(31,41,55,.04)]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F4] px-5 py-5 md:px-6">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EEF0FF] text-[#3949AB]">
@@ -985,6 +987,18 @@ function ChartCard({
       <div className="p-5 md:p-6">{children}</div>
     </section>
   );
+}
+
+function printAnalyticsReport() {
+  const previousTitle = document.title;
+  const stamp = new Intl.DateTimeFormat('fa-IR', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    numberingSystem: 'latn',
+  }).format(new Date());
+  document.title = `گزارش تحلیل داده‌ها - ${stamp}`;
+  window.print();
+  document.title = previousTitle;
 }
 
 export default function AnalyticsClient() {
@@ -1083,22 +1097,32 @@ export default function AnalyticsClient() {
 
   return (
     <AdminShell active="analytics" title="تحلیل داده‌ها">
-      <section className="space-y-6">
-        <div className="relative isolate overflow-hidden rounded-4xl bg-[#171D48] p-6 text-white shadow-[0_24px_70px_rgba(23,29,72,.22)] sm:p-8">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_10%,rgba(118,132,255,.38),transparent_28%),radial-gradient(circle_at_85%_100%,rgba(93,76,210,.3),transparent_35%)]" />
-          <div className="relative">
-            <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.22em] text-indigo-200/55">
-              <Sparkles size={14} />
-              DATA ANALYTICS
+      <section id="analytics-report" className="analytics-print-root space-y-6">
+        <div className="relative isolate overflow-hidden rounded-4xl bg-[#171D48] p-6 text-white shadow-[0_24px_70px_rgba(23,29,72,.22)] sm:p-8 print:bg-white print:text-[#111827] print:shadow-none print:border print:border-[#D0D5DD]">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_10%,rgba(118,132,255,.38),transparent_28%),radial-gradient(circle_at_85%_100%,rgba(93,76,210,.3),transparent_35%)] print:hidden" />
+          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.22em] text-indigo-200/55 print:text-[#667085]">
+                <Sparkles size={14} />
+                DATA ANALYTICS
+              </div>
+              <h2 className="mt-4 text-2xl font-black sm:text-3xl">نمای کلی داده‌های پروژه</h2>
+              <p className="mt-3 max-w-2xl text-sm leading-7 text-indigo-100/55 print:text-[#667085]">
+                توزیع امتیازها، روند مشارکت، جمعیت‌شناسی کاربران و عملکرد مرحله دوم در یک داشبورد تحلیلی.
+              </p>
             </div>
-            <h2 className="mt-4 text-2xl font-black sm:text-3xl">نمای کلی داده‌های پروژه</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-indigo-100/55">
-              توزیع امتیازها، روند مشارکت، جمعیت‌شناسی کاربران و عملکرد مرحله دوم در یک داشبورد تحلیلی.
-            </p>
+            <button
+              type="button"
+              onClick={printAnalyticsReport}
+              className="analytics-print-hide inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-[#273273] shadow-[0_10px_28px_rgba(0,0,0,.18)] transition hover:bg-[#EEF0FF]"
+            >
+              <Printer size={17} />
+              چاپ PDF همه گزارش‌ها
+            </button>
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 print:grid-cols-2">
           {[
             {
               label: 'کل ارزیابی‌ها',
@@ -1135,7 +1159,7 @@ export default function AnalyticsClient() {
           ].map(({ label, value, hint, icon: Icon, color, accent }) => (
             <article
               key={label}
-              className="group relative overflow-hidden rounded-2xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_30px_rgba(31,41,55,.04)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(31,41,55,.08)]"
+              className="analytics-print-card group relative overflow-hidden rounded-2xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_30px_rgba(31,41,55,.04)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(31,41,55,.08)]"
             >
               <span className={`absolute inset-x-0 top-0 h-0.5 ${accent}`} />
               <div className="flex items-start justify-between">
@@ -1428,14 +1452,14 @@ export default function AnalyticsClient() {
           </ChartCard>
         </section>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-2">
           {[
             { label: 'نظرات متنی مرحله ۱', value: overview.textComments },
             { label: 'نظرات صوتی', value: overview.voiceComments },
             { label: 'راوی‌های فعال', value: overview.activeNarrators },
             { label: 'گروه‌های فعال مرحله ۲', value: overview.activeStage2Groups },
           ].map((item) => (
-            <article key={item.label} className="rounded-2xl border border-[#E7E9EF] bg-white px-5 py-4 shadow-[0_8px_30px_rgba(31,41,55,.04)]">
+            <article key={item.label} className="analytics-print-card rounded-2xl border border-[#E7E9EF] bg-white px-5 py-4 shadow-[0_8px_30px_rgba(31,41,55,.04)]">
               <p className="text-[11px] font-bold text-[#98A2B3]">{item.label}</p>
               <p className="mt-2 text-2xl font-black text-[#111827]">{toFaDigits(item.value)}</p>
             </article>

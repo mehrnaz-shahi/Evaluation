@@ -1,5 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import {
+  SIGNUP_OPEN,
+  STAGE1_OPEN,
+  STAGE2_OPEN,
+  participantEntryCta,
+} from "@/lib/evaluation-flow";
 
 const characters = [
   { name: "Milo", desc: "گرم و آرام", tint: "bg-amber-50 text-amber-800" },
@@ -59,8 +65,9 @@ export default function IntroLanding() {
           داشتی چه صدایی داشته باشد؟
         </p>
         <p className="mt-4 text-sm leading-7 text-[#4B5563]">
-          مرحله اول پژوهش به پایان رسیده است. حالا در مرحله دوم، نمونه‌های
-          شخصی‌سازی‌شده را ارزیابی می‌کنید و شخصیت صوتی خود را می‌بینید.
+          {STAGE1_OPEN
+            ? "در مرحله اول چند نمونه صوتی را گوش می‌دهید و امتیاز می‌دهید. سپس در مرحله دوم نمونه‌های شخصی‌سازی‌شده را ارزیابی می‌کنید و شخصیت صوتی خود را می‌بینید."
+            : "مرحله اول پژوهش به پایان رسیده است. حالا در مرحله دوم، نمونه‌های شخصی‌سازی‌شده را ارزیابی می‌کنید و شخصیت صوتی خود را می‌بینید."}
         </p>
         <div className="mt-6 rounded-2xl bg-[#EEF0FF] px-4 py-3">
           <p className="text-sm leading-7 text-[#3949AB]">
@@ -81,45 +88,114 @@ export default function IntroLanding() {
         </div>
         <div className="mt-8 grid gap-3 sm:grid-cols-2 h-full">
           <section
-            aria-disabled="true"
-            className="relative flex h-full flex-col rounded-2xl border border-[#E8EAF0] bg-[#F8F9FC] p-4 opacity-80 shadow"
+            aria-disabled={!STAGE1_OPEN}
+            className={`relative flex h-full flex-col rounded-2xl border p-4 shadow ${
+              STAGE1_OPEN
+                ? "border-[#C9CCDC] bg-white"
+                : "border-[#E8EAF0] bg-[#F8F9FC] opacity-80"
+            }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#98A2B3]">
+              <span
+                className={`text-[11px] font-semibold ${
+                  STAGE1_OPEN ? "text-[#3949AB]" : "text-[#98A2B3]"
+                }`}
+              >
                 مرحله اول
               </span>
-              <span className="rounded-full bg-[#EEF0F4] px-2 py-0.5 text-[10px] font-bold text-[#667085]">
-                بسته شده
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  STAGE1_OPEN
+                    ? "bg-[#EEF0FF] text-[#3949AB]"
+                    : "bg-[#EEF0F4] text-[#667085]"
+                }`}
+              >
+                {STAGE1_OPEN ? "فعال" : "بسته شده"}
               </span>
             </div>
-            <h2 className="mt-1 text-sm font-bold text-[#667085]">گوش بده و حس کن</h2>
-            <p className="mt-2 text-sm leading-7 text-[#98A2B3]">
-              ارزیابی نمونه‌های عمومی مرحله اول به پایان رسیده و دیگر فعال نیست.
+            <h2
+              className={`mt-1 text-sm font-bold ${
+                STAGE1_OPEN ? "text-[#1F2937]" : "text-[#667085]"
+              }`}
+            >
+              گوش بده و حس کن
+            </h2>
+            <p
+              className={`mt-2 text-sm leading-7 ${
+                STAGE1_OPEN ? "text-[#6B7280]" : "text-[#98A2B3]"
+              }`}
+            >
+              {STAGE1_OPEN
+                ? "نمونه‌های عمومی را گوش دهید، امتیاز بدهید و نظر خود را بنویسید یا ضبط کنید."
+                : "ارزیابی نمونه‌های عمومی مرحله اول به پایان رسیده و دیگر فعال نیست."}
             </p>
-            <p className="mt-auto rounded-xl border border-[#E8EAF0] bg-white px-3 py-2 text-center text-xs font-bold leading-6 text-[#667085]">
-              ثبت‌نام و مرحله اول غیرفعال است.
-            </p>
+            {STAGE1_OPEN ? (
+              <Link
+                href="/login"
+                className="mt-auto inline-flex w-full items-center justify-center rounded-xl bg-[#3949AB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2E3A8C]"
+              >
+                {participantEntryCta()}
+              </Link>
+            ) : (
+              <p className="mt-auto rounded-xl border border-[#E8EAF0] bg-white px-3 py-2 text-center text-xs font-bold leading-6 text-[#667085]">
+                {SIGNUP_OPEN
+                  ? "ثبت‌نام فعال است؛ مرحله اول فعلاً بسته است."
+                  : "ثبت‌نام و مرحله اول غیرفعال است."}
+              </p>
+            )}
           </section>
-          <section className="relative flex h-full flex-col rounded-2xl border border-[#C9CCDC] bg-white p-4 shadow">
+          <section
+            className={`relative flex h-full flex-col rounded-2xl border p-4 shadow ${
+              STAGE2_OPEN
+                ? "border-[#C9CCDC] bg-white"
+                : "border-[#E8EAF0] bg-[#F8F9FC] opacity-80"
+            }`}
+          >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#3949AB]">
+              <span
+                className={`text-[11px] font-semibold ${
+                  STAGE2_OPEN ? "text-[#3949AB]" : "text-[#98A2B3]"
+                }`}
+              >
                 مرحله دوم
               </span>
-              <span className="rounded-full bg-[#EEF0FF] px-2 py-0.5 text-[10px] font-bold text-[#3949AB]">
-                فعال
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  STAGE2_OPEN
+                    ? "bg-[#EEF0FF] text-[#3949AB]"
+                    : "bg-[#EEF0F4] text-[#667085]"
+                }`}
+              >
+                {STAGE2_OPEN ? "فعال" : "بسته شده"}
               </span>
             </div>
-            <h2 className="mt-1 text-sm font-bold">صدای خاص برای تو، نسخه شخصی</h2>
-            <p className="mt-2 text-sm leading-7 text-[#6B7280]">
+            <h2
+              className={`mt-1 text-sm font-bold ${
+                STAGE2_OPEN ? "text-[#1F2937]" : "text-[#667085]"
+              }`}
+            >
+              صدای خاص برای تو، نسخه شخصی
+            </h2>
+            <p
+              className={`mt-2 text-sm leading-7 ${
+                STAGE2_OPEN ? "text-[#6B7280]" : "text-[#98A2B3]"
+              }`}
+            >
               با ترجیحات مرحله اول، نمونه‌های صوتی شخصی‌سازی‌شده را ارزیابی کنید
               و شخصیت صوتی خود را ببینید.
             </p>
-            <Link
-              href="/login"
-              className="mt-auto inline-flex w-full items-center justify-center rounded-xl bg-[#FF6B5E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#F45F53]"
-            >
-              ورود به مرحله دوم
-            </Link>
+            {STAGE2_OPEN ? (
+              <Link
+                href="/login"
+                className="mt-auto inline-flex w-full items-center justify-center rounded-xl bg-[#FF6B5E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#F45F53]"
+              >
+                ورود به مرحله دوم
+              </Link>
+            ) : (
+              <p className="mt-auto rounded-xl border border-[#E8EAF0] bg-white px-3 py-2 text-center text-xs font-bold leading-6 text-[#667085]">
+                مرحله دوم فعلاً غیرفعال است.
+              </p>
+            )}
           </section>
         </div>
 

@@ -18,3 +18,16 @@ svg text,svg tspan{font-family:var(--font-vazirmatn),Tahoma,sans-serif!important
   .file-uploader-actions>*{flex:1}
   .file-uploader-replace{width:100%}
 }
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff!important;color:#111827!important}
+  .admin-print-hide,.analytics-print-hide{display:none!important}
+  .analytics-print-root{display:block!important}
+  .analytics-print-card{
+    break-inside:avoid;
+    page-break-inside:avoid;
+    box-shadow:none!important;
+    border:1px solid #D0D5DD!important;
+  }
+  .apexcharts-tooltip,.apexcharts-xaxistooltip,.apexcharts-yaxistooltip{display:none!important}
+}
