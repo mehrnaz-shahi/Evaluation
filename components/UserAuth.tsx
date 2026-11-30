@@ -6,7 +6,14 @@ import { useRouter } from "next/navigation";
 import ByeLottie from "./ByeLottie";
 import SelectInput from "@/components/SelectInput";
 import { toastError, toastSuccess } from "@/components/ToastHost";
-import { SIGNUP_OPEN, participantHomePath } from "@/lib/evaluation-flow";
+import {
+  SIGNUP_OPEN,
+  STAGE1_OPEN,
+  participantEntryCta,
+  participantHomePath,
+  participantLoginHint,
+  signupClosedNotice,
+} from "@/lib/evaluation-flow";
 
 export default function UserAuth({
   currentSession = null,
@@ -316,11 +323,11 @@ export default function UserAuth({
                     ? "نام کاربری و اطلاعات تماس ثبت‌شده را وارد کنید و رمز عبور تازه‌ای بگذارید."
                     : session
                       ? "نام کاربری و رمز حساب دیگری را وارد کنید تا جایگزین حساب فعلی شود."
-                      : "برای ادامه مرحله دوم ارزیابی، با نام کاربری وارد حساب خود شوید."}
+                      : participantLoginHint()}
               </p>
-              {!SIGNUP_OPEN && mode === "login" && (
+              {mode === "login" && signupClosedNotice() && (
                 <p className="mt-3 rounded-2xl border border-[#FFE3DE] bg-[#FFF7F6] px-4 py-3 text-xs leading-6 text-[#C2410C]">
-                  ثبت‌نام جدید و مرحله اول بسته است. فقط شرکت‌کنندگان قبلی می‌توانند وارد شوند و مرحله دوم را ادامه دهند.
+                  {signupClosedNotice()}
                 </p>
               )}
               <Link
@@ -532,7 +539,9 @@ export default function UserAuth({
                       ? "ساخت حساب و شروع"
                       : mode === "forgot"
                         ? "تغییر رمز عبور"
-                        : "ورود به مرحله دوم"}
+                        : STAGE1_OPEN
+                          ? "ورود به مرحله اول"
+                          : participantEntryCta()}
                 </span>
 
                 {!submitting && <ArrowIcon />}

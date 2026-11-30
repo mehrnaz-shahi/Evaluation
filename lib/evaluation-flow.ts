@@ -1,6 +1,6 @@
-/** Stage 1 is closed; participants continue on stage 2 only. */
-export const STAGE1_OPEN = false;
-export const SIGNUP_OPEN = false;
+/** Stage 1 evaluation is open for assigned samples. */
+export const STAGE1_OPEN = true;
+export const SIGNUP_OPEN = true;
 export const STAGE2_OPEN = true;
 
 export const STAGE1_REQUIRED_COUNT = 4;
@@ -16,5 +16,35 @@ export function isStage2DevPreview() {
 }
 
 export function participantHomePath() {
-  return STAGE2_OPEN ? '/evaluate/stage-2' : '/evaluate';
+  if (STAGE1_OPEN) return '/evaluate';
+  if (STAGE2_OPEN) return '/evaluate/stage-2';
+  return '/';
+}
+
+/** Short login/register CTA for participant-facing pages. */
+export function participantEntryCta() {
+  if (SIGNUP_OPEN && STAGE1_OPEN) return 'شروع مرحله اول';
+  if (STAGE1_OPEN) return 'ورود به مرحله اول';
+  if (STAGE2_OPEN) return 'ورود به مرحله دوم';
+  return 'ورود';
+}
+
+/** Hint under the login heading. */
+export function participantLoginHint() {
+  if (STAGE1_OPEN) {
+    return 'برای شروع یا ادامه ارزیابی مرحله اول، با نام کاربری وارد حساب خود شوید.';
+  }
+  if (STAGE2_OPEN) {
+    return 'برای ادامه مرحله دوم ارزیابی، با نام کاربری وارد حساب خود شوید.';
+  }
+  return 'برای ورود به حساب خود، نام کاربری و رمز عبور را وارد کنید.';
+}
+
+/** Warning when signup is closed (only shown on login). */
+export function signupClosedNotice() {
+  if (SIGNUP_OPEN) return null;
+  if (STAGE1_OPEN) {
+    return 'ثبت‌نام جدید بسته است. فقط شرکت‌کنندگان قبلی می‌توانند وارد شوند و مرحله اول را ادامه دهند.';
+  }
+  return 'ثبت‌نام جدید و مرحله اول بسته است. فقط شرکت‌کنندگان قبلی می‌توانند وارد شوند و مرحله دوم را ادامه دهند.';
 }

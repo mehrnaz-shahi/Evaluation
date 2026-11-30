@@ -13,6 +13,7 @@ import {
   isUnknownCharacter,
   preferenceSummary,
 } from "@/lib/characters";
+import { participantEntryCta } from "@/lib/evaluation-flow";
 
 const accents: Record<string, { tint: string; glow: string; panel: string }> = {
   Nova: {
@@ -198,7 +199,7 @@ export default function CharactersClient({
             href="/login"
             className="mt-4 inline-flex w-full items-center justify-center rounded-2xl bg-[#FF6B5E] px-7 py-3 text-sm font-bold text-white hover:bg-[#F45F53] sm:w-auto"
           >
-            ورود به مرحله دوم
+            {participantEntryCta()}
           </Link>
         )}
         <section className="mt-6 rounded-[2rem] border border-[#E8EAF0] bg-white px-3 py-6 shadow-[0_12px_40px_rgba(31,41,55,0.05)] sm:px-6">
