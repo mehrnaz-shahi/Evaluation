@@ -9,6 +9,7 @@ import {
   Download,
   ExternalLink,
   FileSpreadsheet,
+  GitCompareArrows,
   Headphones,
   Loader2,
   MessageSquareText,
@@ -89,6 +90,13 @@ type Stage2EvaluationRow = {
   premiumNarrative: number;
   comment: string;
   createdAt: string;
+  participant?: {
+    publicId: string;
+    name: string;
+    username?: string;
+    contactType?: string | null;
+    contactValue?: string | null;
+  };
   group: {
     id: string;
     title: string;
@@ -302,15 +310,26 @@ export default function AdminClient() {
     requestedTab === "users" ? "users" : "submissions",
   );
   const [evaluations, setEvaluations] = useState<EvaluationRow[]>([]);
+  const [stage2Evaluations, setStage2Evaluations] = useState<Stage2EvaluationRow[]>([]);
+  const [submissionsStage, setSubmissionsStage] = useState<"stage1" | "stage2">("stage1");
   const [stats, setStats] = useState({
     totalEvaluations: 0,
     uniqueParticipants: 0,
     averageRating: 0,
   });
+  const [stage2Stats, setStage2Stats] = useState({
+    totalEvaluations: 0,
+    uniqueParticipants: 0,
+    averageRating: 0,
+    premiumSelections: 0,
+    freeSelections: 0,
+    withComments: 0,
+  });
   const [samples, setSamples] = useState<SampleRow[]>([]);
   const [sampleFilter, setSampleFilter] = useState("all");
   const [evaluationSearch, setEvaluationSearch] = useState("");
   const [ratingFilter, setRatingFilter] = useState("all");
+  const [stage2TierFilter, setStage2TierFilter] = useState("all");
   const [userSearch, setUserSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -338,28 +357,46 @@ export default function AdminClient() {
   useEffect(() => {
     (async () => {
       try {
-        const [evaluationsRes, samplesRes, participantsRes] = await Promise.all(
-          [
+        const [evaluationsRes, stage2Res, samplesRes, participantsRes] =
+          await Promise.all([
             fetch("/api/admin/evaluations"),
+            fetch("/api/admin/stage2-evaluations"),
             fetch("/api/admin/samples"),
             fetch("/api/admin/participants"),
-          ],
-        );
+          ]);
         if (
           evaluationsRes.status === 401 ||
+          stage2Res.status === 401 ||
           samplesRes.status === 401 ||
           participantsRes.status === 401
         ) {
           router.replace("/admin/login");
           return;
         }
-        if (!evaluationsRes.ok || !samplesRes.ok || !participantsRes.ok)
+        if (
+          !evaluationsRes.ok ||
+          !stage2Res.ok ||
+          !samplesRes.ok ||
+          !participantsRes.ok
+        )
           throw new Error("خطا در دریافت اطلاعات پنل.");
         const evaluationData = await evaluationsRes.json();
+        const stage2Data = await stage2Res.json();
         const sampleData = await samplesRes.json();
         const participantData = await participantsRes.json();
         setEvaluations(evaluationData.evaluations);
         setStats(evaluationData.stats);
+        setStage2Evaluations(stage2Data.evaluations || []);
+        setStage2Stats(
+          stage2Data.stats || {
+            totalEvaluations: 0,
+            uniqueParticipants: 0,
+            averageRating: 0,
+            premiumSelections: 0,
+            freeSelections: 0,
+            withComments: 0,
+          },
+        );
         setSamples(sampleData.samples);
         setParticipants(participantData.participants);
       } catch (e) {
@@ -454,6 +491,26 @@ export default function AdminClient() {
       ].some((value) => value?.toLocaleLowerCase("fa").includes(query));
     });
   }, [evaluations, evaluationSearch, ratingFilter, sampleFilter]);
+
+  const filteredStage2Evaluations = useMemo(() => {
+    const query = evaluationSearch.trim().toLocaleLowerCase("fa");
+    return stage2Evaluations.filter((item) => {
+      if (stage2TierFilter !== "all" && item.preferredTier !== stage2TierFilter)
+        return false;
+      if (!query) return true;
+      return [
+        item.comment,
+        item.group.title,
+        item.group.author,
+        item.group.genre.name,
+        item.group.freeSample.title,
+        item.group.premiumSample.title,
+        item.participant?.name,
+        item.participant?.username,
+        item.participant?.publicId,
+      ].some((value) => value?.toLocaleLowerCase("fa").includes(query));
+    });
+  }, [stage2Evaluations, evaluationSearch, stage2TierFilter]);
 
   const sampleResponseStats = useMemo(() => {
     const maxCount = Math.max(
@@ -832,9 +889,6 @@ export default function AdminClient() {
         <section className="space-y-6">
           <div className="relative isolate overflow-hidden rounded-4xl bg-[#171D48] p-6 text-white shadow-[0_24px_70px_rgba(23,29,72,.22)] sm:p-8">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_10%,rgba(118,132,255,.38),transparent_28%),radial-gradient(circle_at_85%_100%,rgba(93,76,210,.3),transparent_35%)]" />
-            {/* <div className="absolute inset-y-0 left-0 hidden w-[38%] items-center justify-center opacity-20 lg:flex">
-                <BarChart3 size={190} strokeWidth={1} />
-              </div> */}
             <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.22em] text-indigo-200/55">
@@ -845,61 +899,160 @@ export default function AdminClient() {
                   مرکز تحلیل ارزیابی‌ها
                 </h2>
                 <p className="mt-3 max-w-xl text-sm leading-7 text-indigo-100/55">
-                  بازخورد شنوندگان، عملکرد نمونه‌ها و روند مشارکت کاربران را
+                  بازخورد شنوندگان، عملکرد نمونه‌ها و ارزیابی‌های مرحله دوم را
                   یکجا مرور و تحلیل کنید.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={evaluations.length === 0}
-                  onClick={() => exportAllResults(evaluations, "csv")}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/15 disabled:opacity-40"
-                >
-                  <Download size={15} />
-                  خروجی CSV
-                </button>
-                <button
-                  type="button"
-                  disabled={evaluations.length === 0}
-                  onClick={() => exportAllResults(evaluations, "xls")}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-black text-[#273273] shadow-lg transition hover:-translate-y-0.5 disabled:opacity-40"
-                >
-                  <FileSpreadsheet size={15} />
-                  خروجی Excel
-                </button>
-              </div>
+              {submissionsStage === "stage1" ? (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={evaluations.length === 0}
+                    onClick={() => exportAllResults(evaluations, "csv")}
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/15 disabled:opacity-40"
+                  >
+                    <Download size={15} />
+                    خروجی CSV
+                  </button>
+                  <button
+                    type="button"
+                    disabled={evaluations.length === 0}
+                    onClick={() => exportAllResults(evaluations, "xls")}
+                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-black text-[#273273] shadow-lg transition hover:-translate-y-0.5 disabled:opacity-40"
+                  >
+                    <FileSpreadsheet size={15} />
+                    خروجی Excel
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#E7E9EF] bg-white p-2 shadow-[0_8px_28px_rgba(31,41,55,.04)]">
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                {
+                  id: "stage1" as const,
+                  label: "مرحله ۱",
+                  hint: "نظرات نمونه‌ها",
+                  count: evaluations.length,
+                  icon: MessageSquareText,
+                },
+                {
+                  id: "stage2" as const,
+                  label: "مرحله ۲",
+                  hint: "مقایسه نسخه‌ها",
+                  count: stage2Evaluations.length,
+                  icon: GitCompareArrows,
+                },
+              ].map((item) => {
+                const selected = submissionsStage === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setSubmissionsStage(item.id);
+                      setEvaluationSearch("");
+                      setSampleFilter("all");
+                      setRatingFilter("all");
+                      setStage2TierFilter("all");
+                    }}
+                    className={`flex items-center gap-3 rounded-xl px-4 py-3 text-right transition ${
+                      selected
+                        ? "bg-[#3949AB] text-white shadow-lg shadow-indigo-500/20"
+                        : "bg-[#F8F9FC] text-[#475467] hover:bg-[#EEF0FF]"
+                    }`}
+                  >
+                    <span
+                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
+                        selected ? "bg-white/15 text-white" : "bg-white text-[#3949AB]"
+                      }`}
+                    >
+                      <Icon size={18} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-extrabold">{item.label}</span>
+                      <span
+                        className={`mt-0.5 block text-[10px] font-bold ${
+                          selected ? "text-indigo-100/70" : "text-[#98A2B3]"
+                        }`}
+                      >
+                        {item.hint}
+                      </span>
+                    </span>
+                    <span
+                      className={`rounded-lg px-2.5 py-1 text-xs font-black ${
+                        selected ? "bg-white/15 text-white" : "bg-white text-[#3949AB]"
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* KPI */}
           <div className="grid gap-3 sm:grid-cols-3">
-            {[
-              {
-                label: "کل ارزیابی‌ها",
-                value: stats.totalEvaluations,
-                hint: "پاسخ ثبت‌شده",
-                icon: CheckCircle2,
-                color: "bg-indigo-50 text-indigo-600",
-                accent: "bg-indigo-500",
-              },
-              {
-                label: "شرکت‌کنندگان",
-                value: stats.uniqueParticipants,
-                hint: "کاربر منحصربه‌فرد",
-                icon: Users,
-                color: "bg-emerald-50 text-emerald-600",
-                accent: "bg-emerald-500",
-              },
-              {
-                label: "میانگین امتیاز",
-                value: stats.averageRating || "—",
-                hint: "از ۵ امتیاز",
-                icon: Star,
-                color: "bg-amber-50 text-amber-600",
-                accent: "bg-amber-500",
-              },
-            ].map(({ label, value, hint, icon: Icon, color, accent }) => (
+            {(submissionsStage === "stage1"
+              ? [
+                  {
+                    label: "کل ارزیابی‌ها",
+                    value: stats.totalEvaluations,
+                    hint: "پاسخ ثبت‌شده",
+                    icon: CheckCircle2,
+                    color: "bg-indigo-50 text-indigo-600",
+                    accent: "bg-indigo-500",
+                  },
+                  {
+                    label: "شرکت‌کنندگان",
+                    value: stats.uniqueParticipants,
+                    hint: "کاربر منحصربه‌فرد",
+                    icon: Users,
+                    color: "bg-emerald-50 text-emerald-600",
+                    accent: "bg-emerald-500",
+                  },
+                  {
+                    label: "میانگین امتیاز",
+                    value: stats.averageRating || "—",
+                    hint: "از ۵ امتیاز",
+                    icon: Star,
+                    color: "bg-amber-50 text-amber-600",
+                    accent: "bg-amber-500",
+                  },
+                ]
+              : [
+                  {
+                    label: "ارزیابی مرحله ۲",
+                    value: stage2Stats.totalEvaluations,
+                    hint: `${stage2Stats.withComments} نظر متنی`,
+                    icon: GitCompareArrows,
+                    color: "bg-violet-50 text-violet-600",
+                    accent: "bg-violet-500",
+                  },
+                  {
+                    label: "شرکت‌کنندگان",
+                    value: stage2Stats.uniqueParticipants,
+                    hint: "کاربر منحصربه‌فرد",
+                    icon: Users,
+                    color: "bg-emerald-50 text-emerald-600",
+                    accent: "bg-emerald-500",
+                  },
+                  {
+                    label: "ترجیح شخصی‌سازی‌شده",
+                    value: stage2Stats.totalEvaluations
+                      ? `${Math.round((stage2Stats.premiumSelections / stage2Stats.totalEvaluations) * 100)}%`
+                      : "—",
+                    hint: `${stage2Stats.premiumSelections} از ${stage2Stats.totalEvaluations} انتخاب`,
+                    icon: Star,
+                    color: "bg-amber-50 text-amber-600",
+                    accent: "bg-amber-500",
+                  },
+                ]
+            ).map(({ label, value, hint, icon: Icon, color, accent }) => (
               <article
                 key={label}
                 className="group relative overflow-hidden rounded-2xl border border-[#E7E9EF] bg-white p-5 shadow-[0_8px_30px_rgba(31,41,55,.04)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(31,41,55,.08)]"
@@ -925,292 +1078,479 @@ export default function AdminClient() {
             ))}
           </div>
 
-          {/* Samples overview */}
-          <div className="rounded-2xl border border-[#E7E9EF] bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F4] px-5 py-5 md:px-6">
-              <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EEF0FF] text-[#3949AB]">
-                  <Headphones size={18} />
-                </span>
-                <div>
-                  <h2 className="font-extrabold text-[#111827]">
-                    عملکرد نمونه‌های صوتی
-                  </h2>
-                  <p className="mt-1 text-xs text-[#98A2B3]">
-                    تعداد ارزیابی‌های ثبت‌شده برای هر نمونه
-                  </p>
+          {submissionsStage === "stage1" ? (
+            <>
+              {/* Samples overview */}
+              <div className="rounded-2xl border border-[#E7E9EF] bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F4] px-5 py-5 md:px-6">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EEF0FF] text-[#3949AB]">
+                      <Headphones size={18} />
+                    </span>
+                    <div>
+                      <h2 className="font-extrabold text-[#111827]">
+                        عملکرد نمونه‌های صوتی
+                      </h2>
+                      <p className="mt-1 text-xs text-[#98A2B3]">
+                        تعداد ارزیابی‌های ثبت‌شده برای هر نمونه
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="rounded-lg bg-[#F5F6F8] px-3 py-1.5 text-xs font-bold text-[#667085]">
+                    {samples.length} نمونه
+                  </span>
+                </div>
+
+                <div className="p-5 md:p-6">
+                  {sampleResponseStats.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-[#DDE1E8] bg-[#FAFBFC] px-5 py-12 text-center">
+                      <p className="text-sm font-bold text-[#667085]">
+                        هنوز نمونه صوتی‌ای ثبت نشده است.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {sampleResponseStats.map(
+                        ({ sample, count, average, maxCount }, index) => (
+                          <button
+                            key={sample.id}
+                            type="button"
+                            onClick={() => setSampleFilter(sample.id)}
+                            className={`group relative overflow-hidden rounded-3xl border p-5 text-right transition duration-300 ${
+                              sampleFilter === sample.id
+                                ? "border-[#3949AB]/35 bg-[#F5F6FF] shadow-[0_14px_35px_rgba(57,73,171,.12)]"
+                                : "border-[#E8EAF0] bg-white shadow-[0_6px_22px_rgba(31,41,55,.035)] hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_38px_rgba(31,41,55,.08)]"
+                            }`}
+                          >
+                            <span
+                              className={`absolute inset-y-0 right-0 w-1 ${
+                                sampleFilter === sample.id
+                                  ? "bg-[#3949AB]"
+                                  : "bg-transparent"
+                              }`}
+                            />
+                            <div className="flex items-start gap-4">
+                              <span
+                                className={`relative grid h-13 w-13 shrink-0 place-items-center rounded-2xl transition ${
+                                  sampleFilter === sample.id
+                                    ? "bg-[#3949AB] text-white shadow-lg shadow-indigo-500/20"
+                                    : "bg-[#EEF0FF] text-[#3949AB] group-hover:bg-[#E4E7FF]"
+                                }`}
+                              >
+                                <Headphones size={20} />
+                                <span
+                                  className={`absolute -top-1.5 -left-1.5 grid h-5 w-5 place-items-center rounded-full text-[9px] font-black ${
+                                    sampleFilter === sample.id
+                                      ? "bg-white text-[#3949AB]"
+                                      : "bg-[#3949AB] text-white"
+                                  }`}
+                                >
+                                  {index + 1}
+                                </span>
+                              </span>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="min-w-0">
+                                    <p className="truncate text-sm font-black text-[#1F2937]">
+                                      {sample.title}
+                                    </p>
+                                    <span className="mt-1.5 inline-flex rounded-lg bg-[#F2F4F7] px-2.5 py-1 text-[10px] font-bold text-[#667085]">
+                                      {sample.genre.name}
+                                    </span>
+                                  </div>
+                                  <div className="shrink-0 text-left">
+                                    <p className="text-2xl font-black tracking-tight text-[#3949AB]">
+                                      {count}
+                                    </p>
+                                    <p className="mt-0.5 text-[9px] font-bold text-[#98A2B3]">
+                                      ارزیابی
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <div className="mt-4 flex items-center gap-3">
+                                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#EEF0F4]">
+                                    <div
+                                      className="h-full rounded-full bg-linear-to-l from-[#3949AB] to-[#7A86E3] transition-all duration-500"
+                                      style={{
+                                        width: `${Math.round((count / maxCount) * 100)}%`,
+                                      }}
+                                    />
+                                  </div>
+                                  <span
+                                    className={`inline-flex min-w-12 items-center justify-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black ${
+                                      average
+                                        ? "bg-amber-50 text-amber-700"
+                                        : "bg-[#F5F6F8] text-[#98A2B3]"
+                                    }`}
+                                  >
+                                    <Star
+                                      size={11}
+                                      fill={average ? "currentColor" : "none"}
+                                    />
+                                    {average || "—"}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <span className="rounded-lg bg-[#F5F6F8] px-3 py-1.5 text-xs font-bold text-[#667085]">
-                {samples.length} نمونه
-              </span>
-            </div>
+              {/* Filter */}
+              <div className="rounded-3xl border border-[#E7E9EF] bg-white p-4 shadow-[0_8px_28px_rgba(31,41,55,.04)] md:p-5">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                  <label className="relative min-w-0 flex-1">
+                    <Search
+                      className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]"
+                      size={17}
+                    />
+                    <input
+                      value={evaluationSearch}
+                      onChange={(event) => setEvaluationSearch(event.target.value)}
+                      placeholder="جست‌وجو در نظر، کاربر یا عنوان نمونه..."
+                      className="w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] py-3 pr-11 pl-4 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
+                    />
+                  </label>
 
-            <div className="p-5 md:p-6">
-              {sampleResponseStats.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#DDE1E8] bg-[#FAFBFC] px-5 py-12 text-center">
+                  <SelectInput
+                    id="sample-filter"
+                    value={sampleFilter}
+                    onChange={(event) => setSampleFilter(event.target.value)}
+                    containerClassName="lg:w-64"
+                  >
+                    <option value="all">همه نمونه‌ها</option>
+                    {samples.map((sample) => (
+                      <option key={sample.id} value={sample.id}>
+                        {sample.title}
+                      </option>
+                    ))}
+                  </SelectInput>
+
+                  <SelectInput
+                    value={ratingFilter}
+                    onChange={(event) => setRatingFilter(event.target.value)}
+                    containerClassName="lg:w-44"
+                  >
+                    <option value="all">همه امتیازها</option>
+                    {[5, 4, 3, 2, 1].map((rating) => (
+                      <option key={rating} value={rating}>
+                        {rating} ستاره
+                      </option>
+                    ))}
+                  </SelectInput>
+                </div>
+                <div className="mt-3 flex items-center justify-between text-[11px] text-[#98A2B3]">
+                  <span>{filteredEvaluations.length} نتیجه نمایش داده می‌شود</span>
+                  {(evaluationSearch ||
+                    sampleFilter !== "all" ||
+                    ratingFilter !== "all") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEvaluationSearch("");
+                        setSampleFilter("all");
+                        setRatingFilter("all");
+                      }}
+                      className="font-bold text-[#3949AB]"
+                    >
+                      پاک‌کردن فیلترها
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Evaluations */}
+              {filteredEvaluations.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
+                  <MessageSquareText
+                    className="mx-auto mb-3 text-[#B8BEC9]"
+                    size={28}
+                  />
                   <p className="text-sm font-bold text-[#667085]">
-                    هنوز نمونه صوتی‌ای ثبت نشده است.
+                    هنوز نظری ثبت نشده است.
                   </p>
                 </div>
               ) : (
-                <div className="grid gap-4 md:grid-cols-2">
-                  {sampleResponseStats.map(
-                    ({ sample, count, average, maxCount }, index) => (
-                      <button
-                        key={sample.id}
-                        type="button"
-                        onClick={() => setSampleFilter(sample.id)}
-                        className={`group relative overflow-hidden rounded-3xl border p-5 text-right transition duration-300 ${
-                          sampleFilter === sample.id
-                            ? "border-[#3949AB]/35 bg-[#F5F6FF] shadow-[0_14px_35px_rgba(57,73,171,.12)]"
-                            : "border-[#E8EAF0] bg-white shadow-[0_6px_22px_rgba(31,41,55,.035)] hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_38px_rgba(31,41,55,.08)]"
-                        }`}
-                      >
-                        <span
-                          className={`absolute inset-y-0 right-0 w-1 ${
-                            sampleFilter === sample.id
-                              ? "bg-[#3949AB]"
-                              : "bg-transparent"
-                          }`}
-                        />
-                        <div className="flex items-start gap-4">
-                          <span
-                            className={`relative grid h-13 w-13 shrink-0 place-items-center rounded-2xl transition ${
-                              sampleFilter === sample.id
-                                ? "bg-[#3949AB] text-white shadow-lg shadow-indigo-500/20"
-                                : "bg-[#EEF0FF] text-[#3949AB] group-hover:bg-[#E4E7FF]"
-                            }`}
-                          >
-                            <Headphones size={20} />
-                            <span
-                              className={`absolute -top-1.5 -left-1.5 grid h-5 w-5 place-items-center rounded-full text-[9px] font-black ${
-                                sampleFilter === sample.id
-                                  ? "bg-white text-[#3949AB]"
-                                  : "bg-[#3949AB] text-white"
-                              }`}
-                            >
-                              {index + 1}
+                <div className="space-y-3">
+                  {filteredEvaluations.map((item) => (
+                    <article
+                      key={item.id}
+                      className="group overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white shadow-[0_8px_28px_rgba(31,41,55,.035)] transition hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_40px_rgba(31,41,55,.07)]"
+                    >
+                      <div className="flex flex-col gap-5 p-5 md:flex-row md:items-start md:justify-between md:p-6">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-3">
+                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-[#EEF0FF] to-[#E1E5FF] text-sm font-black text-[#3949AB]">
+                              {initial(
+                                item.participant.username || item.participant.name,
+                              )}
                             </span>
-                          </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-extrabold text-[#111827]">
+                                {item.participant.name ||
+                                  item.participant.username ||
+                                  "کاربر"}
+                              </p>
+                              <p className="mt-0.5 truncate text-[11px] text-[#98A2B3]">
+                                @
+                                {item.participant.username ||
+                                  item.participant.publicId}{" "}
+                                · {formatDate(item.createdAt)}
+                              </p>
+                            </div>
+                          </div>
 
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-3">
+                          <h2 className="mt-5 text-lg font-extrabold text-[#111827]">
+                            {item.sample.title}
+                          </h2>
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-[#EEF0FF] px-3 py-1 text-[10px] font-bold text-[#3949AB]">
+                              {item.sample.genre.name}
+                            </span>
+                            {item.voiceUrl && (
+                              <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-700">
+                                نظر صوتی
+                              </span>
+                            )}
+                            {item.participant.contactValue && (
+                              <span className="text-[11px] text-[#98A2B3]">
+                                {contactLabels[
+                                  item.participant.contactType || ""
+                                ] || "سایر"}{" "}
+                                · {item.participant.contactValue}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div
+                          className="shrink-0 rounded-xl bg-[#FFFBEB] px-4 py-3 text-right"
+                          dir="ltr"
+                        >
+                          <div className="text-lg tracking-widest text-[#F5B942]">
+                            {"★".repeat(item.rating)}
+                            <span className="text-[#E5E7EB]">
+                              {"★".repeat(5 - item.rating)}
+                            </span>
+                          </div>
+
+                          <p className="mt-1 text-right text-[11px] font-semibold text-[#8A6A14]">
+                            {ratingLabels[item.rating]}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-[#F0F1F5] bg-[#FBFCFE] px-5 py-5 md:px-6">
+                        {item.voiceUrl && (
+                          <audio
+                            controls
+                            src={item.voiceUrl}
+                            className="mb-3 h-10 w-full"
+                          />
+                        )}
+                        {item.comment.trim() ? (
+                          <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
+                            {item.comment}
+                          </p>
+                        ) : item.voiceUrl ? (
+                          <p className="text-xs text-[#98A2B3]">نظر صوتی</p>
+                        ) : null}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="rounded-3xl border border-[#E7E9EF] bg-white p-4 shadow-[0_8px_28px_rgba(31,41,55,.04)] md:p-5">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                  <label className="relative min-w-0 flex-1">
+                    <Search
+                      className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]"
+                      size={17}
+                    />
+                    <input
+                      value={evaluationSearch}
+                      onChange={(event) => setEvaluationSearch(event.target.value)}
+                      placeholder="جست‌وجو در گروه، کاربر یا نظر..."
+                      className="w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] py-3 pr-11 pl-4 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
+                    />
+                  </label>
+
+                  <SelectInput
+                    value={stage2TierFilter}
+                    onChange={(event) => setStage2TierFilter(event.target.value)}
+                    containerClassName="lg:w-56"
+                  >
+                    <option value="all">همه ترجیح‌ها</option>
+                    <option value="premium">ترجیح نسخه اول</option>
+                    <option value="free">ترجیح نسخه دوم</option>
+                  </SelectInput>
+                </div>
+                <div className="mt-3 flex items-center justify-between text-[11px] text-[#98A2B3]">
+                  <span>
+                    {filteredStage2Evaluations.length} نتیجه نمایش داده می‌شود
+                  </span>
+                  {(evaluationSearch || stage2TierFilter !== "all") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEvaluationSearch("");
+                        setStage2TierFilter("all");
+                      }}
+                      className="font-bold text-[#3949AB]"
+                    >
+                      پاک‌کردن فیلترها
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {filteredStage2Evaluations.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
+                  <GitCompareArrows
+                    className="mx-auto mb-3 text-[#B8BEC9]"
+                    size={28}
+                  />
+                  <p className="text-sm font-bold text-[#667085]">
+                    هنوز ارزیابی مرحله دومی ثبت نشده است.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {filteredStage2Evaluations.map((item) => {
+                    const versions = [
+                      {
+                        tier: "premium" as const,
+                        label: "نسخه اول",
+                        title: item.group.premiumSample.title,
+                      },
+                      {
+                        tier: "free" as const,
+                        label: "نسخه دوم",
+                        title: item.group.freeSample.title,
+                      },
+                    ];
+                    const participant = item.participant;
+                    return (
+                      <article
+                        key={item.id}
+                        className="overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white shadow-[0_8px_28px_rgba(31,41,55,.035)]"
+                      >
+                        <div className="flex flex-col gap-5 p-5 md:flex-row md:items-start md:justify-between md:p-6">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-3">
+                              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-[#F3E8FF] to-[#EDE4FF] text-sm font-black text-[#7E57C2]">
+                                {initial(
+                                  participant?.username || participant?.name,
+                                )}
+                              </span>
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-black text-[#1F2937]">
-                                  {sample.title}
+                                <p className="truncate text-sm font-extrabold text-[#111827]">
+                                  {participant?.name ||
+                                    participant?.username ||
+                                    "کاربر"}
                                 </p>
-                                <span className="mt-1.5 inline-flex rounded-lg bg-[#F2F4F7] px-2.5 py-1 text-[10px] font-bold text-[#667085]">
-                                  {sample.genre.name}
-                                </span>
-                              </div>
-                              <div className="shrink-0 text-left">
-                                <p className="text-2xl font-black tracking-tight text-[#3949AB]">
-                                  {count}
-                                </p>
-                                <p className="mt-0.5 text-[9px] font-bold text-[#98A2B3]">
-                                  ارزیابی
+                                <p className="mt-0.5 truncate text-[11px] text-[#98A2B3]">
+                                  @{participant?.username || participant?.publicId}{" "}
+                                  · {formatDate(item.createdAt)}
                                 </p>
                               </div>
                             </div>
 
-                            <div className="mt-4 flex items-center gap-3">
-                              <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#EEF0F4]">
-                                <div
-                                  className="h-full rounded-full bg-linear-to-l from-[#3949AB] to-[#7A86E3] transition-all duration-500"
-                                  style={{
-                                    width: `${Math.round((count / maxCount) * 100)}%`,
-                                  }}
-                                />
-                              </div>
-                              <span
-                                className={`inline-flex min-w-12 items-center justify-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black ${
-                                  average
-                                    ? "bg-amber-50 text-amber-700"
-                                    : "bg-[#F5F6F8] text-[#98A2B3]"
-                                }`}
-                              >
-                                <Star
-                                  size={11}
-                                  fill={average ? "currentColor" : "none"}
-                                />
-                                {average || "—"}
+                            <h2 className="mt-5 text-lg font-extrabold text-[#111827]">
+                              {item.group.title}
+                            </h2>
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              <span className="rounded-full bg-[#EEF0FF] px-3 py-1 text-[10px] font-bold text-[#3949AB]">
+                                {item.group.genre.name}
                               </span>
+                              <span className="rounded-full bg-[#FFFBEB] px-3 py-1 text-[10px] font-bold text-[#8A6A14]">
+                                ترجیح: {preferredTierLabel(item.preferredTier)}
+                              </span>
+                              {item.group.author && (
+                                <span className="text-[11px] text-[#98A2B3]">
+                                  نویسنده: {item.group.author}
+                                </span>
+                              )}
+                              {participant?.contactValue && (
+                                <span className="text-[11px] text-[#98A2B3]">
+                                  {contactLabels[participant.contactType || ""] ||
+                                    "سایر"}{" "}
+                                  · {participant.contactValue}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
-                      </button>
-                    ),
-                  )}
+
+                        <div className="border-t border-[#F0F1F5] bg-[#FBFCFE] px-5 py-5 md:px-6">
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            {versions.map((version) => {
+                              const scores = stage2Scores(item, version.tier);
+                              const preferred =
+                                item.preferredTier === version.tier;
+                              return (
+                                <div
+                                  key={version.tier}
+                                  className={`rounded-2xl border p-4 ${
+                                    preferred
+                                      ? "border-[#3949AB]/30 bg-[#F7F8FF]"
+                                      : "border-[#EEF0F4] bg-white"
+                                  }`}
+                                >
+                                  <p className="text-[11px] font-bold text-[#3949AB]">
+                                    {version.label}
+                                    {preferred ? " · انتخاب‌شده" : ""}
+                                  </p>
+                                  <p className="mt-1 truncate text-sm font-extrabold text-[#111827]">
+                                    {version.title}
+                                  </p>
+                                  <div className="mt-3 space-y-2">
+                                    {stage2ScoreFields.map((field) => (
+                                      <div
+                                        key={field.key}
+                                        className="flex items-center justify-between gap-3"
+                                      >
+                                        <span className="text-xs text-[#667085]">
+                                          {field.label}
+                                        </span>
+                                        <span className="flex items-center gap-2">
+                                          <ScoreStars value={scores[field.key]} />
+                                          <span className="w-3 text-[11px] font-bold text-[#8A6A14]">
+                                            {scores[field.key]}
+                                          </span>
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {item.comment.trim() ? (
+                            <div className="mt-5 border-t border-[#F0F1F5] pt-5">
+                              <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
+                                {item.comment}
+                              </p>
+                            </div>
+                          ) : null}
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
-            </div>
-          </div>
-
-          {/* Filter */}
-          <div className="rounded-3xl border border-[#E7E9EF] bg-white p-4 shadow-[0_8px_28px_rgba(31,41,55,.04)] md:p-5">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-              <label className="relative min-w-0 flex-1">
-                <Search
-                  className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#98A2B3]"
-                  size={17}
-                />
-                <input
-                  value={evaluationSearch}
-                  onChange={(event) => setEvaluationSearch(event.target.value)}
-                  placeholder="جست‌وجو در نظر، کاربر یا عنوان نمونه..."
-                  className="w-full rounded-2xl border border-[#E2E5EB] bg-[#F8F9FC] py-3 pr-11 pl-4 text-sm outline-none transition focus:border-[#3949AB] focus:bg-white focus:ring-4 focus:ring-[#3949AB]/10"
-                />
-              </label>
-
-              <SelectInput
-                id="sample-filter"
-                value={sampleFilter}
-                onChange={(event) => setSampleFilter(event.target.value)}
-                containerClassName="lg:w-64"
-              >
-                <option value="all">همه نمونه‌ها</option>
-                {samples.map((sample) => (
-                  <option key={sample.id} value={sample.id}>
-                    {sample.title}
-                  </option>
-                ))}
-              </SelectInput>
-
-              <SelectInput
-                value={ratingFilter}
-                onChange={(event) => setRatingFilter(event.target.value)}
-                containerClassName="lg:w-44"
-              >
-                <option value="all">همه امتیازها</option>
-                {[5, 4, 3, 2, 1].map((rating) => (
-                  <option key={rating} value={rating}>
-                    {rating} ستاره
-                  </option>
-                ))}
-              </SelectInput>
-            </div>
-            <div className="mt-3 flex items-center justify-between text-[11px] text-[#98A2B3]">
-              <span>{filteredEvaluations.length} نتیجه نمایش داده می‌شود</span>
-              {(evaluationSearch ||
-                sampleFilter !== "all" ||
-                ratingFilter !== "all") && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEvaluationSearch("");
-                    setSampleFilter("all");
-                    setRatingFilter("all");
-                  }}
-                  className="font-bold text-[#3949AB]"
-                >
-                  پاک‌کردن فیلترها
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Evaluations */}
-          {filteredEvaluations.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#DDE1E8] bg-white px-5 py-16 text-center">
-              <MessageSquareText
-                className="mx-auto mb-3 text-[#B8BEC9]"
-                size={28}
-              />
-              <p className="text-sm font-bold text-[#667085]">
-                هنوز نظری ثبت نشده است.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {filteredEvaluations.map((item) => (
-                <article
-                  key={item.id}
-                  className="group overflow-hidden rounded-3xl border border-[#E7E9EF] bg-white shadow-[0_8px_28px_rgba(31,41,55,.035)] transition hover:-translate-y-0.5 hover:border-[#C9CCDC] hover:shadow-[0_16px_40px_rgba(31,41,55,.07)]"
-                >
-                  <div className="flex flex-col gap-5 p-5 md:flex-row md:items-start md:justify-between md:p-6">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-3">
-                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-[#EEF0FF] to-[#E1E5FF] text-sm font-black text-[#3949AB]">
-                          {initial(
-                            item.participant.username || item.participant.name,
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-extrabold text-[#111827]">
-                            {item.participant.name ||
-                              item.participant.username ||
-                              "کاربر"}
-                          </p>
-                          <p className="mt-0.5 truncate text-[11px] text-[#98A2B3]">
-                            @
-                            {item.participant.username ||
-                              item.participant.publicId}{" "}
-                            · {formatDate(item.createdAt)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <h2 className="mt-5 text-lg font-extrabold text-[#111827]">
-                        {item.sample.title}
-                      </h2>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-[#EEF0FF] px-3 py-1 text-[10px] font-bold text-[#3949AB]">
-                          {item.sample.genre.name}
-                        </span>
-                        {item.voiceUrl && (
-                          <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-700">
-                            نظر صوتی
-                          </span>
-                        )}
-                        {item.participant.contactValue && (
-                          <span className="text-[11px] text-[#98A2B3]">
-                            {contactLabels[
-                              item.participant.contactType || ""
-                            ] || "سایر"}{" "}
-                            · {item.participant.contactValue}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div
-                      className="shrink-0 rounded-xl bg-[#FFFBEB] px-4 py-3 text-right"
-                      dir="ltr"
-                    >
-                      <div className="text-lg tracking-widest text-[#F5B942]">
-                        {"★".repeat(item.rating)}
-                        <span className="text-[#E5E7EB]">
-                          {"★".repeat(5 - item.rating)}
-                        </span>
-                      </div>
-
-                      <p className="mt-1 text-right text-[11px] font-semibold text-[#8A6A14]">
-                        {ratingLabels[item.rating]}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-[#F0F1F5] bg-[#FBFCFE] px-5 py-5 md:px-6">
-                    {item.voiceUrl && (
-                      <audio
-                        controls
-                        src={item.voiceUrl}
-                        className="mb-3 h-10 w-full"
-                      />
-                    )}
-                    {item.comment.trim() ? (
-                      <p className="whitespace-pre-wrap text-sm leading-8 text-[#475467]">
-                        {item.comment}
-                      </p>
-                    ) : item.voiceUrl ? (
-                      <p className="text-xs text-[#98A2B3]">نظر صوتی</p>
-                    ) : null}
-                  </div>
-                </article>
-              ))}
-            </div>
+            </>
           )}
         </section>
       ) : tab === "users" ? (
