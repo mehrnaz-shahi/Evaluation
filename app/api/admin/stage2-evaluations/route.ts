@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
+import { adminStage2EvaluationSelect } from '@/lib/admin-stage2-evaluation';
 
 export async function GET() {
   const unauthorized = await requireAdmin();
@@ -9,16 +10,7 @@ export async function GET() {
   const evaluations = await prisma.stage2Evaluation.findMany({
     orderBy: { createdAt: 'desc' },
     select: {
-      id: true,
-      preferredTier: true,
-      freeMusic: true,
-      freeNarrator: true,
-      freeNarrative: true,
-      premiumMusic: true,
-      premiumNarrator: true,
-      premiumNarrative: true,
-      comment: true,
-      createdAt: true,
+      ...adminStage2EvaluationSelect,
       participant: {
         select: {
           publicId: true,
@@ -26,16 +18,6 @@ export async function GET() {
           username: true,
           contactType: true,
           contactValue: true,
-        },
-      },
-      group: {
-        select: {
-          id: true,
-          title: true,
-          author: true,
-          genre: { select: { name: true } },
-          freeSample: { select: { title: true } },
-          premiumSample: { select: { title: true } },
         },
       },
     },

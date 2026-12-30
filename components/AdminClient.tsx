@@ -79,6 +79,13 @@ type Stage2Option = {
 
 type Stage2ScoreKey = "music" | "narrator" | "narrative";
 
+type Stage2SampleDetails = {
+  id: string;
+  title: string;
+  narrator: string | null;
+  translator: string | null;
+};
+
 type Stage2EvaluationRow = {
   id: string;
   preferredTier: string;
@@ -90,6 +97,7 @@ type Stage2EvaluationRow = {
   premiumNarrative: number;
   comment: string;
   createdAt: string;
+  updatedAt: string;
   participant?: {
     publicId: string;
     name: string;
@@ -102,8 +110,8 @@ type Stage2EvaluationRow = {
     title: string;
     author: string | null;
     genre: { name: string };
-    freeSample: { title: string };
-    premiumSample: { title: string };
+    freeSample: Stage2SampleDetails;
+    premiumSample: Stage2SampleDetails;
   };
 };
 
@@ -215,32 +223,38 @@ function escapeCsv(value: string) {
 
 function escapeXml(value: string) {
   return value
+    .replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "\uFFFD")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/\r/g, "&#13;")
+    .replace(/\n/g, "&#10;");
 }
 
 function exportResults(
   header: string[],
-  data: string[][],
+  data: (string | number)[][],
   filename: string,
   format: "csv" | "xls",
 ) {
   if (format === "csv") {
     const csv = [
       "\uFEFF" + header.map(escapeCsv).join(","),
-      ...data.map((line) => line.map(escapeCsv).join(",")),
+      ...data.map((line) => line.map((cell) => escapeCsv(String(cell))).join(",")),
     ].join("\n");
     downloadBlob(csv, `${filename}.csv`, "text/csv;charset=utf-8");
     return;
   }
 
   const xmlRows = [header, ...data]
-    .map(
-      (line) =>
-        `<Row>${line.map((cell) => `<Cell><Data ss:Type="String">${escapeXml(cell)}</Data></Cell>`).join("")}</Row>`,
-    )
+    .map((line) => {
+      const cells = line.map((cell) => {
+        const type = typeof cell === "number" ? "Number" : "String";
+        return `<Cell><Data ss:Type="${type}">${escapeXml(String(cell))}</Data></Cell>`;
+      });
+      return `<Row>${cells.join("")}</Row>`;
+    })
     .join("");
   const workbook = `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
@@ -286,6 +300,42 @@ function exportAllResults(rows: EvaluationRow[], format: "csv" | "xls") {
     ]),
     "all-evaluations",
     format,
+  );
+}
+
+function exportStage2Results(users: ParticipantRow[], filename: string) {
+  exportResults(
+    [
+      "شناسه عمومی کاربر", "نام کاربری", "نام", "نوع راه ارتباطی", "راه ارتباطی",
+      "سن", "جنسیت", "ژانر محبوب", "تعداد کتاب‌های شنیده‌شده", "شخصیت صوتی",
+      "شناسه ارزیابی", "شناسه گروه", "عنوان گروه", "نویسنده", "ژانر گروه",
+      "شناسه نسخه اول", "عنوان نسخه اول", "راوی نسخه اول", "مترجم نسخه اول",
+      "امتیاز موسیقی نسخه اول", "امتیاز راوی نسخه اول", "امتیاز لحن و روایت نسخه اول",
+      "شناسه نسخه دوم", "عنوان نسخه دوم", "راوی نسخه دوم", "مترجم نسخه دوم",
+      "امتیاز موسیقی نسخه دوم", "امتیاز راوی نسخه دوم", "امتیاز لحن و روایت نسخه دوم",
+      "نسخه ترجیحی", "نظر", "زمان ثبت (UTC)", "زمان آخرین به‌روزرسانی (UTC)",
+    ],
+    users.flatMap((user) =>
+      (user.stage2Evaluations ?? []).map((item) => {
+        const { group } = item;
+        return [
+          user.publicId, user.username, user.name,
+          contactLabels[user.contactType ?? ""] ?? user.contactType ?? "",
+          user.contactValue ?? "", user.age ?? "", user.gender ? genderLabel(user.gender) : "",
+          user.favoriteGenre ?? "", user.audiobooksListened ?? "", user.voiceCharacter ?? "",
+          item.id, group.id, group.title, group.author ?? "", group.genre.name,
+          group.premiumSample.id, group.premiumSample.title,
+          group.premiumSample.narrator ?? "", group.premiumSample.translator ?? "",
+          item.premiumMusic, item.premiumNarrator, item.premiumNarrative,
+          group.freeSample.id, group.freeSample.title,
+          group.freeSample.narrator ?? "", group.freeSample.translator ?? "",
+          item.freeMusic, item.freeNarrator, item.freeNarrative,
+          preferredTierLabel(item.preferredTier), item.comment, item.createdAt, item.updatedAt,
+        ];
+      }),
+    ),
+    filename,
+    "xls",
   );
 }
 
@@ -903,28 +953,39 @@ export default function AdminClient() {
                   یکجا مرور و تحلیل کنید.
                 </p>
               </div>
-              {submissionsStage === "stage1" ? (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={evaluations.length === 0}
-                    onClick={() => exportAllResults(evaluations, "csv")}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/15 disabled:opacity-40"
-                  >
-                    <Download size={15} />
-                    خروجی CSV
-                  </button>
-                  <button
-                    type="button"
-                    disabled={evaluations.length === 0}
-                    onClick={() => exportAllResults(evaluations, "xls")}
-                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-black text-[#273273] shadow-lg transition hover:-translate-y-0.5 disabled:opacity-40"
-                  >
-                    <FileSpreadsheet size={15} />
-                    خروجی Excel
-                  </button>
-                </div>
-              ) : null}
+              <div className="flex flex-wrap gap-2">
+                {submissionsStage === "stage1" && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={evaluations.length === 0}
+                      onClick={() => exportAllResults(evaluations, "csv")}
+                      className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/15 disabled:opacity-40"
+                    >
+                      <Download size={15} />
+                      خروجی CSV
+                    </button>
+                    <button
+                      type="button"
+                      disabled={evaluations.length === 0}
+                      onClick={() => exportAllResults(evaluations, "xls")}
+                      className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-black text-[#273273] shadow-lg transition hover:-translate-y-0.5 disabled:opacity-40"
+                    >
+                      <FileSpreadsheet size={15} />
+                      خروجی Excel
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  disabled={!participants.some((user) => user.stage2Evaluations?.length)}
+                  onClick={() => exportStage2Results(participants, "stage2-evaluations")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-black text-[#273273] shadow-lg transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <FileSpreadsheet size={15} />
+                  خروجی Excel مرحله ۲ (همه کاربران)
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1701,6 +1762,15 @@ export default function AdminClient() {
                       className="min-w-fit rounded-xl bg-[#3949AB] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#303F9F] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       خروجی Excel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!selectedUser.stage2Evaluations?.length}
+                      onClick={() => exportStage2Results([selectedUser], `stage2-${selectedUser.publicId}`)}
+                      className="inline-flex min-w-fit items-center justify-center gap-2 rounded-xl bg-[#3949AB] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#303F9F] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <FileSpreadsheet size={14} />
+                      خروجی Excel مرحله ۲
                     </button>
               </div>
 
